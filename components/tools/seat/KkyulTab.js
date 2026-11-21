@@ -11,7 +11,7 @@ import FixedSeats from "./FixedSeats";
 import { trackGuest } from "@/lib/stats/trackGuest";
 
 // 자리 고정을 여는 코드 (화면에는 안 보임, 입력할 때도 ●로 가려짐). 바꾸려면 여기만 고치면 된다
-export const SEAT_SECRET_CODE = "0915";
+export const SEAT_SECRET_CODE = "0823";
 
 const FEATURES = [
   ["🍪", "학급 화폐", "칭찬할 때 바로 지급·회수, 학생마다 잔액과 거래 기록"],
