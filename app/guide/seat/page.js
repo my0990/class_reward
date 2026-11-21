@@ -1,7 +1,10 @@
 // 자리 바꾸기 사용법 (/guide/seat). 그림: public/guide/seat/*.webp (가짜 학생 명단으로 찍음)
 // 화면이 바뀌면 같은 이름으로 다시 찍어 넣는다. 자리 고정(숨은 기능)은 안내하지 않는다.
 import Link from "next/link";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { Faq, K, Shot, Step } from "@/components/guide/GuideParts";
+import { AudienceProvider, AudienceSwitch, Only } from "@/components/guide/Audience";
 
 const description = "가입 없이 바로 쓰는 자리 바꾸기 사용법. 학생 명단 넣기, 책상 배치, 떨어뜨리기·그룹 조건, 섞기, 직접 바꾸기, 인쇄와 기록까지.";
 
@@ -26,8 +29,18 @@ const TOC = [
   ["faq", "자주 묻는 질문"],
 ];
 
-export default function SeatGuide() {
+// 처음 보여 줄 쪽: 주소의 ?for= → 없으면 로그인한 선생님은 member, 나머지는 guest
+async function initialAudience(searchParams) {
+  const q = (await searchParams)?.for;
+  if (q === "member" || q === "guest") return q;
+  const role = (await getServerSession(authOptions).catch(() => null))?.user?.role;
+  return role === "teacher" ? "member" : "guest";
+}
+
+export default async function SeatGuide({ searchParams }) {
+  const initial = await initialAudience(searchParams);
   return (
+    <AudienceProvider initial={initial}>
     <main className="mx-auto max-w-5xl px-4 py-10 lg:grid lg:grid-cols-[200px_1fr] lg:gap-10">
       {/* 목차: 넓은 화면은 왼쪽에 붙어 따라오고, 좁은 화면은 위에 */}
       <nav aria-label="목차" className="mb-8 lg:mb-0">
@@ -51,25 +64,62 @@ export default function SeatGuide() {
           <p className="text-sm font-semibold text-orange-600">사용법</p>
           <h1 className="mt-1 text-3xl font-black text-gray-900">🪑 자리 바꾸기</h1>
           <p className="mt-3 text-[17px] leading-8 text-gray-700">
-            가입 없이 바로 쓰는 자리 바꾸기예요. 떨어뜨리기·그룹·지난 옆자리 피하기 같은 조건을 지키면서 섞고, 한 칸씩 공개하고, 인쇄까지 할 수 있어요.
-            학생 이름은 서버로 보내지 않고 <b>이 컴퓨터(브라우저)에만</b> 저장돼요.
+            떨어뜨리기·그룹·지난 옆자리 피하기 같은 조건을 지키면서 섞고, 한 칸씩 공개하고, 인쇄까지 할 수 있어요. 비회원과 선생님 계정 모두 화면과 쓰는 법은 같고, 명단과 저장 위치만 달라요.
           </p>
-          <Link href="/tools/seat" className="btn mt-5 border-0 bg-orange-500 px-6 text-white hover:bg-orange-600">
-            지금 써 보기 →
-          </Link>
+          <div className="mt-5">
+            <AudienceSwitch />
+          </div>
+          <Only for="guest">
+            <p className="mt-4 text-[16px] leading-8 text-gray-700">
+              가입 없이 바로 써요. 학생 이름은 서버로 보내지 않고 <b>이 컴퓨터(브라우저)에만</b> 저장돼요.
+            </p>
+            <Link href="/tools/seat" className="btn mt-3 border-0 bg-orange-500 px-6 text-white hover:bg-orange-600">
+              지금 써 보기 →
+            </Link>
+          </Only>
+          <Only for="member">
+            <p className="mt-4 text-[16px] leading-8 text-gray-700">
+              우리 반 학생이 자동으로 들어오고, 배치·조건·기록이 <b>계정에 저장</b>돼서 어느 컴퓨터에서나 같은 자리를 볼 수 있어요.
+            </p>
+          </Only>
         </header>
 
         <div className="mt-6 rounded-3xl bg-white px-6 sm:px-8">
           <Step id="start" n={1} title="시작하기">
+            <Only for="member">
+              <p>
+                로그인한 뒤 학급에 들어가 위쪽 메뉴 <K>도구</K> → <K>자리 바꾸기</K>를 눌러요.
+              </p>
+              {/* 그림 자리: 10-member-menu.webp (테스트 계정으로 찍으면 넣기) */}
+            </Only>
+            <Only for="guest">
             <p>
               <Link href="/tools/seat" className="font-semibold text-orange-600 underline">kkyul.kr/tools/seat</Link>를 열면 빈 책상이 보여요. 오른쪽 위 ① <K>⚙️ 설정</K>에서 명단과 배치를 정하고, ② <K>시작</K>을
               누르면 섞여요.
             </p>
             <Shot src={`${IMG}/00-main.webp`} alt="자리 바꾸기 첫 화면: 오른쪽 위 설정 버튼과 아래 시작 버튼" />
+            </Only>
+            <Only for="member">
+              <p>
+                화면은 비회원과 같아요. 오른쪽 위 <K>⚙️ 설정</K>에서 배치와 조건을 정하고, 아래 <K>시작</K>을 누르면 섞여요.
+              </p>
+            </Only>
             <p className="text-sm text-gray-500">오른쪽 위 아이콘은 왼쪽부터 저장 · 인쇄 · 설정 · 전체 화면이에요.</p>
           </Step>
 
-          <Step id="roster" n={2} title="학생 명단 넣기">
+          <Step id="roster" n={2} title="학생 명단">
+            <Only for="member">
+              <p>
+                학급 학생이 자동으로 들어와요. 따로 넣을 필요가 없어요. 전학·장기 결석처럼 이번 자리 바꾸기에서 뺄 학생은 <K>⚙️ 설정</K> → <K>학생</K> 탭에서 이름을 눌러 <b>제외</b>하면 돼요.
+                다시 누르면 참여로 돌아와요.
+              </p>
+              {/* 그림 자리: 11-member-students.webp (테스트 계정으로 찍으면 넣기) */}
+              <div className="rounded-xl bg-orange-50 p-4 text-[15px] leading-7">
+                <b>🍊 비회원으로 쓰던 자리 바꾸기가 있나요?</b> 같은 브라우저로 학급의 자리 바꾸기에 들어가면 &quot;이 학급으로 가져올까요?&quot; 창이 떠요.
+                책상 배치·조건·지난 자리 기록을 가져오고, 학생은 <b>번호</b>로 짝지어요. 학생 이름은 가져오지 않아요.
+              </div>
+            </Only>
+            <Only for="guest">
             <p>
               <K>⚙️ 설정</K> → <K>학생</K> 탭에서 ① 번호와 이름을 한 줄에 한 명씩 적어요. 번호만, 이름만 적어도 돼요. 적은 대로 자리표에 보여요.
             </p>
@@ -80,6 +130,8 @@ export default function SeatGuide() {
               <li>다 적었으면 아래 <K>명단 반영</K>을 꼭 눌러 주세요.</li>
             </ul>
             <Shot src={`${IMG}/01-roster.webp`} alt="학생 명단 입력 화면: 번호 칸과 이름 칸, 오른쪽 위 번호 채우기" caption="예시 이름은 가상의 이름이에요." />
+            <p>이번 자리 바꾸기에서 뺄 학생은 명단에서 그 줄을 지우고 <K>명단 반영</K>을 누르면 돼요.</p>
+            </Only>
           </Step>
 
           <Step id="layout" n={3} title="책상 배치">
@@ -134,6 +186,10 @@ export default function SeatGuide() {
             <p>
               마음에 들면 오른쪽 위 <K>💾 저장</K>을 눌러요. 저장하지 않은 새 자리가 있으면 저장 버튼에 주황 점이 보여요. 저장한 자리가 다음 &apos;지난 옆자리 피하기&apos;의 기준이 돼요.
             </p>
+            <p className="text-sm text-gray-500">
+              <Only for="guest">저장한 자리는 이 브라우저에 남아요.</Only>
+              <Only for="member">저장한 자리는 계정에 남아서 다른 컴퓨터에서 로그인해도 그대로 보여요.</Only>
+            </p>
             <Shot src={`${IMG}/07-swap.webp`} alt="자리를 하나 누르고 다른 자리를 눌러 바꾸는 모습" />
           </Step>
 
@@ -157,17 +213,30 @@ export default function SeatGuide() {
 
         <section id="faq" className="mt-8 scroll-mt-20">
           <h2 className="mb-3 text-xl font-bold text-gray-900">자주 묻는 질문</h2>
-          <Faq
-            items={[
-              ["학생 이름이 서버에 저장되나요?", "아니요. 비회원 자리 바꾸기에 넣은 명단·배치·기록은 지금 쓰는 브라우저에만 저장되고 서버로 보내지 않아요."],
-              ["다른 컴퓨터에서도 쓸 수 있나요?", "비회원은 그 브라우저에만 저장돼서 다른 컴퓨터에서는 다시 넣어야 해요. 가입하면 학급 학생으로 어디서든 같은 자리를 볼 수 있어요."],
-              ["명단이 사라졌어요.", "브라우저의 방문 기록·사이트 데이터를 지웠거나 시크릿 창으로 열면 사라져요. 평소 쓰는 창에서 써 주세요."],
-              ["학생을 빼고 섞고 싶어요.", "비회원은 학생 탭 명단에서 그 줄을 지우고 '명단 반영'을 누르면 돼요."],
-              ["'조건을 모두 지키는 자리를 찾지 못했어요'가 떠요.", "떨어뜨리기·그룹이 많거나 책상이 빠듯하면 생겨요. 조건을 조금 줄이거나 책상을 늘려 보세요."],
-            ]}
-          />
+          <Only for="guest">
+            <Faq
+              items={[
+                ["학생 이름이 서버에 저장되나요?", "아니요. 비회원 자리 바꾸기에 넣은 명단·배치·기록은 지금 쓰는 브라우저에만 저장되고 서버로 보내지 않아요."],
+                ["다른 컴퓨터에서도 쓸 수 있나요?", "비회원은 그 브라우저에만 저장돼서 다른 컴퓨터에서는 다시 넣어야 해요. 가입하면 학급 학생으로 어디서든 같은 자리를 볼 수 있어요."],
+                ["명단이 사라졌어요.", "브라우저의 방문 기록·사이트 데이터를 지웠거나 시크릿 창으로 열면 사라져요. 평소 쓰는 창에서 써 주세요."],
+                ["학생을 빼고 섞고 싶어요.", "학생 탭 명단에서 그 줄을 지우고 '명단 반영'을 누르면 돼요."],
+                ["'조건을 모두 지키는 자리를 찾지 못했어요'가 떠요.", "떨어뜨리기·그룹이 많거나 책상이 빠듯하면 생겨요. 조건을 조금 줄이거나 책상을 늘려 보세요."],
+              ]}
+            />
+          </Only>
+          <Only for="member">
+            <Faq
+              items={[
+                ["학생이 새로 오거나 전학 갔어요.", "학생 관리에서 학생을 추가·삭제하면 자리 바꾸기에도 바로 반영돼요. 잠깐 빼고 싶을 때는 학생 탭에서 '제외'를 눌러요."],
+                ["다른 컴퓨터(교실 TV 컴퓨터)에서도 같은 자리가 보이나요?", "네. 같은 계정으로 로그인하면 배치·조건·기록이 그대로 보여요."],
+                ["비회원으로 만든 배치를 옮길 수 있나요?", "같은 브라우저로 학급의 자리 바꾸기에 들어가면 가져올지 물어봐요. 학생 이름은 빼고 번호로 짝지어요."],
+                ["'조건을 모두 지키는 자리를 찾지 못했어요'가 떠요.", "떨어뜨리기·그룹이 많거나 책상이 빠듯하면 생겨요. 조건을 조금 줄이거나 책상을 늘려 보세요."],
+              ]}
+            />
+          </Only>
         </section>
 
+        <Only for="guest">
         <section className="mt-8 rounded-3xl bg-gradient-to-br from-orange-100 to-amber-50 p-6 sm:p-8">
           <h2 className="text-xl font-bold text-gray-900">🍊 가입하면 이런 게 더 돼요</h2>
           <ul className="mt-3 list-disc space-y-1 pl-6 leading-8 text-gray-700">
@@ -184,7 +253,9 @@ export default function SeatGuide() {
             </Link>
           </div>
         </section>
+        </Only>
       </article>
     </main>
+    </AudienceProvider>
   );
 }

@@ -278,7 +278,7 @@ export default function SeatTool({ store }) {
           <div className="flex items-center gap-1">
             {/* 비회원: 사용법 (/guide/seat) */}
             {guest && (
-              <a href="/guide/seat" target="_blank" rel="noopener" title="사용법" aria-label="사용법" className={`${iconBtn} text-lg font-bold`}>
+              <a href="/guide/seat?for=guest" target="_blank" rel="noopener" title="사용법" aria-label="사용법" className={`${iconBtn} text-lg font-bold`}>
                 ?
               </a>
             )}
