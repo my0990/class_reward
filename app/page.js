@@ -72,6 +72,9 @@ export default async function Home() {
             <Link href="/tools/seat" className="font-bold hover:underline">
               🪑 자리 바꾸기
             </Link>
+            <Link href="/guide" className="text-orange-900/70 hover:underline">
+              사용법
+            </Link>
           </div>
         </section>
       </div>

@@ -276,6 +276,12 @@ export default function SeatTool({ store }) {
             <span />
           )}
           <div className="flex items-center gap-1">
+            {/* 비회원: 사용법 (/guide/seat) */}
+            {guest && (
+              <a href="/guide/seat" target="_blank" rel="noopener" title="사용법" aria-label="사용법" className={`${iconBtn} text-lg font-bold`}>
+                ?
+              </a>
+            )}
             <button
               type="button"
               title={unsaved ? "이 자리로 저장" : "저장할 새 자리가 없어요 ('시작'을 눌러 섞어 주세요)"}
