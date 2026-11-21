@@ -131,7 +131,7 @@ export default function AuthPage({ role }) {
           <div className="text-[1.8rem] min-[500px]:text-[2rem] text-center caret-orange-500">
             <Typewriter
               options={{
-                strings: ["안녕하세요", "학급 보상 관리 시스템", "[뀰]입니다", "...........", "뀰!!!!!!!"],
+                strings: ["안녕하세요!", "칭찬은 화폐로,", "습관은 퀘스트로.", "우리 반 학급 화폐 뀰이에요"],
                 autoStart: true,
                 wrapperClassName: "typeWriter",
                 cursorClassName: "typeWriterCursor",

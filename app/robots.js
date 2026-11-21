@@ -1,0 +1,10 @@
+// 검색 엔진 안내: 첫 화면·가입 없이 쓰는 도구·개인정보처리방침만 보여 주고, 로그인 뒤 화면과 API는 빼기
+import { SITE } from "@/config/siteInfo";
+
+export default function robots() {
+  return {
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/teacher/", "/student/", "/admin/", "/api/"] }],
+    sitemap: `${SITE.url}/sitemap.xml`,
+    host: SITE.url,
+  };
+}

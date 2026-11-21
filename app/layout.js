@@ -10,10 +10,10 @@ const inter = Inter({ subsets: ["latin"] });
 
 
 const APP_NAME = "뀰";
-const APP_DEFAULT_TITLE = "뀰 - 학급 보상 관리";
+const APP_DEFAULT_TITLE = "뀰 - 우리 반 학급 화폐";
 // 각 화면의 title이 "%s" 자리에 들어간다 (예: "관리자 | 뀰")
 const APP_TITLE_TEMPLATE = "%s | 뀰";
-const APP_DESCRIPTION = "학급 보상을 관리합니다";
+const APP_DESCRIPTION = "칭찬은 화폐로, 습관은 퀘스트로. 학급 화폐·퀘스트·상점과 타이머·자리 바꾸기까지 한곳에서 쓰는 무료 학급 운영 서비스";
 
 
 export const metadata = {
@@ -45,7 +45,7 @@ export const metadata = {
     description: APP_DESCRIPTION,
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image", // 링크 미리보기 그림: app/opengraph-image.png
     title: {
       default: APP_DEFAULT_TITLE,
       template: APP_TITLE_TEMPLATE,

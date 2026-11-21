@@ -7,7 +7,7 @@ import { sendMailWithResend, getClientIpFromHeaders } from "@/lib/mail/resend";
 const sendSignupCode = ({ to, code }) =>
   sendMailWithResend({
     to,
-    subject: "[학급 화폐] 이메일 인증 코드",
+    subject: "[뀰] 이메일 인증 코드",
     text: `인증 코드: ${code}\n\n10분 내로 입력해주세요.`,
   });
 
