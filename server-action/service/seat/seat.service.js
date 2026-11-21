@@ -100,3 +100,48 @@ export async function deleteSeatRecordService({ teacher_id, classId, at, now = n
   });
   return { ok: true };
 }
+
+/**
+ * 비회원 자리 바꾸기 가져오기 (선생님이 '가져오기'를 눌렀을 때)
+ * 화면이 비회원 명단 번호를 학급 학생 userId로 바꿔서 보낸다 (이름은 오지 않음).
+ * 여기서는 배치·조건·기록을 이 학급 학생·책상 기준으로 다시 걸러서 통째로 저장한다.
+ */
+export async function importSeatPlanService({ teacher_id, classId, layout, rules, current = null, history = [], now = new Date() }) {
+  const l = cleanLayout(layout);
+  if (l.error) return { ok: false, message: l.error };
+  const db = (await connectDB).db("data");
+  const scope = scopeOf(teacher_id, classId);
+  const ids = await studentIdsOf(db, scope);
+  const cleanedRules = cleanRules(rules, l.layout, ids);
+
+  const cleanRecord = (rec) => {
+    if (!rec || typeof rec !== "object") return null;
+    const recLayout = cleanLayout(rec.layout ?? l.layout).layout ?? l.layout;
+    const seats = new Set(deskSeats(recLayout));
+    const used = new Set();
+    const assignment = {};
+    for (const [sid, u] of Object.entries(rec.assignment ?? {})) {
+      if (!seats.has(sid) || !ids.has(u) || used.has(u)) continue;
+      used.add(u);
+      assignment[sid] = u;
+    }
+    if (used.size === 0) return null;
+    const t = new Date(rec.confirmedAt);
+    return { assignment, layout: recLayout, confirmedAt: Number.isNaN(t.getTime()) ? now : t };
+  };
+  const cur = cleanRecord(current);
+  const hist = (Array.isArray(history) ? history : []).map(cleanRecord).filter(Boolean).slice(0, SEAT_HISTORY_MAX);
+
+  const r = await db.collection("class_data").updateOne(scope, {
+    $set: {
+      "seatPlan.layout": l.layout,
+      "seatPlan.rules": cleanedRules,
+      "seatPlan.current": cur,
+      "seatPlan.history": hist,
+      "seatPlan.updatedAt": now,
+      "seatPlan.importedAt": now,
+    },
+  });
+  if (!r.matchedCount) return { ok: false, message: "학급 정보를 찾을 수 없습니다." };
+  return { ok: true, rules: cleanedRules, records: (cur ? 1 : 0) + hist.length };
+}

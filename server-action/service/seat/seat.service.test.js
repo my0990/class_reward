@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { setupTestMongo, makeScope, seedStudent, seedClassData } from "@/test/helpers/testMongo";
 
 vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
-const { saveSeatSetupService, confirmSeatsService, deleteSeatRecordService, SEAT_HISTORY_MAX } = await import("./seat.service.js");
+const { saveSeatSetupService, confirmSeatsService, deleteSeatRecordService, importSeatPlanService, SEAT_HISTORY_MAX } = await import("./seat.service.js");
 const { makeLayout } = await import("@/util/seat/seatAlgorithm.js");
 
 const mongo = setupTestMongo();
@@ -127,5 +127,26 @@ describe("자리 바꾸기 저장", () => {
 
   it("교실 배치 없이 확정하면 안내", async () => {
     expect((await confirmSeatsService({ ...args, assignment: {} })).message).toMatch(/교실 배치/);
+  });
+});
+
+describe("비회원 자리 바꾸기 가져오기", () => {
+  it("이 학급 학생·책상만 남겨 배치·조건·기록을 통째로 저장한다", async () => {
+    const layout = makeLayout(2, 2);
+    const res = await importSeatPlanService({
+      ...args,
+      layout,
+      rules: { apart: [["a", "b"], ["a", "zz"]], fixed: { c: "1-1" }, groups: [], avoidPrevPartner: true },
+      current: { assignment: { "0-0": "a", "0-1": "b", "1-0": "zz", "5-5": "c" }, layout, confirmedAt: "2026-11-20T01:00:00Z" },
+      history: [{ assignment: { "0-0": "b" }, confirmedAt: "2026-11-13T01:00:00Z" }, { assignment: { "0-0": "nobody" } }],
+    });
+    expect(res.ok).toBe(true);
+    const p = await plan();
+    expect(p.layout).toEqual({ rows: 2, cols: 2, desks: layout.desks });
+    expect(p.rules.apart).toEqual([["a", "b"]]);
+    expect(p.rules.fixed).toEqual({ c: "1-1" });
+    expect(p.current.assignment).toEqual({ "0-0": "a", "0-1": "b" });
+    expect(p.history).toHaveLength(1); // 학생이 하나도 안 남은 기록은 버림
+    expect(p.importedAt).toBeInstanceOf(Date);
   });
 });

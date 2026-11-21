@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cleanLayout, cleanRules, pushSeatRecord, removeSeatRecord } from "@/util/seat/seatPlan";
 
-const KEY = "kkyul:guest-seat:v1";
+export const GUEST_SEAT_KEY = "kkyul:guest-seat:v1";
+const KEY = GUEST_SEAT_KEY;
 const EMPTY = { roster: [], plan: null };
 
 function read() {

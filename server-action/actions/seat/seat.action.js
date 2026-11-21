@@ -3,7 +3,7 @@
 import { bumpFeature } from "@/lib/stats/featureUsage";
 import { logError } from "@/lib/errorLog/errorLog";
 import { authorizeTeacherClass } from "@/lib/auth/actionAuth";
-import { saveSeatSetupService, confirmSeatsService, deleteSeatRecordService } from "@/server-action/service/seat/seat.service";
+import { saveSeatSetupService, confirmSeatsService, deleteSeatRecordService, importSeatPlanService } from "@/server-action/service/seat/seat.service";
 
 /** 교실 배치·조건 저장 */
 export async function saveSeatSetup({ classId, layout, rules }) {
@@ -42,5 +42,18 @@ export async function deleteSeatRecord({ classId, at }) {
   } catch (error) {
     logError("deleteSeatRecord error:", error);
     return { result: false, message: "기록을 지우지 못했습니다." };
+  }
+}
+
+/** 비회원 자리 바꾸기 가져오기 (배치·조건·기록, 학생은 번호로 짝지은 userId만) */
+export async function importGuestSeatPlan({ classId, layout, rules, current, history }) {
+  try {
+    const auth = await authorizeTeacherClass(classId);
+    if (!auth.ok) return { result: false, message: auth.message };
+    const res = await importSeatPlanService({ teacher_id: auth.teacher_id, classId, layout, rules, current, history });
+    return res.ok ? { result: true, message: "가져왔어요.", data: { records: res.records } } : { result: false, message: res.message };
+  } catch (error) {
+    logError("importGuestSeatPlan error:", error);
+    return { result: false, message: "가져오지 못했습니다." };
   }
 }
