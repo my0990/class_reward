@@ -5,6 +5,7 @@ import UsageTrends from "@/components/admin/UsageTrends";
 import SystemStatus from "@/components/admin/SystemStatus";
 import ErrorLogList from "@/components/admin/ErrorLogList";
 import FeatureUsage from "@/components/admin/FeatureUsage";
+import NewSignups from "@/components/admin/NewSignups";
 import { getFeatureUsageService } from "@/server-action/service/admin/featureUsage.service";
 import { getRecentErrorsService } from "@/server-action/service/admin/errorLog.service";
 import { getDbUsageService, getDeployStatusService } from "@/server-action/service/admin/systemStatus.service";
@@ -71,6 +72,8 @@ export default async function AdminDashboard() {
       <p className="text-xs text-slate-500">
         ※ 최근 접속 수는 접속 기록 기능을 넣은 뒤부터 쌓입니다. 처음 며칠은 실제보다 적게 보입니다.
       </p>
+
+      <NewSignups data={s.newSignups} generatedAt={s.generatedAt} />
 
       <UsageTrends usage={s.usage} />
       <p className="text-xs text-slate-500">

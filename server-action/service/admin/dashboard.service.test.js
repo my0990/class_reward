@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
 const { setupTestMongo } = await import("@/test/helpers/testMongo");
-const { getDashboardStatsService, lastDayKeys, lastWeekKeys, lastMonthKeys } = await import("@/server-action/service/admin/dashboard.service");
+const { getDashboardStatsService, lastDayKeys, lastWeekKeys, lastMonthKeys, maskEmail } = await import("@/server-action/service/admin/dashboard.service");
 
 const mongo = setupTestMongo();
 const NOW = new Date("2026-10-05T03:00:00Z"); // 한국 10/5 12시
@@ -94,5 +94,31 @@ describe("대시보드 통계", () => {
     expect(usage.month.at(-1)).toEqual({ key: "2026-10", teachers: 3, students: 31, kioskUses: 9 });
     expect(usage.month.at(-2)).toEqual({ key: "2026-09", teachers: null, students: null, kioskUses: 1 });
     expect(usage.month.at(-3).kioskUses).toBeNull();
+  });
+});
+
+describe("새로 가입한 선생님", () => {
+  it("이메일 가리기", () => {
+    expect(maskEmail("abcdef@gmail.com")).toBe("ab****@gmail.com");
+    expect(maskEmail("a@x.com")).toBe("a***@x.com");
+    expect(maskEmail("")).toBe("");
+  });
+
+  it("오늘·7일·30일 수와 최근 가입자 (학급·학생 수, 이메일은 가려서)", async () => {
+    const users = mongo.client.db("user").collection("users");
+    const { insertedIds } = await users.insertMany([
+      { role: "teacher", email: "newbie@test.com", createdAt: ago(0) },
+      { role: "teacher", email: "week@test.com", createdAt: ago(3), lastSeenAt: ago(1) },
+      { role: "teacher", email: "old@test.com", createdAt: ago(40) },
+    ]);
+    const t1 = insertedIds[1];
+    await mongo.db.collection("classes").insertMany([{ teacher_id: t1 }, { teacher_id: t1, deletedAt: ago(1) }]);
+    await mongo.db.collection("user_data").insertMany([{ teacher_id: t1, role: "student", userId: "x1" }, { teacher_id: t1, role: "student", userId: "x2" }]);
+
+    const { newSignups } = await getDashboardStatsService({ now: NOW });
+    expect(newSignups).toMatchObject({ today: 1, week: 2, month: 2 });
+    expect(newSignups.recent.map((r) => r.email)).toEqual(["ne****@test.com", "we***@test.com", "ol***@test.com"]);
+    expect(newSignups.recent[1]).toMatchObject({ classes: 1, students: 2 });
+    expect(newSignups.recent[0]).toMatchObject({ classes: 0, students: 0, lastSeenAt: null });
   });
 });

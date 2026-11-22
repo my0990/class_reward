@@ -6,6 +6,15 @@ import { weekKey, weekKeyOfDay, monthKey } from "@/lib/stats/dailyUsage";
 export const DASHBOARD_DAYS = 30;
 export const USAGE_WEEKS = 12;
 export const USAGE_MONTHS = 12;
+/** ab***@gmail.com — 관리자 화면에 이메일 전체를 늘 띄워 두지 않게 (계정 도우미에서 찾을 때만 전체) */
+export function maskEmail(email) {
+  const e = String(email ?? "");
+  const at = e.indexOf("@");
+  if (at < 1) return e ? "***" : "";
+  const id = e.slice(0, at);
+  return `${id.slice(0, Math.min(2, id.length))}${"*".repeat(Math.max(3, id.length - 2))}${e.slice(at)}`;
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 const TZ = "Asia/Seoul";
 
@@ -114,6 +123,9 @@ export async function getDashboardStatsService({ now = new Date() } = {}) {
     signupsByDay,
     historyByDay,
     recentAudit,
+    recentTeachers,
+    signups7d,
+    signups30d,
     dailyDocs,
     firstDailyDoc,
     periodDocs,
@@ -130,6 +142,10 @@ export async function getDashboardStatsService({ now = new Date() } = {}) {
     countByDay(users, "createdAt", keys, { role: "teacher" }),
     countByDay(data.collection("history"), "expiresAfter", keys),
     admins.collection("audit_log").find().sort({ at: -1 }).limit(10).toArray(),
+    // 새로 가입한 선생님 (최근 10명). 이메일은 화면에서 가려서 보여 준다 (maskEmail)
+    users.find({ role: "teacher" }, { projection: { email: 1, createdAt: 1, lastSeenAt: 1 } }).sort({ createdAt: -1 }).limit(10).toArray(),
+    users.countDocuments({ role: "teacher", createdAt: { $gte: since(7 * DAY) } }),
+    users.countDocuments({ role: "teacher", createdAt: { $gte: since(30 * DAY) } }),
     // 이용 숫자 (lib/stats/dailyUsage가 쌓는 숫자). 12달치여도 문서 365개 이하
     admins.collection("daily_usage").find({ _id: { $gte: `${monthKeys[0]}-01` } }).toArray(),
     admins.collection("daily_usage").find({}, { projection: { _id: 1 } }).sort({ _id: 1 }).limit(1).toArray(),
@@ -139,8 +155,34 @@ export async function getDashboardStatsService({ now = new Date() } = {}) {
       .toArray(),
   ]);
 
+  // 새 가입자마다 만든 학급 수·학생 수 (시작을 잘 했는지 보기)
+  const recentIds = recentTeachers.map((t) => t._id);
+  const [classCounts, studentCounts] = recentIds.length
+    ? await Promise.all([
+        data.collection("classes").aggregate([{ $match: { teacher_id: { $in: recentIds }, deletedAt: { $exists: false } } }, { $group: { _id: "$teacher_id", n: { $sum: 1 } } }]).toArray(),
+        data.collection("user_data").aggregate([{ $match: { teacher_id: { $in: recentIds }, role: "student" } }, { $group: { _id: "$teacher_id", n: { $sum: 1 } } }]).toArray(),
+      ])
+    : [[], []];
+  const countOf = (rows) => new Map(rows.map((r) => [String(r._id), r.n]));
+  const classesBy = countOf(classCounts);
+  const studentsBy = countOf(studentCounts);
+  const todayKey = keys[keys.length - 1];
+
   return {
     generatedAt: now.toISOString(),
+    newSignups: {
+      today: signupsByDay.find((d) => d.date === todayKey)?.count ?? 0,
+      week: signups7d,
+      month: signups30d,
+      recent: recentTeachers.map((t) => ({
+        id: t._id.toString(),
+        email: maskEmail(t.email),
+        createdAt: t.createdAt ? new Date(t.createdAt).toISOString() : null,
+        lastSeenAt: t.lastSeenAt ? new Date(t.lastSeenAt).toISOString() : null,
+        classes: classesBy.get(String(t._id)) ?? 0,
+        students: studentsBy.get(String(t._id)) ?? 0,
+      })),
+    },
     totals: { teachers, students, activeClasses, trashedClasses, notices },
     active: { teachers7d: activeTeachers7d, teachers30d: activeTeachers30d, students7d: activeStudents7d },
     email: { last24h: emailsLast24h, dailyLimit: EMAIL_LIMITS.GLOBAL_PER_DAY },
