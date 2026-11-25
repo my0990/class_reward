@@ -74,7 +74,9 @@ export default function HeaderContainer({ classId }) {
 
 
     const { className = "", currencyEmoji, currencyName } = classData;
-    const { profileUrl = "", role, userId, money } = userData;
+    const { profileUrl = "", role, userId, money, profileNickname = "" } = userData;
+    // 인사말에는 아이디 대신 별명 (없으면 아이디)
+    const displayName = profileNickname || userId;
     // 학생 대표는 '화폐 신청' 메뉴가 하나 더
     // 메뉴 이름은 그 반 화폐 이름으로 (예: "⭐ 쿠키 관리")
     const repNav = { ...studentRepNav, label: `⭐ ${currencyName || "화폐"} 관리` };
@@ -104,7 +106,7 @@ export default function HeaderContainer({ classId }) {
             </div>
 
             {isHamburgerOpen ? (
-                <DropDown badges={badges} role={role} userId={userId} money={money} navItems={navItems} currencyEmoji={currencyEmoji} settingHref={settingHref}
+                <DropDown badges={badges} role={role} userId={userId} displayName={displayName} money={money} navItems={navItems} currencyEmoji={currencyEmoji} settingHref={settingHref}
                     currencyName={currencyName} />
             ) : null}
 
@@ -116,6 +118,7 @@ export default function HeaderContainer({ classId }) {
                     classData={classData}
                     settingHref={settingHref}
                     userId={userId}
+                    displayName={displayName}
                     money={money}
                     currencyEmoji={currencyEmoji}
                     currencyName={currencyName}

@@ -180,7 +180,7 @@ export default function ThermometerPage() {
                                                 </td>
 
                                                 <td className="py-2 text-center">
-                                                    {item.userId}
+                                                    {item.name}
                                                 </td>
 
                                                 <td className="py-2 text-center font-semibold text-orange-600">

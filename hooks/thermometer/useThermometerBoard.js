@@ -107,6 +107,8 @@ export function useThermometerBoard(classId) {
     .map(([userId, amount], index) => ({
       rank: index + 1,
       userId,
+      // 화면에는 아이디 대신 "3번 별명" (지금 반에 없는 학생은 '떠난 학생')
+      name: thermometerData?.donorNames?.[userId] ?? "떠난 학생",
       amount,
     }));
 

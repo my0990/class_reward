@@ -35,11 +35,25 @@ export const GET = withApiHandler(async (req, { params }) => {
     });
   }
 
+  // 기부 순위에 아이디 대신 "3번 별명"을 보여 주려고 기부한 학생의 번호·별명을 같이 보낸다 (지금 이 반 학생만)
+  const donators = { ...(thermometerData.donators || {}) };
+  const donorIds = Object.keys(donators);
+  const donorDocs = donorIds.length
+    ? await db
+        .collection("user_data")
+        .find({ teacher_id: teacherObjectId, classId: classObjectId, role: "student", userId: { $in: donorIds } }, { projection: { _id: 0, userId: 1, classNumber: 1, profileNickname: 1 } })
+        .toArray()
+    : [];
+  const donorNames = Object.fromEntries(
+    donorDocs.map((d) => [d.userId, d.classNumber != null ? `${d.classNumber}번 ${d.profileNickname || ""}`.trim() : d.profileNickname || "학생"])
+  );
+
   // 일부 필드만 없는 경우도 안전하게 병합
   return NextResponse.json({
     ...DEFAULT_THERMOMETER,
     ...thermometerData,
     reward: { ...DEFAULT_THERMOMETER.reward, ...(thermometerData.reward || {}) },
-    donators: { ...(thermometerData.donators || {}) },
+    donators,
+    donorNames,
   });
 });
