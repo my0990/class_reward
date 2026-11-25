@@ -18,6 +18,7 @@ export default function ThermometerPage() {
         requireCurrency,
         classDegree,
         ranking,
+        currencyName,
     } = useThermometerBoard(classId);
 
     if (isLoading) {
@@ -141,7 +142,7 @@ export default function ThermometerPage() {
                                                 <div className="mt-1 text-lg font-bold text-gray-800">
                                                     {remainDegree.toFixed(2)}도{" "}
                                                     <span className="text-gray-400">
-                                                        ({remainCookie.toFixed(2)}쿠키)
+                                                        ({remainCookie.toFixed(2)}{currencyName})
                                                     </span>
                                                 </div>
                                             </div>
@@ -158,7 +159,7 @@ export default function ThermometerPage() {
                                     <tr>
                                         <th className="w-1/4 py-2 text-center">순위</th>
                                         <th className="w-1/2 py-2 text-center">이름</th>
-                                        <th className="w-1/4 py-2 text-center">총 기부쿠키</th>
+                                        <th className="w-1/4 py-2 text-center">총 기부 {currencyName}</th>
                                     </tr>
                                 </thead>
 
@@ -184,7 +185,7 @@ export default function ThermometerPage() {
                                                 </td>
 
                                                 <td className="py-2 text-center font-semibold text-orange-600">
-                                                    {item.amount.toLocaleString()} 쿠키
+                                                    {item.amount.toLocaleString()} {currencyName}
                                                 </td>
                                             </tr>
                                         ))

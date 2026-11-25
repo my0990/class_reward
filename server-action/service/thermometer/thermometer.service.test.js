@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { setupTestMongo, makeScope, seedStudent, getStudent } from "@/test/helpers/testMongo";
+import { setupTestMongo, makeScope, seedStudent, getStudent, seedClassData } from "@/test/helpers/testMongo";
 
 vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
 
@@ -65,9 +65,17 @@ describe("donateCookieService (학급 온도계 기부)", () => {
     await seedThermometer();
     await seedStudent(mongo.db, scope, { userId: "s1", money: 10 });
 
-    await expect(donate("s1", 11)).rejects.toThrow("보유한 쿠키가 부족합니다.");
+    await expect(donate("s1", 11)).rejects.toThrow("보유한 화폐가 부족합니다.");
     expect((await getStudent(mongo.db, "s1")).money).toBe(10);
     expect((await getThermometer()).manualDegree).toBe(0);
+  });
+
+  it("부족 안내에 그 반 화폐 이름을 쓴다", async () => {
+    await seedThermometer();
+    await seedClassData(mongo.db, scope, { currencyName: "호박" });
+    await seedStudent(mongo.db, scope, { userId: "s1", money: 10 });
+
+    await expect(donate("s1", 11)).rejects.toThrow("보유한 호박이 부족합니다.");
   });
 
   it.each([0, -1, 1.5, "abc", ""])("수량이 %j이면 거부한다", async (amount) => {

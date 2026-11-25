@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 
 
 export default function SettingModal({
+    currencyName = "화폐",
     modalId,
     setModalId,
     rewardObj,
@@ -89,13 +90,13 @@ export default function SettingModal({
                                 </div>
                             </div>
 
-                            {/* 쿠키 설정 */}
+                            {/* 1도에 필요한 화폐 */}
                             <div>
                                 <div className="font-semibold mb-3">1도 상승 조건</div>
 
                                 <div className="border rounded-xl p-5 bg-orange-50">
                                     <div className="text-sm text-gray-500 mb-2">
-                                        필요한 쿠키
+                                        필요한 {currencyName}
                                     </div>
 
                                     <div className="relative max-w-[240px]">
@@ -106,12 +107,12 @@ export default function SettingModal({
                                             className="w-full h-[48px] text-xl font-bold border rounded-xl px-3 pr-12 bg-white focus:outline-none focus:border-orange-400"
                                         />
                                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-orange-500 font-semibold text-sm">
-                                            쿠키
+                                            {currencyName}
                                         </span>
                                     </div>
 
                                     <div className="mt-4 text-sm text-gray-600">
-                                        쿠키{" "}
+                                        {currencyName}{" "}
                                         <span className="font-bold text-orange-500">
                                             {requireCurrency || 0}개
                                         </span>

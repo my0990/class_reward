@@ -20,15 +20,18 @@ export const GET = withApiHandler(async (req, { params }) => {
   await requireActiveClass(teacherObjectId, classObjectId);
 
   const db = (await connectDB).db("data");
-  const thermometerData = await db.collection("thermometer").findOne({
-    classId: classObjectId,
-    teacher_id: teacherObjectId,
-  });
+  const [thermometerData, classInfo] = await Promise.all([
+    db.collection("thermometer").findOne({ classId: classObjectId, teacher_id: teacherObjectId }),
+    // 화면의 단위를 '쿠키'로 고정하지 않고 그 반 화폐 이름으로
+    db.collection("class_data").findOne({ classId: classObjectId, teacher_id: teacherObjectId }, { projection: { currencyName: 1, currencyEmoji: 1 } }),
+  ]);
+  const currency = { currencyName: classInfo?.currencyName || "화폐", currencyEmoji: classInfo?.currencyEmoji || "" };
 
   // DB에 데이터가 없으면 기본값 내려주기
   if (!thermometerData) {
     return NextResponse.json({
       ...DEFAULT_THERMOMETER,
+      ...currency,
       classId: id,
       teacher_id: teacherObjectId.toHexString(),
       isDefault: true, // 프론트에서 신규 여부 확인용
@@ -55,5 +58,6 @@ export const GET = withApiHandler(async (req, { params }) => {
     reward: { ...DEFAULT_THERMOMETER.reward, ...(thermometerData.reward || {}) },
     donators,
     donorNames,
+    ...currency,
   });
 });

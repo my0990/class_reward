@@ -1,6 +1,7 @@
 import { connectDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { toNonNegativeInt } from "@/util/number/toNonNegativeInt";
+import { withIGa } from "@/util/text/josa";
 
 export async function updateThermometerSettingService({ teacher_id, classId, rewardObj, requireCurrency }) {
   if (!teacher_id) {
@@ -10,7 +11,7 @@ export async function updateThermometerSettingService({ teacher_id, classId, rew
   // 1도 올리는 데 필요한 쿠키 수: 1 이상의 정수 (0이나 문자열이면 기부 계산이 깨진다)
   const numericRequire = toNonNegativeInt(requireCurrency);
   if (!numericRequire) {
-    throw new Error("1도에 필요한 쿠키 수는 1 이상의 정수로 입력해주세요.");
+    throw new Error("1도에 필요한 화폐 수는 1 이상의 정수로 입력해주세요.");
   }
 
   if (!rewardObj || typeof rewardObj !== "object" || Array.isArray(rewardObj)) {
@@ -88,8 +89,14 @@ export async function donateCookieService({
         throw new Error("학생 정보를 찾을 수 없습니다.");
       }
 
+      // 안내 문구에 '쿠키' 대신 그 반 화폐 이름을 쓴다
+      const classInfo = await db
+        .collection("class_data")
+        .findOne(filter, { projection: { currencyName: 1 }, session });
+      const notEnough = `보유한 ${withIGa(classInfo?.currencyName || "화폐")} 부족합니다.`;
+
       if (student.money < numericAmount) {
-        throw new Error("보유한 쿠키가 부족합니다.");
+        throw new Error(notEnough);
       }
 
       // 1. 학생 쿠키 차감 — teacher_id/classId로 스코핑 + 잔액이 충분할 때만 원자적으로 처리
@@ -105,7 +112,7 @@ export async function donateCookieService({
         { session }
       );
       if (moneyUpdate.matchedCount === 0) {
-        throw new Error("보유한 쿠키가 부족합니다.");
+        throw new Error(notEnough);
       }
 
       // 2. 온도계 기부 누적 + 온도 상승 (서버 계산값 사용)

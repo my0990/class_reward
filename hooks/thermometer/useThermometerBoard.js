@@ -101,6 +101,7 @@ export function useThermometerBoard(classId) {
 
   // manualDegree/donators가 아직 없는 문서(생성 직후 등)에서도 크래시 없이 동작하도록 기본값 처리
   const classDegree = thermometerData?.manualDegree ?? 0;
+  const currencyName = thermometerData?.currencyName || "화폐"; // 그 반 화폐 이름 (단위)
 
   const ranking = Object.entries(thermometerData?.donators || {})
     .sort(([, a], [, b]) => b - a)
@@ -128,6 +129,7 @@ export function useThermometerBoard(classId) {
     onUpdateDegree,
     onManageModalOpen,
     classDegree,
+    currencyName,
     ranking,
     isPending,
   };
