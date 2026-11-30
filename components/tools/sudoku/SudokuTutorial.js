@@ -2,7 +2,8 @@
 // 튜토리얼: 4×4 판에서 학생이 직접 해 보며 규칙을 배운다 (이걸 마쳐야 단계를 시작할 수 있다)
 // 가로줄 → 세로줄 → 굵은 네모 → 세 가지 함께 → 숫자 여러 개 쓰기·지우기 → 다 채우고 확인
 import { useState } from "react";
-import { LEVELS, boxEdges } from "@/util/sudoku/sudoku";
+import { LEVELS } from "@/util/sudoku/sudoku";
+import BoardFrame from "./BoardFrame";
 
 const level = LEVELS[0]; // 4×4
 // 튜토리얼 판의 답
@@ -150,10 +151,9 @@ export default function SudokuTutorial({ onExit, onDone }) {
           )}
         </div>
 
-        <div className="mx-auto grid aspect-square select-none border-[3px] border-slate-700 bg-white" style={{ width: BOARD_W, gridTemplateColumns: "repeat(4, 1fr)" }}>
+        <BoardFrame n={4} box={level.box} className="mx-auto" style={{ width: BOARD_W }}>
           {S.map((ans, i) => {
             const r = Math.floor(i / 4), c = i % 4;
-            const edge = boxEdges(i, level);
             const given = isGiven(i);
             const ds = digits(marks[i]);
             const glow = step.glow?.includes(i);
@@ -168,14 +168,14 @@ export default function SudokuTutorial({ onExit, onDone }) {
                   setSelected(i);
                   if (feedback && !feedback.ok) setFeedback(null);
                 }}
-                className={`relative flex items-center justify-center border-slate-300 text-4xl ${c < 3 ? "border-r" : ""} ${r < 3 ? "border-b" : ""} ${edge.right ? "!border-r-[3px] !border-r-slate-700" : ""} ${edge.bottom ? "!border-b-[3px] !border-b-slate-700" : ""} ${glow ? "bg-orange-100" : ""} ${pick} ${
+                className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden text-4xl ${glow ? "bg-orange-100" : "bg-white"} ${pick} ${
                   given ? "font-bold text-slate-800" : "font-semibold text-orange-600"
                 }`}
                 aria-label={`${r + 1}행 ${c + 1}열`}
               >
                 {target && <span className="absolute inset-1 animate-pulse rounded-lg border-[3px] border-dashed border-orange-400" aria-hidden />}
                 {target && (
-                  <span className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 animate-bounce whitespace-nowrap rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white shadow" aria-hidden>
+                  <span className="absolute left-1/2 top-1 z-10 -translate-x-1/2 animate-bounce whitespace-nowrap rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white shadow" aria-hidden>
                     여기!
                   </span>
                 )}
@@ -185,7 +185,7 @@ export default function SudokuTutorial({ onExit, onDone }) {
               </button>
             );
           })}
-        </div>
+        </BoardFrame>
 
         <div className="mx-auto mt-3 grid grid-cols-5 gap-1.5" style={{ width: BOARD_W }}>
           {[1, 2, 3, 4].map((d) => (

@@ -7,6 +7,7 @@ import { trackGuest } from "@/lib/stats/trackGuest";
 import { LEVELS, PUZZLE_COUNT, levelOf, loadProgress, saveProgress, levelProgress, nextIndex } from "@/util/sudoku/sudoku";
 import SudokuPlay from "./SudokuPlay";
 import SudokuTutorial from "./SudokuTutorial";
+import BoardFrame from "./BoardFrame";
 
 export default function SudokuGame() {
   const [progress, setProgress] = useState(null);
@@ -183,20 +184,11 @@ export default function SudokuGame() {
 /** 단계 카드의 작은 판 그림 */
 function MiniGrid({ level }) {
   const { n } = level;
-  const [br, bc] = level.box;
   return (
-    <div className="mx-auto mt-3 hidden w-20 border-2 border-slate-600 sm:grid" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} aria-hidden>
-      {Array.from({ length: n * n }, (_, i) => {
-        const r = Math.floor(i / n), c = i % n;
-        const right = c < n - 1 && (c + 1) % bc === 0;
-        const bottom = r < n - 1 && (r + 1) % br === 0;
-        return (
-          <div
-            key={i}
-            className={`aspect-square border-slate-200 ${c < n - 1 ? "border-r" : ""} ${r < n - 1 ? "border-b" : ""} ${right ? "!border-r-2 !border-r-slate-600" : ""} ${bottom ? "!border-b-2 !border-b-slate-600" : ""} ${(r + c) % 3 === 0 ? "bg-orange-100" : ""}`}
-          />
-        );
-      })}
-    </div>
+    <BoardFrame n={n} box={level.box} thick={2} className="mx-auto mt-3 hidden w-20 sm:block" aria-hidden>
+      {Array.from({ length: n * n }, (_, i) => (
+        <div key={i} className={(Math.floor(i / n) + (i % n)) % 3 === 0 ? "bg-orange-100" : "bg-white"} />
+      ))}
+    </BoardFrame>
   );
 }

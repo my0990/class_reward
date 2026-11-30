@@ -4,7 +4,8 @@
 // - 숫자가 하나면 크게, 여러 개면 작게 보인다
 // - 맞았는지는 자동으로 알려 주지 않고, 오른쪽 위 '확인'을 눌렀을 때만 (틀렸으면 안내, 맞으면 완성 + 다음 문제)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getPuzzle, boxEdges, isSolved, formatTime } from "@/util/sudoku/sudoku";
+import { getPuzzle, isSolved, formatTime } from "@/util/sudoku/sudoku";
+import BoardFrame from "./BoardFrame";
 
 const CELL_TEXT = { 4: "text-4xl sm:text-5xl", 6: "text-3xl sm:text-4xl", 9: "text-xl sm:text-3xl" };
 // 숫자가 여러 개인 칸: 쓴 숫자만 모아서, 개수가 적을수록 크게
@@ -166,10 +167,9 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
       <div className="flex min-h-0 flex-1 flex-col justify-center">
 
       <div className="relative mx-auto" style={{ width: BOARD_W }}>
-        <div className="grid aspect-square select-none border-[3px] border-slate-700 bg-white" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} role="grid" aria-label="스도쿠 판">
+        <BoardFrame n={n} box={level.box} role="grid" aria-label="스도쿠 판">
           {values.map((v, i) => {
             const r = Math.floor(i / n), c = i % n;
-            const edge = boxEdges(i, level);
             const isGiven = given(i);
             const many = !isGiven && bitCount(marks[i]) > 1;
             // 종이처럼: 줄·같은 숫자 칠하기 없음. 지금 고른 칸만 테두리로 (숫자를 어디에 넣을지 보이게)
@@ -181,7 +181,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
                 role="gridcell"
                 onClick={() => !done && setSelected(i)}
                 aria-label={`${r + 1}행 ${c + 1}열 ${v || (many ? "숫자 여러 개" : "빈칸")}`}
-                className={`relative flex items-center justify-center border-slate-300 ${c < n - 1 ? "border-r" : ""} ${r < n - 1 ? "border-b" : ""} ${edge.right ? "!border-r-[3px] !border-r-slate-700" : ""} ${edge.bottom ? "!border-b-[3px] !border-b-slate-700" : ""} ${pick} ${CELL_TEXT[n]} ${
+                className={`relative flex min-h-0 min-w-0 items-center justify-center overflow-hidden bg-white ${pick} ${CELL_TEXT[n]} ${
                   isGiven ? "font-bold text-slate-800" : "font-semibold text-orange-600"
                 }`}
               >
@@ -202,10 +202,10 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
               </button>
             );
           })}
-        </div>
+        </BoardFrame>
 
         {notice && !done && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60" onClick={() => setNotice(null)}>
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/60" onClick={() => setNotice(null)}>
             <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl" role="alertdialog" aria-label={notice}>
               <div className="text-2xl font-extrabold text-slate-800">{notice}</div>
               <button type="button" autoFocus className="btn mt-5 w-full border-none bg-orange-400 text-white hover:bg-orange-500" onClick={() => setNotice(null)}>
@@ -216,7 +216,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
         )}
 
         {done && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
             <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl">
               <div className="text-3xl font-extrabold text-orange-500">완성!</div>
               <div className="mt-2 text-slate-600">{formatTime(done.time)}</div>
