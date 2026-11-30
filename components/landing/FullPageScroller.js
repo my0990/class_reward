@@ -19,6 +19,7 @@ export default function FullPageScroller({ children, className = "" }) {
     if (!el || !target) return undefined;
     let animating = false;
     let lockUntil = 0;
+    let holdUntil = 0; // 체험 화면 맨 위에 멈춘 뒤, 손가락 관성 스크롤이 더 올라가지 못하게 붙잡는 시간
     let raf = 0;
 
     const points = () => {
@@ -83,6 +84,7 @@ export default function FullPageScroller({ children, className = "" }) {
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
       const next = y + delta;
       if (dir < 0 && y > b + EPS && next <= b + EPS) {
+        holdUntil = performance.now() + 300;
         e.preventDefault();
         el.scrollTo({ top: b, behavior: "instant" });
         lockUntil = performance.now() + LOCK_AFTER;
@@ -103,12 +105,15 @@ export default function FullPageScroller({ children, className = "" }) {
       if (y !== lastY) lastDir = Math.sign(y - lastY) || lastDir;
       lastY = y;
       // 아래(푸터 등)에서 올라오다 체험 화면 맨 위를 지나치면 거기서 한 번 멈춘다 (손가락 관성 스크롤 포함)
+      // 멈춘 뒤에도 관성이 계속 밀어 올리면 손을 다시 댈 때까지 계속 붙잡는다
       if (!animating) {
         const { b } = points();
-        if (prev > b + EPS && y < b - EPS) {
+        const now = performance.now();
+        if ((prev > b + EPS || now < holdUntil) && y < b - EPS) {
           el.scrollTo({ top: b, behavior: "instant" });
           lastY = b;
-          lockUntil = performance.now() + LOCK_AFTER;
+          lockUntil = now + LOCK_AFTER;
+          holdUntil = now + 300;
           return;
         }
       }
@@ -117,7 +122,9 @@ export default function FullPageScroller({ children, className = "" }) {
       idle = setTimeout(() => {
         const { a, b } = points();
         const cur = el.scrollTop;
-        if (!animating && cur > a + EPS && cur < b - EPS) animateTo(lastDir > 0 ? b : a);
+        if (animating || cur <= a + EPS || cur >= b - EPS) return;
+        // 막 체험 화면에 멈춘 참이면 체험 화면으로, 아니면 움직이던 방향으로 마저 넘긴다
+        animateTo(performance.now() < holdUntil + 200 || lastDir > 0 ? b : a);
       }, 120);
     };
 
@@ -132,6 +139,7 @@ export default function FullPageScroller({ children, className = "" }) {
     let startY = null;
     let startTop = 0;
     const onTouchStart = (e) => {
+      holdUntil = 0; // 새로 손을 대면 붙잡기 끝 (이번 손짓은 새로 판단)
       startY = e.touches[0].clientY;
       startTop = el.scrollTop;
     };
