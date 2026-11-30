@@ -11,6 +11,7 @@ export default function LandingDemo() {
   const ref = useRef(null);
   const [show, setShow] = useState(false);
   const [count, setCount] = useState(6);
+  const os = useOs(); // 창 틀 모양: 윈도우면 윈도우 창, 그 밖(맥 등)은 맥 창
   // 완료 알림: 화면 맨 위가 아니라 이 작은 창의 가운데 위에
   const [toastMsg, setToastMsg] = useState(null);
   const toastTimer = useRef(null);
@@ -41,12 +42,31 @@ export default function LandingDemo() {
   return (
     // 실제 화면처럼 보이는 창 틀
     <div ref={ref} className="relative overflow-hidden rounded-[28px] bg-white shadow-[0_20px_40px_rgba(234,88,12,0.15)] ring-1 ring-orange-100">
-      <div className="flex items-center gap-2 border-b-2 px-5 py-3">
-        <span className="h-3 w-3 rounded-full bg-red-300" />
-        <span className="h-3 w-3 rounded-full bg-yellow-300" />
-        <span className="h-3 w-3 rounded-full bg-green-300" />
-        <span className="ml-2 text-base font-semibold text-gray-600">{DEMO_CLASS.className}</span>
-      </div>
+      {os === "windows" ? (
+        // 윈도우 창: 왼쪽에 제목, 오른쪽에 최소화·최대화·닫기
+        <div className="flex items-center border-b-2 pl-5">
+          <span className="flex-1 py-3 text-base font-semibold text-gray-600">{DEMO_CLASS.className}</span>
+          <span className="flex self-stretch text-gray-500" aria-hidden>
+            <span className="flex w-12 items-center justify-center">
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M0 5.5h11" stroke="currentColor" /></svg>
+            </span>
+            <span className="flex w-12 items-center justify-center">
+              <svg width="11" height="11" viewBox="0 0 11 11"><rect x="0.5" y="0.5" width="10" height="10" fill="none" stroke="currentColor" /></svg>
+            </span>
+            <span className="flex w-12 items-center justify-center rounded-tr-[28px]">
+              <svg width="11" height="11" viewBox="0 0 11 11"><path d="M0.5 0.5l10 10M10.5 0.5l-10 10" stroke="currentColor" /></svg>
+            </span>
+          </span>
+        </div>
+      ) : (
+        // 맥 창: 왼쪽에 빨강·노랑·초록 단추
+        <div className="flex items-center gap-2 border-b-2 px-5 py-3">
+          <span className={`h-3 w-3 rounded-full ${os ? "bg-red-300" : "bg-gray-200"}`} />
+          <span className={`h-3 w-3 rounded-full ${os ? "bg-yellow-300" : "bg-gray-200"}`} />
+          <span className={`h-3 w-3 rounded-full ${os ? "bg-green-300" : "bg-gray-200"}`} />
+          <span className="ml-2 text-base font-semibold text-gray-600">{DEMO_CLASS.className}</span>
+        </div>
+      )}
       <div className="px-4 pb-5 sm:px-6">
         {show ? <DemoBoard count={count} hint={false} selectionKey="landing-demo" notify={notify} /> : <BoardSkeleton />}
       </div>
@@ -65,6 +85,20 @@ export default function LandingDemo() {
       <style>{`@keyframes landing-toast-in { from { opacity: 0; transform: translate(-50%, -8px) scale(0.95); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } } .landing-toast { animation: landing-toast-in 0.2s ease-out; }`}</style>
     </div>
   );
+}
+
+/** 접속한 컴퓨터: "windows" / "mac" (모르면 처음엔 null → 맥 모양을 흐리게) */
+function useOs() {
+  const [os, setOs] = useState(null);
+  useEffect(() => {
+    try {
+      const p = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || "").toLowerCase();
+      setOs(p.includes("win") ? "windows" : "mac");
+    } catch {
+      setOs("mac");
+    }
+  }, []);
+  return os;
 }
 
 function BoardSkeleton() {

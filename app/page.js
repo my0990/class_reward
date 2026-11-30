@@ -96,7 +96,6 @@ export default function Home() {
             <li>② <b className="text-green-700">쿠키 보내기</b>를 눌러요</li>
             <li>③ 숫자를 넣고 확인!</li>
           </ol>
-          <p className="mt-4 text-[15px] text-stone-500">가짜 학생이라 마음껏 눌러도 돼요.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/auth/signup" className="rounded-full bg-orange-500 px-7 py-3 text-lg font-extrabold text-white transition hover:bg-orange-600">
               무료로 시작하기
