@@ -53,8 +53,19 @@ export default function SudokuTutorial({ onExit, onDone }) {
   // 목표가 있는 단계는 목표 칸만, 마지막 연습은 빈칸 아무 데나 누를 수 있다
   const canPick = (i) => !cleared && !isGiven(i) && (step.kind === "finish" || i === step.target);
 
+  // 지금 무엇을 하면 되는지 (칸 고르기 → 숫자/지우기 누르기)
+  const guide = () => {
+    if (step.kind === "intro" || cleared) return null;
+    if (selected === null) return step.kind === "finish" ? "① 빈칸을 하나 눌러 골라요" : "① 점선으로 반짝이는 칸을 먼저 눌러요";
+    if (step.kind === "erase") return "② 이제 '지우기'를 눌러요";
+    if (step.kind === "multi") return "② 숫자 1과 3을 차례로 눌러요";
+    return "② 이제 아래에서 숫자를 눌러요";
+  };
+  const needPick = () => setFeedback({ ok: false, text: step.kind === "finish" ? "먼저 빈칸을 눌러 골라 주세요." : "먼저 반짝이는 칸을 눌러 골라 주세요." });
+
   const pressDigit = (d) => {
-    if (selected === null || !canPick(selected)) return;
+    if (step.kind === "intro" || cleared) return;
+    if (selected === null || !canPick(selected)) return needPick();
     if (step.kind === "place") {
       setMarks((m) => m.map((x, k) => (k === selected ? bit(d) : x)));
       if (d === S[selected]) setFeedback({ ok: true, text: "딩동댕! 맞았어요." });
@@ -72,7 +83,9 @@ export default function SudokuTutorial({ onExit, onDone }) {
   };
 
   const erase = () => {
-    if (selected === null || !canPick(selected) || !marks[selected]) return;
+    if (step.kind === "intro" || cleared) return;
+    if (selected === null || !canPick(selected)) return needPick();
+    if (!marks[selected]) return;
     setMarks((m) => m.map((x, k) => (k === selected ? 0 : x)));
     if (step.kind === "erase") setFeedback({ ok: true, text: "깨끗해졌어요!" });
     else setFeedback(null);
@@ -130,7 +143,11 @@ export default function SudokuTutorial({ onExit, onDone }) {
         <div className="mx-auto mb-3 w-full rounded-3xl border-[3px] border-orange-200 bg-white px-5 py-3 text-center shadow-sm" style={{ maxWidth: 480 }}>
           <div className="text-lg font-extrabold text-orange-500">{step.title}</div>
           <p className="mt-1 text-base leading-snug text-slate-600">{step.text}</p>
-          <p className={`mt-1 min-h-6 text-base font-bold ${feedback ? (feedback.ok ? "text-green-600" : "text-rose-500") : ""}`}>{feedback?.text ?? ""}</p>
+          {feedback ? (
+            <p className={`mt-1 min-h-6 text-base font-bold ${feedback.ok ? "text-green-600" : "text-rose-500"}`}>{feedback.text}</p>
+          ) : (
+            <p className="mt-1 min-h-6 text-base font-bold text-orange-500">{guide() ?? ""}</p>
+          )}
         </div>
 
         <div className="mx-auto grid aspect-square select-none border-[3px] border-slate-700 bg-white" style={{ width: BOARD_W, gridTemplateColumns: "repeat(4, 1fr)" }}>
@@ -146,13 +163,22 @@ export default function SudokuTutorial({ onExit, onDone }) {
               <button
                 key={i}
                 type="button"
-                onClick={() => canPick(i) && setSelected(i)}
+                onClick={() => {
+                  if (!canPick(i)) return;
+                  setSelected(i);
+                  if (feedback && !feedback.ok) setFeedback(null);
+                }}
                 className={`relative flex items-center justify-center border-slate-300 text-4xl ${c < 3 ? "border-r" : ""} ${r < 3 ? "border-b" : ""} ${edge.right ? "!border-r-[3px] !border-r-slate-700" : ""} ${edge.bottom ? "!border-b-[3px] !border-b-slate-700" : ""} ${glow ? "bg-orange-100" : ""} ${pick} ${
                   given ? "font-bold text-slate-800" : "font-semibold text-orange-600"
                 }`}
                 aria-label={`${r + 1}행 ${c + 1}열`}
               >
                 {target && <span className="absolute inset-1 animate-pulse rounded-lg border-[3px] border-dashed border-orange-400" aria-hidden />}
+                {target && (
+                  <span className="absolute -top-3 left-1/2 z-20 -translate-x-1/2 animate-bounce whitespace-nowrap rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white shadow" aria-hidden>
+                    여기!
+                  </span>
+                )}
                 {given ? ans : ds.length === 1 ? ds[0] : ds.length > 1 ? (
                   <span className="grid grid-cols-2 place-items-center gap-x-2 text-2xl leading-none">{ds.map((d) => <span key={d}>{d}</span>)}</span>
                 ) : null}
