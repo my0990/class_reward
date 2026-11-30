@@ -1,0 +1,108 @@
+"use client";
+// 체험용 대시보드 본체: 실제 대시보드와 같은 학생 카드·버튼·숫자판, 저장은 브라우저 안에서만
+// - /demo(전체 체험)와 첫 화면 아래 체험(작게)에서 같이 쓴다
+// - count: 학생 수, marquee: 빈 곳 끌어 여러 명 고르기 (휴대폰 스크롤과 부딪혀 첫 화면에서는 끔)
+import { useCallback, useMemo, useState } from "react";
+import { toast } from "react-hot-toast";
+import useStudentSelection from "@/hooks/dashboard/useStudentSelection";
+import useMarqueeSelect from "@/hooks/dashboard/useMarqueeSelect";
+import usePointInput from "@/hooks/dashboard/usePointInput";
+import { calculateLevel } from "@/util/level/level.utils";
+import StudentInfoCard from "@/app/teacher/dashboard/[id]/_dashboard/components/StudentInfoCard";
+import PointModal from "@/app/teacher/dashboard/[id]/_dashboard/components/point-modal/PointModal";
+import { trackGuest } from "@/lib/stats/trackGuest";
+import { DEMO_CLASS, makeDemoStudents } from "./demoData";
+
+const MAX_POINT = 100000;
+
+export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUse, selectionKey = "demo", hint = true, gridClassName = "" }) {
+  const [students, setStudents] = useState(() => makeDemoStudents().slice(0, count));
+  const [modalId, setModalId] = useState(null);
+  const { currencyName, currencyEmoji, expTable } = DEMO_CLASS;
+
+  const { activeIds, activeStudentLabels, activeMap, toggleStudent, selectAll, clearAll, setSelectedIds, onSend, onTake, isSend, isSelectedAll, hasSelectedStudent } =
+    useStudentSelection({ studentArr: students, setModalId, classId: selectionKey });
+
+  const handleConfirm = useCallback(
+    async (value) => {
+      const point = Number(value);
+      if (!value || !Number.isInteger(point) || point <= 0) throw new Error("숫자를 입력해주세요");
+      if (point > MAX_POINT) throw new Error(`${MAX_POINT.toLocaleString()} 이하로 입력해주세요`);
+      if (!hasSelectedStudent) throw new Error("학생을 선택해주세요");
+      const ids = new Set(activeIds);
+      setStudents((list) => list.map((s) => (ids.has(String(s.userId)) ? { ...s, money: s.money + (isSend ? point : -point) } : s)));
+      clearAll();
+      setModalId(null);
+      toast.success("완료");
+      trackGuest(isSend ? "guest_demo_send" : "guest_demo_take");
+      onUse?.();
+    },
+    [activeIds, hasSelectedStudent, isSend, clearAll, onUse]
+  );
+  const { display, actions } = usePointInput({ onEnter: handleConfirm });
+
+  const levelMap = useMemo(() => {
+    const map = Object.create(null);
+    for (const s of students) map[s.userId] = calculateLevel({ exp: s.exp, ...expTable });
+    return map;
+  }, [students, expTable]);
+
+  const marquee = useMarqueeSelect({ getBase: () => new Set(activeIds), onChange: setSelectedIds, onEmptyClick: clearAll });
+  const rootProps = useMarquee ? marquee.rootProps : {};
+
+  return (
+    <div {...rootProps}>
+      {useMarquee && marquee.boxElement}
+      {hint && (
+        <div data-no-marquee className="rounded-2xl bg-orange-50 px-4 py-3 text-[0.95rem] text-orange-900">
+          <b>① 학생 카드를 눌러 고르고</b> → <b>② {currencyName} 보내기</b>를 눌러 보세요. 여러 명을 한 번에 고를 수도 있어요.
+        </div>
+      )}
+
+      <div className="flex flex-wrap justify-between gap-2 py-[16px]">
+        <div className="flex items-center gap-[12px]">
+          <button className="btn bg-orange-500 text-white" onClick={() => (isSelectedAll ? clearAll() : selectAll())}>
+            {isSelectedAll ? "모두 해제" : "모두 선택"}
+          </button>
+          {hasSelectedStudent && (
+            <span className="rounded-full bg-orange-100 px-[12px] py-[4px] text-[0.95rem] font-semibold text-orange-800">
+              {isSelectedAll ? `전체 ${activeIds.length}명` : `${activeIds.length}명`} 선택됨
+            </span>
+          )}
+        </div>
+        <div>
+          <button className="btn btn-success mr-[8px] text-white" onClick={onSend} disabled={!hasSelectedStudent}>
+            {currencyName} 보내기
+          </button>
+          <button className="btn bg-red-500 text-white" onClick={onTake} disabled={!hasSelectedStudent}>
+            {currencyName} 빼앗기
+          </button>
+        </div>
+      </div>
+
+      <div className={`grid grid-cols-[repeat(auto-fill,160px)] justify-between gap-4 max-[543px]:justify-center ${gridClassName}`}>
+        {students.map((student) => (
+          <StudentInfoCard
+            key={student.userId}
+            data={student}
+            level={levelMap[student.userId] ?? 1}
+            currencyemoji={currencyEmoji}
+            isActive={activeMap.has(String(student.userId))}
+            onClick={() => toggleStudent(student)}
+            data-select-id={student.userId}
+          />
+        ))}
+      </div>
+
+      <PointModal
+        isSend={isSend}
+        currencyName={currencyName}
+        activeStudentLabels={activeStudentLabels}
+        modalId={modalId}
+        setModalId={setModalId}
+        display={display}
+        actions={actions}
+      />
+    </div>
+  );
+}

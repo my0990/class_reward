@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import Footer from "@/components/ui/common/Footer";
 import KkyulHello from "@/components/common/KkyulHello";
+import LandingDemo from "@/components/demo/LandingDemo";
 export default async function Home() {
   const session = await getServerSession(authOptions);
 
@@ -19,8 +20,11 @@ export default async function Home() {
     
 
   return (
-    // 첫 화면: 왼쪽 소개 · 오른쪽 로그인 카드 (휴대폰에서는 로그인 카드가 위)
-    <main className="flex min-h-dvh flex-col bg-orange-200">
+    // 첫 화면: 한 화면씩 넘어가는 두 구역 (스크롤 스냅 — 큰 화면은 딱 붙게, 휴대폰은 가까우면 붙게)
+    // 1) 소개 + 로그인  2) 직접 눌러 보는 체험
+    <main className="h-dvh snap-y snap-proximity overflow-y-auto scroll-smooth bg-orange-200 lg:snap-mandatory">
+    {/* 1. 왼쪽 소개 · 오른쪽 로그인 카드 (휴대폰에서는 로그인 카드가 위) */}
+    <section className="relative flex min-h-dvh snap-start flex-col">
       <header className="flex items-center justify-between px-6 py-5 sm:px-12">
         <span className="text-[28px] font-black text-orange-600">🍊 뀰</span>
         <span className="text-sm text-orange-900/80">무료 · 학급 운영 서비스</span>
@@ -79,7 +83,41 @@ export default async function Home() {
         </section>
       </div>
 
+      {/* 아래 체험으로 */}
+      <a href="#try" className="mx-auto mb-5 flex flex-col items-center text-[15px] font-bold text-orange-800 hover:text-orange-600">
+        아래로 내려 체험해 보기
+        <span className="mt-1 animate-bounce text-2xl leading-none" aria-hidden>
+          ↓
+        </span>
+      </a>
+    </section>
+
+    {/* 2. 체험: 실제 대시보드처럼 눌러 보기 */}
+    <section id="try" className="flex min-h-dvh snap-start flex-col bg-orange-50">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_1.5fr] lg:gap-12">
+        <div>
+          <h2 className="text-[clamp(1.8rem,3.6vw,2.5rem)] font-black leading-snug text-gray-800">
+            직접 <span className="text-orange-600">눌러</span> 보세요
+          </h2>
+          <ol className="mt-5 space-y-2 text-[1.1rem] text-stone-600">
+            <li>① 학생 카드를 눌러 골라요</li>
+            <li>② <b className="text-green-700">쿠키 보내기</b>를 눌러요</li>
+            <li>③ 숫자를 넣고 확인!</li>
+          </ol>
+          <p className="mt-4 text-[15px] text-stone-500">가짜 학생이라 마음껏 눌러도 돼요.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/auth/signup" className="rounded-full bg-orange-500 px-7 py-3 text-lg font-extrabold text-white transition hover:bg-orange-600">
+              무료로 시작하기
+            </Link>
+            <Link href="/demo" className="rounded-full border-2 border-orange-400 bg-white px-7 py-3 text-lg font-bold text-orange-600 transition hover:bg-orange-50">
+              크게 체험하기
+            </Link>
+          </div>
+        </div>
+        <LandingDemo />
+      </div>
       <Footer className="border-orange-300 text-gray-600" />
+    </section>
     </main>
   );
 }
