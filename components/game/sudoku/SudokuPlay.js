@@ -40,6 +40,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
   const [marks, setMarks] = useState(() => initialMarks(saved, puzzle.givens)); // 칸마다 비트(1<<숫자), 주어진 칸은 0
   const [selected, setSelected] = useState(null);
   const [done, setDone] = useState(null); // { time }
+  const [wrongAlert, setWrongAlert] = useState(false); // 칸을 다 채웠는데 틀렸을 때
   const elapsed = useRef(saved?.elapsed ?? 0);
   const [, tick] = useState(0);
 
@@ -82,10 +83,16 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
     };
   }, []);
 
+  const isFull = (vals) => vals.every((v) => v !== 0);
   const apply = (nextMarks) => {
+    const wasFull = isFull(values);
     setMarks(nextMarks);
     const nextValues = puzzle.givens.map((g, i) => g || single(nextMarks[i]));
-    if (!isSolved(nextValues, puzzle.solution)) return;
+    if (!isSolved(nextValues, puzzle.solution)) {
+      // 모든 칸에 숫자가 하나씩 들어갔는데 틀렸으면 알려 준다 (어느 칸인지는 알려 주지 않음)
+      if (!wasFull && isFull(nextValues)) setWrongAlert(true);
+      return;
+    }
     const result = { time: elapsed.current };
     latest.current.done = result;
     setDone(result);
@@ -186,6 +193,17 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
             );
           })}
         </div>
+
+        {wrongAlert && !done && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60" onClick={() => setWrongAlert(false)}>
+            <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl" role="alertdialog" aria-label="틀린 곳이 있어요">
+              <div className="text-2xl font-extrabold text-slate-800">틀린 곳이 있어요</div>
+              <button type="button" autoFocus className="btn mt-5 w-full border-none bg-orange-400 text-white hover:bg-orange-500" onClick={() => setWrongAlert(false)}>
+                확인
+              </button>
+            </div>
+          </div>
+        )}
 
         {done && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
