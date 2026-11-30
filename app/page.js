@@ -5,6 +5,7 @@ import Link from "next/link";
 import Footer from "@/components/ui/common/Footer";
 import KkyulHello from "@/components/common/KkyulHello";
 import LandingDemo from "@/components/demo/LandingDemo";
+import FullPageScroller from "@/components/landing/FullPageScroller";
 export default async function Home() {
   const session = await getServerSession(authOptions);
 
@@ -20,11 +21,11 @@ export default async function Home() {
     
 
   return (
-    // 첫 화면: 두 구역 (스크롤 스냅 — 경계 가까이에서 딱 붙게. 체험 구역은 화면보다 길어서 그 안에서는 자유롭게 스크롤)
-    // 1) 소개 + 로그인  2) 실제 크기 체험 대시보드
-    <main className="h-dvh snap-y snap-proximity overflow-y-auto scroll-smooth bg-orange-200">
+    // 첫 화면: 두 구역 — 1) 소개 + 로그인  2) 실제 크기 체험 대시보드
+    // 두 구역 사이는 FullPageScroller가 중간에 멈추지 않고 빠르게 넘긴다 (체험 구역 안에서는 자유롭게 스크롤)
+    <FullPageScroller className="bg-orange-200">
     {/* 1. 왼쪽 소개 · 오른쪽 로그인 카드 (휴대폰에서는 로그인 카드가 위) */}
-    <section className="relative flex min-h-dvh snap-start flex-col">
+    <section className="relative flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-6 py-5 sm:px-12">
         <span className="text-[28px] font-black text-orange-600">🍊 뀰</span>
         <span className="text-sm text-orange-900/80">무료 · 학급 운영 서비스</span>
@@ -93,10 +94,10 @@ export default async function Home() {
     </section>
 
     {/* 2. 체험: /demo와 같은 실제 크기 대시보드 (학생 12명이라 화면보다 길 수 있음) */}
-    <section id="try" className="snap-start bg-white">
+    <section id="try" className="bg-white">
       <LandingDemo />
       <Footer className="border-orange-300 text-gray-600" />
     </section>
-    </main>
+    </FullPageScroller>
   );
 }

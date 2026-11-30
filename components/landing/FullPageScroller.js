@@ -1,0 +1,176 @@
+"use client";
+// 첫 화면 풀페이지 전환: 1구역(소개·로그인) ↔ 2구역(체험) 사이는 중간에 멈추지 않고 빠르게 넘어간다
+// - 휠·트랙패드·터치·키보드(↓ PageDown 스페이스 / ↑ PageUp)·'#try' 링크
+// - 2구역 안(맨 위보다 아래)에서는 평소처럼 자유롭게 스크롤
+// - 1구역이 화면보다 긴 휴대폰에서는 1구역 끝까지는 평소처럼 내리고, 끝에서 한 번 더 내리면 넘어간다
+import { useEffect, useRef } from "react";
+
+const DURATION = 420; // ms (빠르게)
+const LOCK_AFTER = 450; // 넘어간 뒤 트랙패드 관성 휠을 무시하는 시간
+const EPS = 2;
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+export default function FullPageScroller({ children, className = "" }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    const target = el?.querySelector("#try");
+    if (!el || !target) return undefined;
+    let animating = false;
+    let lockUntil = 0;
+    let raf = 0;
+
+    const points = () => {
+      const b = target.offsetTop; // 2구역 맨 위
+      const a = Math.max(0, b - el.clientHeight); // 1구역 끝이 화면 아래에 닿는 위치 (1구역이 화면에 다 들어오면 0)
+      return { a, b };
+    };
+
+    const animateTo = (top) => {
+      cancelAnimationFrame(raf);
+      const from = el.scrollTop;
+      const dist = top - from;
+      if (Math.abs(dist) < 1) return;
+      animating = true;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const dur = reduce ? 0 : DURATION;
+      const t0 = performance.now();
+      const step = (now) => {
+        const t = dur ? Math.min(1, (now - t0) / dur) : 1;
+        el.scrollTo({ top: from + dist * ease(t), behavior: "instant" });
+        if (t < 1) raf = requestAnimationFrame(step);
+        else {
+          animating = false;
+          lockUntil = performance.now() + LOCK_AFTER;
+        }
+      };
+      raf = requestAnimationFrame(step);
+    };
+
+    // 방향(1: 아래, -1: 위)에 따라 넘어갈 곳. 없으면 null (평소처럼 스크롤)
+    const jumpFor = (dir, y = el.scrollTop) => {
+      const { a, b } = points();
+      if (dir > 0) return y >= a - EPS && y < b - EPS ? b : null;
+      return y <= b + EPS && y > a + EPS ? a : null;
+    };
+    const inZone = () => {
+      const { a, b } = points();
+      return el.scrollTop >= a - EPS && el.scrollTop <= b + EPS;
+    };
+
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      if (animating) return e.preventDefault();
+      const dir = Math.sign(e.deltaY);
+      if (!dir) return;
+      const to = jumpFor(dir);
+      if (to !== null) {
+        e.preventDefault();
+        if (performance.now() >= lockUntil) animateTo(to);
+        return;
+      }
+      if (performance.now() < lockUntil && inZone()) return e.preventDefault(); // 넘어간 직후 관성으로 밀려 들어가는 것 막기
+      // 한 번에 크게 굴려 경계를 넘어 중간에 멈추지 않게: 경계에서 멈춘다 (다음 휠에서 넘어감)
+      const { a, b } = points();
+      const y = el.scrollTop;
+      const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
+      const next = y + delta;
+      if (dir < 0 && y > b + EPS && next < b) {
+        e.preventDefault();
+        el.scrollTo({ top: b, behavior: "instant" });
+        lockUntil = performance.now() + LOCK_AFTER;
+      } else if (dir > 0 && y < a - EPS && next > a) {
+        e.preventDefault();
+        el.scrollTo({ top: a, behavior: "instant" });
+        lockUntil = performance.now() + LOCK_AFTER;
+      }
+    };
+
+    // 혹시 사이에서 멈추면(손가락 관성 스크롤 등) 마지막 방향으로 마저 넘긴다
+    let lastY = el.scrollTop;
+    let lastDir = 1;
+    let idle = 0;
+    const onScroll = () => {
+      const y = el.scrollTop;
+      if (y !== lastY) lastDir = Math.sign(y - lastY) || lastDir;
+      lastY = y;
+      clearTimeout(idle);
+      if (animating) return;
+      idle = setTimeout(() => {
+        const { a, b } = points();
+        const cur = el.scrollTop;
+        if (!animating && cur > a + EPS && cur < b - EPS) animateTo(lastDir > 0 ? b : a);
+      }, 120);
+    };
+
+    let startY = null;
+    let startTop = 0;
+    const onTouchStart = (e) => {
+      startY = e.touches[0].clientY;
+      startTop = el.scrollTop;
+    };
+    const onTouchMove = (e) => {
+      if (startY === null) return;
+      if (animating) return e.preventDefault();
+      const dy = startY - e.touches[0].clientY; // +: 아래로 넘기는 손짓
+      if (!dy) return;
+      // 손을 댄 위치 기준으로 넘어가는 구간이면 손가락 스크롤 대신 넘기기 (손을 뗄 때 넘어감)
+      if (jumpFor(Math.sign(dy), startTop) !== null) e.preventDefault();
+    };
+    const onTouchEnd = (e) => {
+      if (startY === null) return;
+      const dy = startY - (e.changedTouches[0]?.clientY ?? startY);
+      startY = null;
+      if (Math.abs(dy) < 30 || animating) return;
+      const to = jumpFor(Math.sign(dy), startTop);
+      if (to !== null) animateTo(to);
+    };
+
+    const onKey = (e) => {
+      const t = e.target;
+      if (t?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t?.tagName)) return;
+      if (document.querySelector("dialog[open], [role='dialog']")) return;
+      const down = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey && t?.tagName !== "BUTTON");
+      const up = ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
+      if (!down && !up) return;
+      const to = jumpFor(down ? 1 : -1);
+      if (to !== null) {
+        e.preventDefault();
+        if (!animating) animateTo(to);
+      }
+    };
+
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href="#try"]');
+      if (!a) return;
+      e.preventDefault();
+      animateTo(points().b);
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("click", onClick);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(idle);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("click", onClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
+  return (
+    <main ref={ref} className={`h-dvh overflow-y-auto ${className}`}>
+      {children}
+    </main>
+  );
+}
