@@ -44,7 +44,7 @@ export default function EntryGate({ children }) {
   return (
     <div className="kg-bg relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4">
       <style>{GATE_CSS}</style>
-      <div className="absolute left-3 top-3 z-10">
+      <div className="absolute left-5 top-5 z-10">
         <SudokuLogo />
       </div>
 

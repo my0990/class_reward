@@ -75,7 +75,7 @@ export default function SudokuGame() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-6">
-      <header className="flex items-center justify-between py-3">
+      <header className="flex items-center justify-between py-3 pl-2 pt-5">
         <SudokuLogo />
         {ready && (
           <button type="button" className="btn btn-ghost rounded-full text-base text-slate-600" onClick={() => setTutorial(true)}>
