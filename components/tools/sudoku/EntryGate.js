@@ -2,7 +2,7 @@
 // 스도쿠(/tools/sudoku) 입장 코드: 처음 한 번만 묻고, 맞히면 이 브라우저에 기억해서 다시 묻지 않는다
 // (로그인이 아니라 가벼운 입장 확인. 코드는 학교 안에서만 알려 준다)
 import { useEffect, useState } from "react";
-import KkyulLogo from "@/components/tools/KkyulLogo";
+import SudokuLogo from "./SudokuLogo";
 import KkyulHello from "@/components/common/KkyulHello";
 
 const PASS_KEY = "kkyul:sudoku-pass:v1";
@@ -45,7 +45,7 @@ export default function EntryGate({ children }) {
     <div className="kg-bg relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4">
       <style>{GATE_CSS}</style>
       <div className="absolute left-3 top-3 z-10">
-        <KkyulLogo href="/tools/sudoku" label="스도쿠 첫 화면" />
+        <SudokuLogo />
       </div>
 
       {/* 둥둥 떠다니는 숫자 칸 (꾸밈) */}

@@ -8,7 +8,8 @@ import dynamic from "next/dynamic";
 const Lottie = dynamic(() => import("react-lottie-player"), { ssr: false });
 
 // href·label: 누르면 갈 곳 (기본은 첫 화면, 스도쿠는 스도쿠 첫 화면)
-export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화면" }) {
+// badge: 귤 오른쪽 아래에 겹쳐 붙이는 작은 그림, children: 귤 오른쪽에 붙는 글자 (스도쿠 로고처럼)
+export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화면", title = "뀰 — 학급 화폐·퀘스트·자리 바꾸기", badge = null, children = null }) {
   const [json, setJson] = useState(null);
   const [playing, setPlaying] = useState(true);
   const hover = useRef(false);
@@ -29,9 +30,9 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
   return (
     <a
       href={href}
-      title="뀰 — 학급 화폐·퀘스트·자리 바꾸기"
+      title={title}
       aria-label={label}
-      className="relative block shrink-0 overflow-hidden transition hover:scale-105"
+      className="relative inline-flex shrink-0 items-center gap-2 transition hover:scale-105"
       onMouseEnter={() => {
         hover.current = true;
         setPlaying(true);
@@ -39,16 +40,21 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
       onMouseLeave={() => {
         hover.current = false;
       }}
-      style={{ width: size, height: size }}
     >
-      {json ? (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: inner, height: inner }}>
-          <Lottie loop play={playing} onLoopComplete={() => !hover.current && setPlaying(false)} animationData={json} style={{ width: inner, height: inner }} />
-        </div>
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src="/icons/icon-128x128.png" alt="" width={size} height={size} className="h-full w-full rounded-2xl object-cover" />
-      )}
+      <span className="relative block shrink-0" style={{ width: size, height: size }}>
+        <span className="absolute inset-0 block overflow-hidden">
+          {json ? (
+            <span className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ width: inner, height: inner }}>
+              <Lottie loop play={playing} onLoopComplete={() => !hover.current && setPlaying(false)} animationData={json} style={{ width: inner, height: inner }} />
+            </span>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/icons/icon-128x128.png" alt="" width={size} height={size} className="h-full w-full rounded-2xl object-cover" />
+          )}
+        </span>
+        {badge}
+      </span>
+      {children}
     </a>
   );
 }

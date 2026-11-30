@@ -2,7 +2,7 @@
 // 스도쿠 첫 화면: 6단계(입문~최고) 고르기 + 이어하기 + 문제 번호 고르기 + 튜토리얼
 // 튜토리얼을 한 번 마쳐야 단계를 시작할 수 있다 (마친 것도 이 브라우저에 저장)
 import { useEffect, useState } from "react";
-import KkyulLogo from "@/components/tools/KkyulLogo";
+import SudokuLogo from "./SudokuLogo";
 import { trackGuest } from "@/lib/stats/trackGuest";
 import { LEVELS, PUZZLE_COUNT, levelOf, loadProgress, saveProgress, levelProgress, nextIndex } from "@/util/sudoku/sudoku";
 import SudokuPlay from "./SudokuPlay";
@@ -76,7 +76,7 @@ export default function SudokuGame() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-6">
       <header className="flex items-center justify-between py-3">
-        <KkyulLogo href="/tools/sudoku" label="스도쿠 첫 화면" />
+        <SudokuLogo />
         {ready && (
           <button type="button" className="btn btn-ghost rounded-full text-base text-slate-600" onClick={() => setTutorial(true)}>
             튜토리얼
