@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { withApiHandler, requireTeacherOrKiosk, parseObjectId, requireActiveClass } from "@/lib/api/routeHelpers";
 
-// 학급 학생 목록이 바뀌었는지 알려 주는 아주 작은 값 (키오스크가 15초마다 확인)
+// 학급 학생 목록이 바뀌었는지 알려 주는 아주 작은 값 (키오스크·교사 화면이 30초마다 확인)
 // - 잔액·아이템이 바뀌면 거래 기록(history)이 생기므로 → 그 학급의 마지막 기록 시각
 // - 학생이 추가·삭제되면 → 학생 수
 // 이 값이 바뀔 때만 학생 목록 전체(/api/students/[id])를 다시 불러온다 → DB 전송량을 크게 줄임

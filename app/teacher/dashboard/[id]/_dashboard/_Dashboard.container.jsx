@@ -23,7 +23,7 @@ export default function DashboardContainer({ classId }) {
     isError: isClassError,
   } = useFetchData(classId ? `/api/classData/${classId}` : null);
 
-  // ✅ 키오스크에서 구매·기부해도 교사 화면 잔액이 따라오도록: 15초마다 작은 버전 값만 확인하고, 바뀌면 다시 불러옴
+  // ✅ 키오스크에서 구매·기부해도 교사 화면 잔액이 따라오도록: 30초마다 작은 버전 값만 확인하고, 바뀌면 다시 불러옴
   const {
     data: studentsData = [],
     isLoading: isStudentsLoading,

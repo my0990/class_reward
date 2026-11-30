@@ -25,7 +25,7 @@ const DEFAULT_REWARD_OBJ = {
 // 하나로 모은 공용 훅.
 export function useThermometerBoard(classId) {
   const { runAction, isPending } = usePendingAction();
-  const liveInterval = useLiveInterval(); // 15초, 10분 동안 안 쓰면 1분
+  const liveInterval = useLiveInterval(); // 30초, 10분 동안 안 쓰면 5분
 
   const {
     data: thermometerData,
@@ -40,7 +40,7 @@ export function useThermometerBoard(classId) {
   const [type, setType] = useState(null);
 
   // 설정 입력칸은 "설정 값(보상·1도당 쿠키 수)"이 바뀔 때만 다시 채운다.
-  // 15초마다 새로고침되면서 기부로 온도만 바뀐 경우에는, 교사가 입력 중인 설정을 덮어쓰지 않는다.
+  // 30초마다 새로고침되면서 기부로 온도만 바뀐 경우에는, 교사가 입력 중인 설정을 덮어쓰지 않는다.
   const settingsKey = thermometerData
     ? JSON.stringify([thermometerData.reward ?? null, thermometerData.requireCurrency ?? null])
     : null;
