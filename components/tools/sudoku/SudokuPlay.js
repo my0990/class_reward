@@ -1,7 +1,8 @@
 "use client";
 // 스도쿠 푸는 화면: 칸 누르고 숫자 누르기(키보드도 됨). 한 칸에 숫자를 여러 개 쓸 수 있다
 // - 숫자를 누르면 그 칸에 넣고, 같은 숫자를 다시 누르면 뺀다
-// - 숫자가 하나면 크게, 여러 개면 작게 보인다. 모든 칸이 숫자 하나씩 맞게 들어가면 완성
+// - 숫자가 하나면 크게, 여러 개면 작게 보인다
+// - 맞았는지는 자동으로 알려 주지 않고, 오른쪽 위 '확인'을 눌렀을 때만 (틀렸으면 안내, 맞으면 완성 + 다음 문제)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPuzzle, boxEdges, isSolved, formatTime } from "@/util/sudoku/sudoku";
 
@@ -43,7 +44,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
   const [marks, setMarks] = useState(() => initialMarks(saved, puzzle.givens)); // 칸마다 비트(1<<숫자), 주어진 칸은 0
   const [selected, setSelected] = useState(null);
   const [done, setDone] = useState(null); // { time }
-  const [wrongAlert, setWrongAlert] = useState(false); // 칸을 다 채웠는데 틀렸을 때
+  const [notice, setNotice] = useState(null); // '확인'을 눌렀는데 아직 아닐 때 안내 문구
   const elapsed = useRef(saved?.elapsed ?? 0);
   const [, tick] = useState(0);
 
@@ -86,16 +87,11 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
     };
   }, []);
 
-  const isFull = (vals) => vals.every((v) => v !== 0);
-  const apply = (nextMarks) => {
-    const wasFull = isFull(values);
-    setMarks(nextMarks);
-    const nextValues = puzzle.givens.map((g, i) => g || single(nextMarks[i]));
-    if (!isSolved(nextValues, puzzle.solution)) {
-      // 모든 칸에 숫자가 하나씩 들어갔는데 틀렸으면 알려 준다 (어느 칸인지는 알려 주지 않음)
-      if (!wasFull && isFull(nextValues)) setWrongAlert(true);
-      return;
-    }
+  // '확인': 다 채웠고 맞으면 완성, 아니면 안내만 (어느 칸이 틀렸는지는 알려 주지 않음)
+  const check = () => {
+    if (done) return;
+    if (values.some((v) => v === 0)) return setNotice("아직 다 채우지 않았어요");
+    if (!isSolved(values, puzzle.solution)) return setNotice("틀린 곳이 있어요");
     const result = { time: elapsed.current };
     latest.current.done = result;
     setDone(result);
@@ -105,7 +101,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
 
   const input = (v) => {
     if (done || selected === null || given(selected)) return;
-    apply(marks.map((m, k) => (k === selected ? m ^ (1 << v) : m)));
+    setMarks((prev) => prev.map((m, k) => (k === selected ? m ^ (1 << v) : m)));
   };
 
   const erase = () => {
@@ -113,9 +109,9 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
     setMarks((prev) => prev.map((m, k) => (k === selected ? 0 : m)));
   };
 
-  // 키보드: 숫자, 지우기(Backspace·Delete·0), 화살표
+  // 키보드: 숫자, 지우기(Backspace·Delete·0), 화살표, Enter(확인)
   const handlers = useRef({});
-  handlers.current = { input, erase };
+  handlers.current = { input, erase, check };
   useEffect(() => {
     const onKey = (e) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -123,6 +119,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
       const d = Number(e.key);
       if (d >= 1 && d <= n) return h.input(d);
       if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") return h.erase();
+      if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) return h.check();
       const move = { ArrowUp: -n, ArrowDown: n, ArrowLeft: -1, ArrowRight: 1 }[e.key];
       if (move) {
         e.preventDefault();
@@ -156,7 +153,14 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
             {solvedBefore && !done && <span className="ml-2">최고 {formatTime(solvedBefore.time)}</span>}
           </div>
         </div>
-        <span />
+        <button
+          type="button"
+          onClick={check}
+          disabled={Boolean(done)}
+          className="btn justify-self-end rounded-full border-none bg-orange-400 px-5 text-base text-white hover:bg-orange-500"
+        >
+          확인
+        </button>
       </header>
 
       <div className="relative mx-auto" style={{ width: BOARD_W }}>
@@ -198,11 +202,11 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
           })}
         </div>
 
-        {wrongAlert && !done && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60" onClick={() => setWrongAlert(false)}>
-            <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl" role="alertdialog" aria-label="틀린 곳이 있어요">
-              <div className="text-2xl font-extrabold text-slate-800">틀린 곳이 있어요</div>
-              <button type="button" autoFocus className="btn mt-5 w-full border-none bg-orange-400 text-white hover:bg-orange-500" onClick={() => setWrongAlert(false)}>
+        {notice && !done && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60" onClick={() => setNotice(null)}>
+            <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl" role="alertdialog" aria-label={notice}>
+              <div className="text-2xl font-extrabold text-slate-800">{notice}</div>
+              <button type="button" autoFocus className="btn mt-5 w-full border-none bg-orange-400 text-white hover:bg-orange-500" onClick={() => setNotice(null)}>
                 확인
               </button>
             </div>
