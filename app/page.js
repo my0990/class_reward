@@ -104,8 +104,12 @@ export default function Home() {
         </div>
         <LandingDemo />
       </div>
-      <Footer className="border-orange-300 text-gray-600" />
     </section>
+
+    {/* 푸터: 체험 화면에서 한 번 더 내리면 보인다 (체험 화면에는 선이 보이지 않게) */}
+    <div className="bg-orange-50">
+      <Footer className="border-orange-200 text-gray-600" />
+    </div>
     </FullPageScroller>
   );
 }
