@@ -64,6 +64,7 @@ export default function useMarqueeSelect({ itemSelector = "[data-select-id]", ge
     const activate = () => {
       d.active = true;
       document.body.style.userSelect = "none";
+      document.body.dataset.marquee = "1"; // 끄는 중 표시 (첫 화면 풀페이지 넘기기가 이 손짓을 넘기기로 오해하지 않게)
       update();
     };
 
@@ -99,7 +100,10 @@ export default function useMarqueeSelect({ itemSelector = "[data-select-id]", ge
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", cleanup);
       window.removeEventListener("touchmove", onTouchMove);
-      if (d.active) document.body.style.userSelect = "";
+      if (d.active) {
+        document.body.style.userSelect = "";
+        delete document.body.dataset.marquee;
+      }
       drag.current = null;
       setBox(null);
     };

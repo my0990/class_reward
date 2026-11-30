@@ -104,14 +104,23 @@ export default function FullPageScroller({ children, className = "" }) {
       }, 120);
     };
 
+    // 네모 고르기가 손을 뗄 때 먼저 끝나므로, 막 끝났는지도 본다
+    let marqueeEndAt = 0;
+    const observer = new MutationObserver(() => {
+      if (document.body.dataset.marquee !== "1") marqueeEndAt = performance.now();
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["data-marquee"] });
+    const marqueeJustEnded = () => performance.now() - marqueeEndAt < 300;
+
     let startY = null;
     let startTop = 0;
     const onTouchStart = (e) => {
       startY = e.touches[0].clientY;
       startTop = el.scrollTop;
     };
+    const marqueeOn = () => document.body.dataset.marquee === "1"; // 체험 화면에서 네모로 묶어 고르는 중
     const onTouchMove = (e) => {
-      if (startY === null) return;
+      if (startY === null || marqueeOn()) return;
       if (animating) return e.preventDefault();
       const dy = startY - e.touches[0].clientY; // +: 아래로 넘기는 손짓
       if (!dy) return;
@@ -122,7 +131,7 @@ export default function FullPageScroller({ children, className = "" }) {
       if (startY === null) return;
       const dy = startY - (e.changedTouches[0]?.clientY ?? startY);
       startY = null;
-      if (Math.abs(dy) < 30 || animating) return;
+      if (Math.abs(dy) < 30 || animating || marqueeOn() || marqueeJustEnded()) return;
       const to = jumpFor(Math.sign(dy), startTop);
       if (to !== null) animateTo(to);
     };
@@ -158,6 +167,7 @@ export default function FullPageScroller({ children, className = "" }) {
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(idle);
+      observer.disconnect();
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("touchstart", onTouchStart);

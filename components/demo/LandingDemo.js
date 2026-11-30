@@ -1,6 +1,6 @@
 "use client";
 // 첫 화면 아래 체험: 화면 가까이 오면 그때 체험 대시보드를 불러온다 (첫 화면이 느려지지 않게)
-// 큰 화면은 학생 6명, 휴대폰은 4명 (한 화면에 들어오게). 끌어 고르기는 끔 (휴대폰 스크롤과 부딪힘)
+// 큰 화면은 학생 6명, 휴대폰은 4명 (한 화면에 들어오게). 빈 곳 끌어 여러 명 고르기도 됨 (터치는 길게 누른 뒤 끌기)
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { DEMO_CLASS } from "./demoData";
@@ -39,7 +39,7 @@ export default function LandingDemo() {
         <span className="ml-2 text-base font-semibold text-gray-600">{DEMO_CLASS.className}</span>
       </div>
       <div className="px-4 pb-5 sm:px-6">
-        {show ? <DemoBoard count={count} marquee={false} hint={false} selectionKey="landing-demo" /> : <BoardSkeleton />}
+        {show ? <DemoBoard count={count} hint={false} selectionKey="landing-demo" /> : <BoardSkeleton />}
       </div>
     </div>
   );
