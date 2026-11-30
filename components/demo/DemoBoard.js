@@ -15,7 +15,8 @@ import { DEMO_CLASS, makeDemoStudents } from "./demoData";
 
 const MAX_POINT = 100000;
 
-export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUse, selectionKey = "demo", hint = true, gridClassName = "" }) {
+// notify: 있으면 완료 알림을 화면 위 토스트 대신 이걸로 (첫 화면 작은 창 안에 띄우기)
+export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUse, selectionKey = "demo", hint = true, gridClassName = "", notify }) {
   const [students, setStudents] = useState(() => makeDemoStudents().slice(0, count));
   const [modalId, setModalId] = useState(null);
   const { currencyName, currencyEmoji, expTable } = DEMO_CLASS;
@@ -33,11 +34,12 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
       setStudents((list) => list.map((s) => (ids.has(String(s.userId)) ? { ...s, money: s.money + (isSend ? point : -point) } : s)));
       clearAll();
       setModalId(null);
-      toast.success("완료");
+      if (notify) notify("완료");
+      else toast.success("완료");
       trackGuest(isSend ? "guest_demo_send" : "guest_demo_take");
       onUse?.();
     },
-    [activeIds, hasSelectedStudent, isSend, clearAll, onUse]
+    [activeIds, hasSelectedStudent, isSend, clearAll, onUse, notify]
   );
   const { display, actions } = usePointInput({ onEnter: handleConfirm });
 
