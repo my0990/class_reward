@@ -3,7 +3,7 @@
 // - 숫자를 누르면 그 칸에 넣고, 같은 숫자를 다시 누르면 뺀다
 // - 숫자가 하나면 크게, 여러 개면 작게 보인다. 모든 칸이 숫자 하나씩 맞게 들어가면 완성
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getPuzzle, peersOf, boxEdges, isSolved, formatTime } from "@/util/sudoku/sudoku";
+import { getPuzzle, boxEdges, isSolved, formatTime } from "@/util/sudoku/sudoku";
 
 const CELL_TEXT = { 4: "text-4xl sm:text-5xl", 6: "text-3xl sm:text-4xl", 9: "text-xl sm:text-3xl" };
 // 숫자가 여러 개인 칸: 쓴 숫자만 모아서, 개수가 적을수록 크게
@@ -129,8 +129,6 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
     return () => window.removeEventListener("keydown", onKey);
   }, [n]);
 
-  const peers = selected !== null ? peersOf(selected, level) : null;
-  const selValue = selected !== null ? values[selected] : 0;
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-3 pb-6">
@@ -157,7 +155,8 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
             const edge = boxEdges(i, level);
             const isGiven = given(i);
             const many = !isGiven && bitCount(marks[i]) > 1;
-            const bg = i === selected ? "bg-orange-200" : selValue && v === selValue ? "bg-orange-100" : peers?.has(i) ? "bg-orange-50" : "";
+            // 종이처럼: 줄·같은 숫자 칠하기 없음. 지금 고른 칸만 테두리로 (숫자를 어디에 넣을지 보이게)
+            const pick = i === selected ? "z-10 outline outline-[3px] -outline-offset-[3px] outline-orange-400" : "";
             return (
               <button
                 key={i}
@@ -165,7 +164,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
                 role="gridcell"
                 onClick={() => !done && setSelected(i)}
                 aria-label={`${r + 1}행 ${c + 1}열 ${v || (many ? "숫자 여러 개" : "빈칸")}`}
-                className={`relative flex items-center justify-center border-slate-300 ${c < n - 1 ? "border-r" : ""} ${r < n - 1 ? "border-b" : ""} ${edge.right ? "!border-r-[3px] !border-r-slate-700" : ""} ${edge.bottom ? "!border-b-[3px] !border-b-slate-700" : ""} ${bg} ${CELL_TEXT[n]} ${
+                className={`relative flex items-center justify-center border-slate-300 ${c < n - 1 ? "border-r" : ""} ${r < n - 1 ? "border-b" : ""} ${edge.right ? "!border-r-[3px] !border-r-slate-700" : ""} ${edge.bottom ? "!border-b-[3px] !border-b-slate-700" : ""} ${pick} ${CELL_TEXT[n]} ${
                   isGiven ? "font-bold text-slate-800" : "font-semibold text-orange-600"
                 }`}
               >
