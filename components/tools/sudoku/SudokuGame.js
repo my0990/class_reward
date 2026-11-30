@@ -58,13 +58,15 @@ export default function SudokuGame() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-6">
+    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-6">
       <header className="flex items-center justify-between py-3">
         <KkyulLogo />
         <button type="button" className="btn btn-ghost rounded-full text-base text-slate-600" onClick={() => setTutorial(true)}>
           규칙 알아보기
         </button>
       </header>
+      {/* 제목과 단계 카드는 세로 가운데에 */}
+      <div className="flex flex-1 flex-col justify-center pb-16">
       <h1 className="mb-5 text-center text-4xl font-extrabold text-slate-800">스도쿠</h1>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -106,6 +108,7 @@ export default function SudokuGame() {
             </section>
           );
         })}
+      </div>
       </div>
 
       {picker && (

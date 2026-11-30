@@ -162,6 +162,8 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
           확인
         </button>
       </header>
+      {/* 판과 숫자 버튼은 남는 세로 공간 가운데에 (휴대폰 세로 화면에서 위로 붙지 않게) */}
+      <div className="flex min-h-0 flex-1 flex-col justify-center">
 
       <div className="relative mx-auto" style={{ width: BOARD_W }}>
         <div className="grid aspect-square select-none border-[3px] border-slate-700 bg-white" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} role="grid" aria-label="스도쿠 판">
@@ -253,6 +255,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
           <span className="text-2xl leading-none">⌫</span>
           <span className="mt-0.5 text-[11px] sm:text-xs">지우기</span>
         </button>
+      </div>
       </div>
     </div>
   );
