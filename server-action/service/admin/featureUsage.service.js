@@ -88,6 +88,7 @@ export async function getFeatureUsageService({ client, now = new Date() } = {}) 
   const guest = {
     timer: guestTool("timer", [["guest_timer_start", "시작"]]),
     seat: guestTool("seat", [["guest_seat_shuffle", "섞기"], ["guest_seat_save", "저장"], ["guest_seat_print", "인쇄"]]),
+    sudoku: guestTool("sudoku", [["guest_sudoku_clear", "완성"]]),
     signups: { today: sumOf("guest_signup_click", (d) => d === today), week: sumOf("guest_signup_click", (d) => weekKeyOfDay(d) === thisWeek) },
   };
 
