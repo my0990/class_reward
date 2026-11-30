@@ -104,15 +104,7 @@ export default function SudokuGame() {
           const started = solved > 0 || lp.current;
           return (
             <section key={level.key} className={`flex flex-col rounded-3xl bg-white p-4 shadow sm:p-5 ${ready ? "" : "opacity-50"}`} aria-disabled={!ready}>
-              <div className="flex items-baseline justify-between">
-                <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
-                  <span className="mr-1 text-sm font-semibold text-slate-400">{level.key}단계</span>
-                  {level.name}
-                </h2>
-                <span className="text-base font-semibold text-orange-500 sm:text-lg">
-                  {level.n}×{level.n}
-                </span>
-              </div>
+              <h2 className="text-center text-xl font-bold text-slate-800 sm:text-2xl">{level.name}</h2>
               <MiniGrid level={level} />
               <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-orange-100">
@@ -124,11 +116,11 @@ export default function SudokuGame() {
               </div>
               <button
                 type="button"
-                className="btn mt-3 border-none bg-orange-400 text-base text-white hover:bg-orange-500 disabled:bg-slate-200 disabled:text-slate-400 sm:text-lg"
+                className="btn mt-3 whitespace-nowrap border-none bg-orange-400 px-2 text-base text-white hover:bg-orange-500 disabled:bg-slate-200 disabled:text-slate-400 sm:text-lg"
                 disabled={!ready}
                 onClick={() => setPlay({ key: level.key, idx: nextIndex(lp) })}
               >
-                {!ready ? "튜토리얼 먼저" : started ? `이어하기 · ${nextIndex(lp) + 1}번` : "시작하기"}
+                {!ready ? "튜토리얼 먼저" : started ? "이어하기" : "시작하기"}
               </button>
               <button
                 type="button"
