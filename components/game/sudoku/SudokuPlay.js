@@ -6,7 +6,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPuzzle, peersOf, boxEdges, isSolved, formatTime } from "@/util/sudoku/sudoku";
 
 const CELL_TEXT = { 4: "text-4xl sm:text-5xl", 6: "text-3xl sm:text-4xl", 9: "text-xl sm:text-3xl" };
-const SMALL_TEXT = { 4: "text-sm sm:text-base", 6: "text-[11px] sm:text-sm", 9: "text-[9px] sm:text-xs" };
+// 숫자가 여러 개인 칸: 쓴 숫자만 모아서, 개수가 적을수록 크게
+const MANY_TEXT = {
+  4: ["text-2xl sm:text-4xl", "text-xl sm:text-3xl"],
+  6: ["text-xl sm:text-3xl", "text-lg sm:text-2xl", "text-sm sm:text-xl"],
+  9: ["text-base sm:text-2xl", "text-sm sm:text-lg", "text-[11px] sm:text-base"],
+};
+const manyText = (n, count) => {
+  const sizes = MANY_TEXT[n];
+  return sizes[Math.min(sizes.length - 1, count <= 2 ? 0 : count <= 4 ? 1 : 2)];
+};
+const manyCols = (count) => (count <= 2 ? count : count <= 4 ? 2 : 3);
 
 const bitCount = (m) => {
   let c = 0;
@@ -121,8 +131,6 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
 
   const peers = selected !== null ? peersOf(selected, level) : null;
   const selValue = selected !== null ? values[selected] : 0;
-  const placed = (v) => values.filter((x) => x === v).length;
-  const [nr, nc] = level.box; // 작은 숫자 배치 = 상자 모양
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-3 pb-6">
@@ -164,12 +172,15 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
                 {v ? (
                   v
                 ) : many ? (
-                  <span className="absolute inset-0.5 grid font-semibold text-orange-600" style={{ gridTemplateColumns: `repeat(${nc}, 1fr)`, gridTemplateRows: `repeat(${nr}, 1fr)` }}>
-                    {Array.from({ length: n }, (_, k) => (
-                      <span key={k} className={`flex items-center justify-center leading-none ${SMALL_TEXT[n]}`}>
-                        {marks[i] & (1 << (k + 1)) ? k + 1 : ""}
-                      </span>
-                    ))}
+                  <span
+                    className={`absolute inset-0 grid place-items-center font-semibold leading-none text-orange-600 ${manyText(n, bitCount(marks[i]))}`}
+                    style={{ gridTemplateColumns: `repeat(${manyCols(bitCount(marks[i]))}, 1fr)` }}
+                  >
+                    {Array.from({ length: n }, (_, k) => k + 1)
+                      .filter((d) => marks[i] & (1 << d))
+                      .map((d) => (
+                        <span key={d}>{d}</span>
+                      ))}
                   </span>
                 ) : null}
               </button>
@@ -198,22 +209,16 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
       </div>
 
       <div className="mx-auto mt-4 grid w-full max-w-[560px] gap-1.5" style={{ gridTemplateColumns: `repeat(${n + 1}, 1fr)` }}>
-        {Array.from({ length: n }, (_, k) => k + 1).map((d) => {
-          const on = selected !== null && !given(selected) && marks[selected] & (1 << d);
-          return (
-            <button
-              key={d}
-              type="button"
-              onClick={() => input(d)}
-              aria-pressed={Boolean(on)}
-              className={`aspect-square max-h-20 rounded-2xl text-2xl font-bold shadow-sm transition sm:text-3xl ${
-                on ? "bg-orange-400 text-white" : "bg-white text-orange-600 hover:bg-orange-100"
-              } ${placed(d) >= n ? "opacity-30" : ""}`}
-            >
-              {d}
-            </button>
-          );
-        })}
+        {Array.from({ length: n }, (_, k) => k + 1).map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => input(d)}
+            className="aspect-square max-h-20 rounded-2xl bg-white text-2xl font-bold text-orange-600 shadow-sm transition hover:bg-orange-100 sm:text-3xl"
+          >
+            {d}
+          </button>
+        ))}
         <button
           type="button"
           onClick={erase}
