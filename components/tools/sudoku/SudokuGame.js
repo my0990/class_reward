@@ -58,14 +58,14 @@ export default function SudokuGame() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16">
+    <div className="mx-auto max-w-3xl px-4 pb-6">
       <header className="flex items-center justify-between py-3">
         <KkyulLogo />
         <button type="button" className="btn btn-ghost rounded-full text-base text-slate-600" onClick={() => setTutorial(true)}>
           규칙 알아보기
         </button>
       </header>
-      <h1 className="mb-6 text-center text-4xl font-extrabold text-slate-800">스도쿠</h1>
+      <h1 className="mb-5 text-center text-4xl font-extrabold text-slate-800">스도쿠</h1>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {LEVELS.map((level) => {
@@ -99,7 +99,7 @@ export default function SudokuGame() {
               <button
                 type="button"
                 className="btn btn-ghost btn-sm mt-1 text-slate-500"
-                onClick={() => setPicker(picker === level.key ? null : level.key)}
+                onClick={() => setPicker(level.key)}
               >
                 문제 고르기
               </button>
@@ -109,8 +109,14 @@ export default function SudokuGame() {
       </div>
 
       {picker && (
-        <section className="mt-5 rounded-3xl bg-white p-5 shadow">
-          <h3 className="mb-3 text-lg font-bold text-slate-700">{levelOf(picker).name} 문제</h3>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4" onClick={() => setPicker(null)}>
+        <section className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="문제 고르기">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-lg font-bold text-slate-700">{levelOf(picker).name} 문제</h3>
+            <button type="button" className="btn btn-ghost btn-sm btn-circle text-lg text-slate-500" onClick={() => setPicker(null)} aria-label="닫기">
+              ✕
+            </button>
+          </div>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
             {Array.from({ length: PUZZLE_COUNT }, (_, idx) => {
               const lp = levelProgress(progress, picker);
@@ -132,6 +138,7 @@ export default function SudokuGame() {
             })}
           </div>
         </section>
+        </div>
       )}
 
       {tutorial && (

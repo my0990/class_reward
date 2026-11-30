@@ -18,6 +18,9 @@ const manyText = (n, count) => {
 };
 const manyCols = (count) => (count <= 2 ? count : count <= 4 ? 2 : 3);
 
+// 위 제목(약 72px) + 간격 + 숫자 버튼(최대 80px) + 아래 여백 ≈ 190px를 뺀 높이까지만
+const BOARD_W = "min(100%, 560px, calc(100dvh - 190px))";
+
 const bitCount = (m) => {
   let c = 0;
   for (let x = m; x; x &= x - 1) c++;
@@ -138,7 +141,8 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
 
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-3 pb-6">
+    // 스크롤 없이 한 화면에: 판 크기 = 화면 너비와 (화면 높이 - 위 제목·아래 숫자 버튼) 중 작은 쪽
+    <div className="mx-auto flex h-dvh max-w-xl flex-col overflow-hidden px-3 pb-4">
       <header className="grid grid-cols-3 items-center py-3">
         <button type="button" className="btn btn-ghost justify-self-start rounded-full px-3 text-base text-slate-600" onClick={onExit}>
           ← 목록
@@ -155,7 +159,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
         <span />
       </header>
 
-      <div className="relative mx-auto w-full max-w-[min(100%,560px)]">
+      <div className="relative mx-auto" style={{ width: BOARD_W }}>
         <div className="grid aspect-square select-none border-[3px] border-slate-700 bg-white" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} role="grid" aria-label="스도쿠 판">
           {values.map((v, i) => {
             const r = Math.floor(i / n), c = i % n;
@@ -225,7 +229,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
         )}
       </div>
 
-      <div className="mx-auto mt-4 grid w-full max-w-[560px] gap-1.5" style={{ gridTemplateColumns: `repeat(${n + 1}, 1fr)` }}>
+      <div className="mx-auto mt-3 grid gap-1.5" style={{ width: BOARD_W, gridTemplateColumns: `repeat(${n + 1}, 1fr)` }}>
         {Array.from({ length: n }, (_, k) => k + 1).map((d) => (
           <button
             key={d}
