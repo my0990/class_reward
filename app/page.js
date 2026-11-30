@@ -3,6 +3,7 @@ import Footer from "@/components/ui/common/Footer";
 import KkyulHello from "@/components/common/KkyulHello";
 import LandingDemo from "@/components/demo/LandingDemo";
 import FullPageScroller from "@/components/landing/FullPageScroller";
+import FitScreen from "@/components/landing/FitScreen";
 import { HOME_HINT_COOKIE } from "@/lib/auth/homeHint";
 
 // 첫 화면은 정적 페이지 (방문할 때마다 서버를 부르지 않음 → Vercel 함수 호출 아끼기)
@@ -16,7 +17,9 @@ export default function Home() {
     <FullPageScroller className="bg-orange-200">
     <script dangerouslySetInnerHTML={{ __html: GO_HOME }} />
     {/* 1. 왼쪽 소개 · 오른쪽 로그인 카드 (휴대폰: 짧은 제목 → 로그인 카드, 스크롤 없이 한 화면) */}
-    <section className="relative flex min-h-dvh flex-col">
+    {/* 화면보다 크면 전체를 비율대로 줄여 한 화면에 (FitScreen) */}
+    <section>
+    <FitScreen className="relative flex flex-col">
       <header className="flex items-center justify-between px-6 py-5 max-sm:px-5 max-sm:py-3 sm:px-12">
         <span className="text-[28px] font-black text-orange-600">🍊 뀰</span>
         <span className="text-sm text-orange-900/80">무료 · 학급 운영 서비스</span>
@@ -85,6 +88,7 @@ export default function Home() {
           ↓
         </span>
       </a>
+    </FitScreen>
     </section>
 
     {/* 2. 체험: 실제 대시보드처럼 눌러 보기 */}

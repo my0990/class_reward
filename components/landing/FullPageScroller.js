@@ -8,12 +8,13 @@
 // - 1구역이 화면보다 긴 휴대폰에서는 1구역 끝까지는 평소처럼
 import { useEffect, useRef } from "react";
 
-const DURATION = 420; // ms (빠르게)
+const DURATION = 340; // ms (빠르게)
 const THRESHOLD = 80; // px: 이만큼 넘게 움직이면 다음 화면으로
-const IDLE_MS = 120; // 스크롤이 이만큼 멈추면 판단
+const IDLE_MS = 90; // 스크롤이 이만큼 멈추면 판단
 const STOP_LOCK = 500; // 체험 화면 맨 위에 멈춘 직후, 관성 스크롤이 바로 넘기지 못하게 하는 시간 (늘어나지 않음)
 const EPS = 2;
-const ease = (t) => 1 - Math.pow(1 - t, 3);
+// 처음엔 빠르게, 끝에서 부드럽게 멈춤
+const ease = (t) => 1 - Math.pow(1 - t, 4);
 
 export default function FullPageScroller({ children, className = "" }) {
   const ref = useRef(null);
