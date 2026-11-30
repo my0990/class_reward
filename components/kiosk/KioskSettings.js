@@ -6,7 +6,8 @@
 // - 두 경우 모두: 첫 화면 메뉴(학급 온도계·퀘스트) 보이기/숨기기
 // - 창을 닫으면 다음에 다시 비밀번호를 묻는다
 import { useCallback, useEffect, useState } from "react";
-import { signIn, signOut } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import { toast } from "react-hot-toast";
 import { mutate } from "swr";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";

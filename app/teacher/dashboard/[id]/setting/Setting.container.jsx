@@ -5,7 +5,7 @@ import ProfileSection from "./components/ProfileSection";
 import { useState, useEffect } from "react"
 import { useFetchData } from "@/hooks/useFetchData";
 import { useParams } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import PwdSection from "./components/PwdSection";

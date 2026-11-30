@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Typewriter from "typewriter-effect";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, getSession } from "next-auth/react";
 
 import AuthInput from "../../components/authInput";
 import AuthBtn from "../../components/authBtn";
@@ -102,7 +102,13 @@ export default function AuthPage({ role }) {
       }
 
       // 로그인 성공 후 이동
-      router.push(isTeacher ? "/teacher/classes" : "/");
+      // 학생은 자기 반 대시보드로 (첫 화면은 정적이라 서버가 대신 보내 주지 않는다)
+      let next = "/teacher/classes";
+      if (!isTeacher) {
+        const s = await getSession().catch(() => null);
+        next = s?.user?.classId ? `/student/dashboard/${s.user.classId}` : "/";
+      }
+      router.push(next);
       router.refresh();
     } catch (err) {
       setError("네트워크 오류");

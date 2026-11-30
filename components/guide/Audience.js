@@ -1,12 +1,22 @@
 "use client";
 // 사용법의 '비회원 / 선생님 계정' 전환: 위쪽 버튼으로 고르고, 다른 부분만 <Only for="guest|member">로 바뀐다
-// 주소: ?for=member / ?for=guest (링크로 한쪽을 바로 열 수 있게). 처음 값은 서버가 정해 준다 (로그인한 선생님이면 member)
-import { createContext, useContext, useState } from "react";
+// 주소: ?for=member / ?for=guest (링크로 한쪽을 바로 열 수 있게). 없으면 로그인한 선생님이면 member (집 주소 쿠키로 판단, 서버를 부르지 않음)
+import { createContext, useContext, useEffect, useState } from "react";
+import { HOME_HINT_COOKIE } from "@/lib/auth/homeHint";
 
 const Ctx = createContext("guest");
 
 export function AudienceProvider({ initial = "guest", children }) {
   const [who, setWho] = useState(initial === "member" ? "member" : "guest");
+  useEffect(() => {
+    try {
+      const q = new URL(location.href).searchParams.get("for");
+      if (q === "member" || q === "guest") return setWho(q);
+      if (document.cookie.includes(`${HOME_HINT_COOKIE}=%2Fteacher`) || document.cookie.includes(`${HOME_HINT_COOKIE}=/teacher`)) setWho("member");
+    } catch {
+      /* 못 읽으면 비회원 쪽 그대로 */
+    }
+  }, []);
   const choose = (next) => {
     setWho(next);
     try {

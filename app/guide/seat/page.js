@@ -1,8 +1,6 @@
 // 자리 바꾸기 사용법 (/guide/seat). 그림: public/guide/seat/*.webp (가짜 학생 명단으로 찍음)
 // 화면이 바뀌면 같은 이름으로 다시 찍어 넣는다. 자리 고정(숨은 기능)은 안내하지 않는다.
 import Link from "next/link";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { Faq, K, Shot, Step } from "@/components/guide/GuideParts";
 import { AudienceProvider, AudienceSwitch, Only } from "@/components/guide/Audience";
 
@@ -29,18 +27,11 @@ const TOC = [
   ["faq", "자주 묻는 질문"],
 ];
 
-// 처음 보여 줄 쪽: 주소의 ?for= → 없으면 로그인한 선생님은 member, 나머지는 guest
-async function initialAudience(searchParams) {
-  const q = (await searchParams)?.for;
-  if (q === "member" || q === "guest") return q;
-  const role = (await getServerSession(authOptions).catch(() => null))?.user?.role;
-  return role === "teacher" ? "member" : "guest";
-}
-
-export default async function SeatGuide({ searchParams }) {
-  const initial = await initialAudience(searchParams);
+// 정적 페이지 (방문할 때마다 서버를 부르지 않음). 처음 보여 줄 쪽은 브라우저가 정한다:
+// 주소의 ?for= → 없으면 로그인한 선생님(집 주소 쿠키가 선생님 화면)이면 member, 나머지는 guest
+export default function SeatGuide() {
   return (
-    <AudienceProvider initial={initial}>
+    <AudienceProvider>
     <main className="mx-auto max-w-5xl px-4 py-10 lg:grid lg:grid-cols-[200px_1fr] lg:gap-10">
       {/* 목차: 넓은 화면은 왼쪽에 붙어 따라오고, 좁은 화면은 위에 */}
       <nav aria-label="목차" className="mb-8 lg:mb-0">

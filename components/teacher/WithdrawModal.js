@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { getWithdrawSummary, withdrawTeacher } from "@/server-action/actions/account/withdraw.action";
 

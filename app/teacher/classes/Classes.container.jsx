@@ -15,7 +15,7 @@ import { renameClass } from "@/server-action/actions/class/renameClass.action";
 import { deleteClass, restoreClass } from "@/server-action/actions/class/classDelete.action";
 import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import Footer from "@/components/ui/common/Footer";
 import WithdrawModal from "@/components/teacher/WithdrawModal";
 export default function ClassesContainer() {

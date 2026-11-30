@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "./userinfo.module.css";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import { useRef, useEffect } from "react";
 import Link from "next/link";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";
@@ -71,7 +71,7 @@ export default function UserInfo({
           </li>
 
           <li>
-            <Link
+            <Link prefetch={false}
               href={settingHref}
               className="block py-[1rem] px-[8px] ml-[6px]"
               onClick={onClose}

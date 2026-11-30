@@ -1,29 +1,20 @@
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { getServerSession } from "next-auth/next";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import Footer from "@/components/ui/common/Footer";
 import KkyulHello from "@/components/common/KkyulHello";
 import LandingDemo from "@/components/demo/LandingDemo";
 import FullPageScroller from "@/components/landing/FullPageScroller";
-export default async function Home() {
-  const session = await getServerSession(authOptions);
+import { HOME_HINT_COOKIE } from "@/lib/auth/homeHint";
 
-  if (session && session.user.role === "teacher") {
-    redirect("/teacher/classes")
-  } else if (session && session.user.role === "student") {
-    redirect(`/student/dashboard/${session.user.classId}`)
-  } else if (session && session.user.role === "admin") {
-    redirect("/admin")
-  } else if (session && session.user.role === "kiosk") {
-    redirect(`/teacher/kiosk/${session.user.classId}`) // 키오스크로 연결된 기기
-  }
-    
+// 첫 화면은 정적 페이지 (방문할 때마다 서버를 부르지 않음 → Vercel 함수 호출 아끼기)
+// 로그인한 사람은 proxy.js가 남긴 '집 주소' 쿠키를 보고 화면이 그려지기 전에 바로 이동 (lib/auth/homeHint)
+const GO_HOME = `(function(){try{var m=document.cookie.match(/(?:^|; )${HOME_HINT_COOKIE}=([^;]+)/);if(!m)return;var p=decodeURIComponent(m[1]);if(p.length<=120&&/^\\/(teacher|student|admin)(\\/[A-Za-z0-9_-]+)*$/.test(p))location.replace(p);}catch(e){}})();`;
 
+export default function Home() {
   return (
     // 첫 화면: 두 구역 — 1) 소개 + 로그인  2) 직접 눌러 보는 작은 체험 (창 틀 안 학생 6명, 휴대폰 4명)
     // 두 구역 사이는 FullPageScroller가 중간에 멈추지 않고 빠르게 넘긴다 (체험 구역 안에서는 자유롭게 스크롤)
     <FullPageScroller className="bg-orange-200">
+    <script dangerouslySetInnerHTML={{ __html: GO_HOME }} />
     {/* 1. 왼쪽 소개 · 오른쪽 로그인 카드 (휴대폰에서는 로그인 카드가 위) */}
     <section className="relative flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-6 py-5 sm:px-12">

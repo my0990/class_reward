@@ -1,5 +1,5 @@
 "use client";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 
 // 로그아웃하면 관리자 영역을 완전히 벗어나 첫 화면(선생님/학생 로그인)으로 간다
 export default function AdminSignOutButton() {

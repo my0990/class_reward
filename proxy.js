@@ -1,12 +1,35 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { isKioskUser, isKioskAllowedPath, kioskHomePath } from "@/lib/auth/kioskSession";
+import { HOME_HINT_COOKIE, HOME_HINT_MAX_AGE, homePathFor } from "@/lib/auth/homeHint";
 
 export async function proxy(req) {
   const token = await getToken({
     req,
     secret: process.env.NEXTAUTH_SECRET,
   });
+  return withHomeHint(req, token, decide(req, token));
+}
+
+// 첫 화면(정적)이 로그인한 사람을 자기 화면으로 보낼 수 있게 '집 주소' 쿠키를 적거나 지운다 (lib/auth/homeHint)
+function withHomeHint(req, token, res) {
+  const home = token && !token.invalidUser ? homePathFor(token.user) : null;
+  const current = req.cookies.get(HOME_HINT_COOKIE)?.value;
+  if (home && current !== home) {
+    res.cookies.set(HOME_HINT_COOKIE, home, {
+      path: "/",
+      maxAge: HOME_HINT_MAX_AGE,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      httpOnly: false, // 첫 화면 브라우저가 읽어야 한다 (어디로 갈지만 담김, 권한 아님)
+    });
+  } else if (!home && current) {
+    res.cookies.delete(HOME_HINT_COOKIE);
+  }
+  return res;
+}
+
+function decide(req, token) {
 
   const { pathname } = req.nextUrl;
   const role = token?.user?.role;

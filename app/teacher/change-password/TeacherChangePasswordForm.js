@@ -1,7 +1,8 @@
 "use client";
 // 선생님 임시 비밀번호 → 새 비밀번호. 바꾸면 새 비밀번호로 다시 로그인해서 학급 목록으로.
 import { useState } from "react";
-import { signIn, signOut } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import AuthInput from "@/app/auth/components/authInput";
 import AuthBtn from "@/app/auth/components/authBtn";
 import { changeMyTempPassword } from "@/server-action/actions/account/teacherPassword.action";

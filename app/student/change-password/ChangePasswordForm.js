@@ -1,7 +1,8 @@
 "use client";
 // 학생 새 비밀번호 입력 폼. 다 바꾸면 새 비밀번호로 다시 로그인해서 대시보드로.
 import { useState } from "react";
-import { signIn, signOut } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import AuthInput from "@/app/auth/components/authInput";
 import AuthBtn from "@/app/auth/components/authBtn";
 import { changeMyDefaultPassword } from "@/server-action/actions/account/studentPassword.action";
