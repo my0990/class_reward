@@ -45,7 +45,7 @@ export default function EntryGate({ children }) {
     <div className="kg-bg relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-4">
       <style>{GATE_CSS}</style>
       <div className="absolute left-3 top-3 z-10">
-        <KkyulLogo />
+        <KkyulLogo href="/tools/sudoku" label="스도쿠 첫 화면" />
       </div>
 
       {/* 둥둥 떠다니는 숫자 칸 (꾸밈) */}

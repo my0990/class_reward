@@ -7,7 +7,8 @@ import dynamic from "next/dynamic";
 
 const Lottie = dynamic(() => import("react-lottie-player"), { ssr: false });
 
-export default function KkyulLogo({ size = 77 }) {
+// href·label: 누르면 갈 곳 (기본은 첫 화면, 스도쿠는 스도쿠 첫 화면)
+export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화면" }) {
   const [json, setJson] = useState(null);
   const [playing, setPlaying] = useState(true);
   const hover = useRef(false);
@@ -27,9 +28,9 @@ export default function KkyulLogo({ size = 77 }) {
   const inner = Math.round((size * 5) / 3);
   return (
     <a
-      href="/"
+      href={href}
       title="뀰 — 학급 화폐·퀘스트·자리 바꾸기"
-      aria-label="뀰 첫 화면"
+      aria-label={label}
       className="relative block shrink-0 overflow-hidden transition hover:scale-105"
       onMouseEnter={() => {
         hover.current = true;
