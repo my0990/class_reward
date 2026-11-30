@@ -1,9 +1,8 @@
 "use client";
-// 스도쿠 로고: 뀰 귤 + 오른쪽 아래 작은 3×3 판 + 귤 주변을 둥둥 날아다니는 숫자
+// 스도쿠 로고: 뀰 귤 + 귤 주변을 둥둥 날아다니는 숫자
 // 누르면 스도쿠 첫 화면으로
 import KkyulLogo from "@/components/tools/KkyulLogo";
 
-const CELLS = ["#fdba74", "#fff", "#fde047", "#fff", "#fb923c", "#fff", "#86efac", "#fff", "#fdba74"];
 // 귤 둘레에 놓을 숫자: 위치(%)·색·움직임 시작 시각
 const NUMS = [
   { d: 1, x: -12, y: 4, c: "#f97316", delay: 0 },
@@ -33,11 +32,6 @@ export default function SudokuLogo({ size = 64 }) {
           {n.d}
         </span>
       ))}
-      <span className="absolute -bottom-1 -right-1 grid h-[38%] w-[38%] grid-cols-3 gap-px overflow-hidden rounded-md border-2 border-white bg-slate-600 shadow" aria-hidden>
-        {CELLS.map((c, k) => (
-          <span key={k} style={{ background: c }} />
-        ))}
-      </span>
     </>
   );
   return <KkyulLogo size={size} href="/tools/sudoku" label="스도쿠 첫 화면" title="뀰 스도쿠" badge={extra} />;
