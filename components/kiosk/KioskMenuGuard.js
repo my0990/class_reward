@@ -11,7 +11,7 @@ export default function KioskMenuGuard({ classId, menuKey, children }) {
     return (
       <div className="flex min-h-[100vh] flex-col items-center justify-center gap-6 bg-orange-100 p-6 text-center">
         <div className="text-[1.8rem] font-bold text-orange-950">지금은 쓸 수 없는 메뉴예요.</div>
-        <Link href={`/teacher/kiosk/${classId}`} className="rounded-xl bg-orange-500 px-8 py-4 text-[1.4rem] font-bold text-white">
+        <Link prefetch={false} href={`/teacher/kiosk/${classId}`} className="rounded-xl bg-orange-500 px-8 py-4 text-[1.4rem] font-bold text-white">
           처음으로
         </Link>
       </div>

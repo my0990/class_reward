@@ -49,7 +49,7 @@ export default function KioskHeader({ classId, title, onBack, showHome = true, o
         {onBack ? (
           <button type="button" onClick={onBack} className={link}>{back}</button>
         ) : (
-          <Link href={kioskHome(classId)} className={link}>{back}</Link>
+          <Link prefetch={false} href={kioskHome(classId)} className={link}>{back}</Link>
         )}
       </div>
       <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export default function KioskHeader({ classId, title, onBack, showHome = true, o
       </div>
       <div className="justify-self-end">
         {showHome && (
-          <Link href={kioskHome(classId)} className={link}>처음으로</Link>
+          <Link prefetch={false} href={kioskHome(classId)} className={link}>처음으로</Link>
         )}
       </div>
     </div>

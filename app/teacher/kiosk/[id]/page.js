@@ -106,7 +106,7 @@ export default function KioskHome() {
 
                 <div className={`grid w-full max-w-[1100px] grid-cols-2 gap-4 sm:gap-5 ${landscapeCols}`}>
                     {menus.map((menu) => (
-                        <Link key={menu.href} href={menu.href} className="group flex h-[150px] w-full flex-col items-center justify-center rounded-[28px] border-4 border-orange-300 bg-white/95 p-4 shadow-xl transition-all duration-200 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 active:scale-95 sm:h-[190px] sm:rounded-[36px] landscape:h-[230px]">
+                        <Link prefetch={false} key={menu.href} href={menu.href} className="group flex h-[150px] w-full flex-col items-center justify-center rounded-[28px] border-4 border-orange-300 bg-white/95 p-4 shadow-xl transition-all duration-200 hover:-translate-y-1 hover:border-orange-500 hover:bg-orange-500 active:scale-95 sm:h-[190px] sm:rounded-[36px] landscape:h-[230px]">
                                 <div className="mb-2 text-5xl transition-transform duration-200 group-hover:scale-110 sm:text-6xl landscape:text-7xl">
                                     {menu.icon}
                                 </div>

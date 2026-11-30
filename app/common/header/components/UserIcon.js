@@ -5,7 +5,7 @@ export default function UserIcon({toggleUserInfo, profileIconRef, profileUrl, to
         <div className="flex items-center gap-5">
             {/* 승인 대기 알림: 누르면 승인 센터로 */}
             {pendingCount > 0 && approvalsHref && (
-                <Link
+                <Link prefetch={false}
                     href={approvalsHref}
                     className="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition hover:bg-orange-50 hover:text-orange-500"
                     title={`승인 대기 ${pendingCount}건`}

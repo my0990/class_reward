@@ -48,7 +48,7 @@ export default function NoticeDetail() {
       </div>
 
       <div className="mt-10 flex justify-between text-sm">
-        <Link href={`/teacher/dashboard/${id}/notices`} className="px-4 py-2 rounded-md border hover:bg-gray-50 flex items-center">
+        <Link prefetch={false} href={`/teacher/dashboard/${id}/notices`} className="px-4 py-2 rounded-md border hover:bg-gray-50 flex items-center">
           목록으로
         </Link>
 

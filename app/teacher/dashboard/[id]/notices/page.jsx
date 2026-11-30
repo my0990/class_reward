@@ -50,7 +50,7 @@ export default function Notices() {
             const isNew = NOW - d.getTime() < NEW_LIMIT;
 
             return (
-              <Link href={`notices/${n._id}`} key={String(n._id)}>
+              <Link prefetch={false} href={`notices/${n._id}`} key={String(n._id)}>
                 <div className="bg-orange-100 p-5 rounded-xl shadow-sm hover:shadow-md transition cursor-pointer my-4">
                   <div className="flex items-center">
                     {n.pinned && (
@@ -87,7 +87,7 @@ export default function Notices() {
 
         {/* 페이지네이션 (스타일 최대한 심플하게 유지) */}
         <div className="flex items-center justify-center gap-3 mt-8">
-          <Link
+          <Link prefetch={false}
             href={`?page=${page - 1}`}
             className={`px-4 py-2 rounded-full border ${
               hasPrev ? "cursor-pointer hover:bg-gray-100" : "pointer-events-none opacity-40"
@@ -100,7 +100,7 @@ export default function Notices() {
             {page} / {totalPages}
           </div>
 
-          <Link
+          <Link prefetch={false}
             href={`?page=${page + 1}`}
             className={`px-4 py-2 rounded-full border ${
               hasNext ? "cursor-pointer hover:bg-gray-100" : "pointer-events-none opacity-40"

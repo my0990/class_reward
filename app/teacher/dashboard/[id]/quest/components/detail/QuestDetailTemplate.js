@@ -130,7 +130,7 @@ export default function QuestDetailTemplate({ classData, studentData, classId, r
                     {questDetailData.pending?.length > 0 && (
                         <div className="mb-[12px] flex flex-wrap items-center gap-[8px] rounded-lg bg-amber-50 px-[12px] py-[8px] text-[1rem] text-amber-900">
                             <span>⏳ 승인 대기 <b>{questDetailData.pending.length}명</b>: 키오스크에서 완료를 신청했어요.</span>
-                            <Link href={`/teacher/dashboard/${classId}/approvals`} className="font-semibold underline">
+                            <Link prefetch={false} href={`/teacher/dashboard/${classId}/approvals`} className="font-semibold underline">
                                 승인 센터로 →
                             </Link>
                         </div>

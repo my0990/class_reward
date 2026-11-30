@@ -25,7 +25,7 @@ export default function AdminModeItem({ active, onClose }) {
 
   if (active) {
     return (
-      <Link href="/admin" className={rowClass} onClick={() => onClose?.(false)}>
+      <Link prefetch={false} href="/admin" className={rowClass} onClick={() => onClose?.(false)}>
         {label("관리자 화면")}
       </Link>
     );

@@ -90,7 +90,7 @@ export default function DonateAmount({ classId, user, kioskToken }) {
                         </div>
                     </div>
 
-                    <Link href={kioskHome(classId)}>
+                    <Link prefetch={false} href={kioskHome(classId)}>
                         <div className="cursor-pointer text-[1.2rem] font-bold bg-white px-[12px] py-[5px] rounded-full ">
                             처음으로
                         </div>

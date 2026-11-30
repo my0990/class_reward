@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth/signOut";
 import Link from "next/link";
 import { usePathname, useParams } from "next/navigation";
 import { useFetchData } from "@/hooks/useFetchData";
@@ -182,7 +182,7 @@ export default function DropDown({
               <span className="ml-[4px]">{currencyName}</span>
             </div>
           </div>
-          <Link
+          <Link prefetch={false}
             href={settingHref}
             className="block py-[1rem] py-[8px] mt-1"
           >
