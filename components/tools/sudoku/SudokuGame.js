@@ -57,6 +57,7 @@ export default function SudokuGame() {
         idx={play.idx}
         saved={saved}
         solvedBefore={lp.solved[play.idx]}
+        solvedMap={lp.solved}
         onSave={(current) => setLevel(play.key, (l) => ({ ...l, current }))}
         onSolved={(result) => {
           trackGuest("guest_sudoku_clear");

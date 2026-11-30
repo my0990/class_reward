@@ -9,7 +9,8 @@ export const metadata = {
 
 export default function SudokuLayout({ children }) {
   return (
-    <div className="min-h-dvh bg-orange-50">
+    // 다크 모드 기기에서도 밝게: 밝은 테마·밝은 색 체계를 이 화면에 한 번 더 못 박는다
+    <div data-theme="light" className="min-h-dvh bg-orange-50 text-slate-800" style={{ colorScheme: "only light" }}>
       <EntryGate>{children}</EntryGate>
     </div>
   );

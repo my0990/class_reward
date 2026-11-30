@@ -4,7 +4,7 @@
 // - 숫자가 하나면 크게, 여러 개면 작게 보인다
 // - 맞았는지는 자동으로 알려 주지 않고, 오른쪽 위 '확인'을 눌렀을 때만 (틀렸으면 안내, 맞으면 완성 + 다음 문제)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getPuzzle, isSolved, formatTime } from "@/util/sudoku/sudoku";
+import { getPuzzle, isSolved, formatTime, PUZZLE_COUNT } from "@/util/sudoku/sudoku";
 import BoardFrame from "./BoardFrame";
 
 const CELL_TEXT = { 4: "text-4xl sm:text-5xl", 6: "text-3xl sm:text-4xl", 9: "text-xl sm:text-3xl" };
@@ -21,7 +21,7 @@ const manyText = (n, count) => {
 const manyCols = (count) => (count <= 2 ? count : count <= 4 ? 2 : 3);
 
 // 위 제목(약 72px) + 간격 + 숫자 버튼(최대 80px) + 아래 여백 ≈ 190px를 뺀 높이까지만
-const BOARD_W = "min(100%, 560px, calc(100dvh - 190px))";
+const BOARD_W = "min(100%, 560px, calc(100dvh - 215px))"; // + 단계 진행 줄
 
 const bitCount = (m) => {
   let c = 0;
@@ -39,7 +39,7 @@ function initialMarks(saved, givens) {
   return Array(n2).fill(0);
 }
 
-export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, onSolved, onNext, hasNext, onExit }) {
+export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap = {}, onSave, onSolved, onNext, hasNext, onExit }) {
   const { n } = level;
   const puzzle = useMemo(() => getPuzzle(level.key, idx), [level.key, idx]);
   const [marks, setMarks] = useState(() => initialMarks(saved, puzzle.givens)); // 칸마다 비트(1<<숫자), 주어진 칸은 0
@@ -165,6 +165,23 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, onSave, on
       </header>
       {/* 판과 숫자 버튼은 남는 세로 공간 가운데에 (휴대폰 세로 화면에서 위로 붙지 않게) */}
       <div className="flex min-h-0 flex-1 flex-col justify-center">
+        {/* 단계 진행: 이 단계 10문제 중 푼 문제(색칠)와 지금 푸는 문제(테두리) */}
+        <div className="mx-auto mb-2 flex items-center gap-2" style={{ width: BOARD_W }} aria-label={`${level.name} ${PUZZLE_COUNT}문제 중 ${Object.keys(solvedMap).length + (done && !solvedMap[idx] ? 1 : 0)}문제 완료`}>
+          <div className="flex flex-1 justify-between gap-1">
+            {Array.from({ length: PUZZLE_COUNT }, (_, k) => {
+              const isDone = Boolean(solvedMap[k]) || (k === idx && done);
+              return (
+                <span
+                  key={k}
+                  className={`h-2.5 flex-1 rounded-full ${isDone ? "bg-orange-400" : "bg-orange-100"} ${k === idx ? "ring-2 ring-orange-500 ring-offset-1 ring-offset-orange-50" : ""}`}
+                />
+              );
+            })}
+          </div>
+          <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-500">
+            {idx + 1}/{PUZZLE_COUNT}
+          </span>
+        </div>
 
       <div className="relative mx-auto" style={{ width: BOARD_W }}>
         <BoardFrame n={n} box={level.box} role="grid" aria-label="스도쿠 판">
