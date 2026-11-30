@@ -1,12 +1,17 @@
 "use client";
-// 첫 화면 풀페이지 전환: 1구역(소개·로그인) ↔ 2구역(체험) 사이는 중간에 멈추지 않고 빠르게 넘어간다
-// - 휠·트랙패드·터치·키보드(↓ PageDown 스페이스 / ↑ PageUp)·'#try' 링크
-// - 2구역 안(맨 위보다 아래)에서는 평소처럼 자유롭게 스크롤
-// - 1구역이 화면보다 긴 휴대폰에서는 1구역 끝까지는 평소처럼 내리고, 끝에서 한 번 더 내리면 넘어간다
+// 첫 화면 풀페이지 전환: 1구역(소개·로그인) ↔ 2구역(체험) 사이
+// - 사이 구간에서는 평소처럼 스크롤되다가, 스크롤이 멈추면
+//   · 일정 거리(THRESHOLD) 넘게 움직였으면 → 다음 화면으로 빠르게 넘어가고
+//   · 덜 움직였으면 → 원래 화면으로 돌아간다 (중간에 걸쳐 멈추지 않음)
+// - 푸터·체험 화면 안쪽에서 위로 올라오다 체험 화면 맨 위를 지나치면 거기서 한 번 멈춘다
+// - 키보드(↓ PageDown 스페이스 / ↑ PageUp)·'#try' 링크는 바로 넘어간다
+// - 1구역이 화면보다 긴 휴대폰에서는 1구역 끝까지는 평소처럼
 import { useEffect, useRef } from "react";
 
 const DURATION = 420; // ms (빠르게)
-const LOCK_AFTER = 450; // 넘어간 뒤 트랙패드 관성 휠을 무시하는 시간
+const THRESHOLD = 80; // px: 이만큼 넘게 움직이면 다음 화면으로
+const IDLE_MS = 120; // 스크롤이 이만큼 멈추면 판단
+const STOP_LOCK = 500; // 체험 화면 맨 위에 멈춘 직후, 관성 스크롤이 바로 넘기지 못하게 하는 시간 (늘어나지 않음)
 const EPS = 2;
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 
@@ -18,18 +23,24 @@ export default function FullPageScroller({ children, className = "" }) {
     const target = el?.querySelector("#try");
     if (!el || !target) return undefined;
     let animating = false;
-    let lockUntil = 0;
-    let holdUntil = 0; // 체험 화면 맨 위에 멈춘 뒤, 손가락 관성 스크롤이 더 올라가지 못하게 붙잡는 시간
     let raf = 0;
+    let idle = 0;
+    let lockUntil = 0;
+    let origin = null; // 사이 구간에 들어오기 시작한 쪽 (a 또는 b)
+    let stoppedAt = null; // 마지막으로 멈춘(넘어간) 곳 — 잠깐 동안 관성이 끌고 가도 여기로 되돌린다
+    let lastY = el.scrollTop;
 
     const points = () => {
       const b = target.offsetTop; // 2구역 맨 위
       const a = Math.max(0, b - el.clientHeight); // 1구역 끝이 화면 아래에 닿는 위치 (1구역이 화면에 다 들어오면 0)
       return { a, b };
     };
+    const between = (y, { a, b } = points()) => y > a + EPS && y < b - EPS;
 
     const animateTo = (top) => {
       cancelAnimationFrame(raf);
+      clearTimeout(idle);
+      origin = null;
       const from = el.scrollTop;
       const dist = top - from;
       if (Math.abs(dist) < 1) return;
@@ -43,122 +54,78 @@ export default function FullPageScroller({ children, className = "" }) {
         if (t < 1) raf = requestAnimationFrame(step);
         else {
           animating = false;
-          lockUntil = performance.now() + LOCK_AFTER;
+          lastY = el.scrollTop;
+          stoppedAt = top;
+          lockUntil = performance.now() + STOP_LOCK; // 넘어간 직후 관성으로 다시 끌려가지 않게 (잠깐만)
         }
       };
       raf = requestAnimationFrame(step);
     };
 
-    // 방향(1: 아래, -1: 위)에 따라 넘어갈 곳. 없으면 null (평소처럼 스크롤)
-    const jumpFor = (dir, y = el.scrollTop) => {
-      const { a, b } = points();
-      if (dir > 0) return y >= a - EPS && y < b - EPS ? b : null;
-      return y <= b + EPS && y > a + EPS ? a : null;
+    // 스크롤이 멈추면: 사이 구간에 걸쳐 있으면 거리로 판단해 넘기거나 되돌린다
+    const settle = () => {
+      if (animating) return;
+      const p = points();
+      const y = el.scrollTop;
+      if (!between(y, p)) {
+        origin = null;
+        return;
+      }
+      // 체험 화면 맨 위에 막 멈춘 참이면(관성이 밀어 올린 것) 맨 위로 되돌린다
+      if (performance.now() < lockUntil && stoppedAt !== null) return animateTo(stoppedAt);
+      const from = origin ?? (y - p.a < p.b - y ? p.a : p.b);
+      const moved = Math.abs(y - from);
+      const other = from === p.a ? p.b : p.a;
+      animateTo(moved > THRESHOLD ? other : from);
     };
-    const inZone = () => {
-      const { a, b } = points();
-      return el.scrollTop >= a - EPS && el.scrollTop <= b + EPS;
+
+    const onScroll = () => {
+      if (animating) return;
+      const p = points();
+      const y = el.scrollTop;
+      const prev = lastY;
+      lastY = y;
+      // 아래(체험 안쪽·푸터)에서 올라오다 체험 화면 맨 위를 지나치면 거기서 멈춤 (손가락 관성 포함)
+      // 멈춘 직후(STOP_LOCK)에 관성이 계속 밀어 올려도 맨 위에 붙잡는다 (새로 손을 대면 풀림)
+      const holding = performance.now() < lockUntil && stoppedAt === p.b && Math.abs(prev - p.b) <= EPS;
+      if ((prev > p.b + EPS || holding) && y < p.b - EPS) {
+        el.scrollTo({ top: p.b, behavior: "instant" });
+        lastY = p.b;
+        origin = null;
+        clearTimeout(idle);
+        stoppedAt = p.b;
+        lockUntil = performance.now() + STOP_LOCK;
+        return;
+      }
+      // 사이 구간에 처음 들어오면 어느 쪽에서 왔는지 기억
+      if (between(y, p) && origin === null) origin = prev <= p.a + EPS ? p.a : prev >= p.b - EPS ? p.b : null;
+      clearTimeout(idle);
+      idle = setTimeout(settle, IDLE_MS);
     };
 
     const onWheel = (e) => {
       if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
       if (animating) return e.preventDefault();
+      const p = points();
+      const y = el.scrollTop;
       const dir = Math.sign(e.deltaY);
-      if (!dir) return;
-      const to = jumpFor(dir);
-      if (to !== null) {
-        e.preventDefault();
-        const now = performance.now();
-        if (now >= lockUntil) animateTo(to);
-        else lockUntil = Math.max(lockUntil, now + 250); // 관성 휠이 이어지는 동안은 넘기지 않음
-        return;
-      }
-      if (performance.now() < lockUntil && inZone()) {
-        // 넘어간(멈춘) 직후 관성으로 밀려 들어가는 것 막기 — 관성 휠이 계속 오는 동안은 계속 막는다 (손을 떼고 새로 굴려야 넘어감)
-        lockUntil = Math.max(lockUntil, performance.now() + 250);
-        return e.preventDefault();
-      }
-      // 한 번에 크게 굴려 경계를 넘어 중간에 멈추지 않게: 경계에서 멈춘다 (다음 휠에서 넘어감)
-      const { a, b } = points();
-      const y = el.scrollTop;
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
-      const next = y + delta;
-      if (dir < 0 && y > b + EPS && next <= b + EPS) {
-        holdUntil = performance.now() + 300;
+      // 멈춘(넘어간) 직후 잠깐: 가장자리에서 사이 구간으로 끌려 들어가는 관성 휠만 막는다
+      const atA = Math.abs(y - p.a) <= EPS;
+      const atB = Math.abs(y - p.b) <= EPS;
+      if (performance.now() < lockUntil && ((atA && dir > 0) || (atB && dir < 0))) return e.preventDefault();
+      // 한 번에 크게 굴려 체험 화면 맨 위를 위로 지나치려 하면 맨 위에서 멈춘다
+      if (dir < 0 && y > p.b + EPS && y + delta < p.b) {
         e.preventDefault();
-        el.scrollTo({ top: b, behavior: "instant" });
-        lockUntil = performance.now() + LOCK_AFTER;
-      } else if (dir > 0 && y < a - EPS && next > a) {
-        e.preventDefault();
-        el.scrollTo({ top: a, behavior: "instant" });
-        lockUntil = performance.now() + LOCK_AFTER;
+        el.scrollTo({ top: p.b, behavior: "instant" });
+        lastY = p.b;
+        stoppedAt = p.b;
+        lockUntil = performance.now() + STOP_LOCK;
       }
     };
 
-    // 혹시 사이에서 멈추면(손가락 관성 스크롤 등) 마지막 방향으로 마저 넘긴다
-    let lastY = el.scrollTop;
-    let lastDir = 1;
-    let idle = 0;
-    const onScroll = () => {
-      const y = el.scrollTop;
-      const prev = lastY;
-      if (y !== lastY) lastDir = Math.sign(y - lastY) || lastDir;
-      lastY = y;
-      // 아래(푸터 등)에서 올라오다 체험 화면 맨 위를 지나치면 거기서 한 번 멈춘다 (손가락 관성 스크롤 포함)
-      // 멈춘 뒤에도 관성이 계속 밀어 올리면 손을 다시 댈 때까지 계속 붙잡는다
-      if (!animating) {
-        const { b } = points();
-        const now = performance.now();
-        if ((prev > b + EPS || now < holdUntil) && y < b - EPS) {
-          el.scrollTo({ top: b, behavior: "instant" });
-          lastY = b;
-          lockUntil = now + LOCK_AFTER;
-          holdUntil = now + 300;
-          return;
-        }
-      }
-      clearTimeout(idle);
-      if (animating) return;
-      idle = setTimeout(() => {
-        const { a, b } = points();
-        const cur = el.scrollTop;
-        if (animating || cur <= a + EPS || cur >= b - EPS) return;
-        // 막 체험 화면에 멈춘 참이면 체험 화면으로, 아니면 움직이던 방향으로 마저 넘긴다
-        animateTo(performance.now() < holdUntil + 200 || lastDir > 0 ? b : a);
-      }, 120);
-    };
-
-    // 네모 고르기가 손을 뗄 때 먼저 끝나므로, 막 끝났는지도 본다
-    let marqueeEndAt = 0;
-    const observer = new MutationObserver(() => {
-      if (document.body.dataset.marquee !== "1") marqueeEndAt = performance.now();
-    });
-    observer.observe(document.body, { attributes: true, attributeFilter: ["data-marquee"] });
-    const marqueeJustEnded = () => performance.now() - marqueeEndAt < 300;
-
-    let startY = null;
-    let startTop = 0;
-    const onTouchStart = (e) => {
-      holdUntil = 0; // 새로 손을 대면 붙잡기 끝 (이번 손짓은 새로 판단)
-      startY = e.touches[0].clientY;
-      startTop = el.scrollTop;
-    };
-    const marqueeOn = () => document.body.dataset.marquee === "1"; // 체험 화면에서 네모로 묶어 고르는 중
-    const onTouchMove = (e) => {
-      if (startY === null || marqueeOn()) return;
-      if (animating) return e.preventDefault();
-      const dy = startY - e.touches[0].clientY; // +: 아래로 넘기는 손짓
-      if (!dy) return;
-      // 손을 댄 위치 기준으로 넘어가는 구간이면 손가락 스크롤 대신 넘기기 (손을 뗄 때 넘어감)
-      if (jumpFor(Math.sign(dy), startTop) !== null) e.preventDefault();
-    };
-    const onTouchEnd = (e) => {
-      if (startY === null) return;
-      const dy = startY - (e.changedTouches[0]?.clientY ?? startY);
-      startY = null;
-      if (Math.abs(dy) < 30 || animating || marqueeOn() || marqueeJustEnded()) return;
-      const to = jumpFor(Math.sign(dy), startTop);
-      if (to !== null) animateTo(to);
+    const onTouchStart = () => {
+      lockUntil = 0; // 새로 손을 대면 바로 판단
     };
 
     const onKey = (e) => {
@@ -168,10 +135,14 @@ export default function FullPageScroller({ children, className = "" }) {
       const down = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey && t?.tagName !== "BUTTON");
       const up = ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
       if (!down && !up) return;
-      const to = jumpFor(down ? 1 : -1);
-      if (to !== null) {
+      const p = points();
+      const y = el.scrollTop;
+      if (down && y >= p.a - EPS && y < p.b - EPS) {
         e.preventDefault();
-        if (!animating) animateTo(to);
+        animateTo(p.b);
+      } else if (up && y <= p.b + EPS && y > p.a + EPS) {
+        e.preventDefault();
+        animateTo(p.a);
       }
     };
 
@@ -185,19 +156,14 @@ export default function FullPageScroller({ children, className = "" }) {
     el.addEventListener("wheel", onWheel, { passive: false });
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("touchstart", onTouchStart, { passive: true });
-    el.addEventListener("touchmove", onTouchMove, { passive: false });
-    el.addEventListener("touchend", onTouchEnd, { passive: true });
     el.addEventListener("click", onClick);
     window.addEventListener("keydown", onKey);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(idle);
-      observer.disconnect();
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("scroll", onScroll);
       el.removeEventListener("touchstart", onTouchStart);
-      el.removeEventListener("touchmove", onTouchMove);
-      el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("click", onClick);
       window.removeEventListener("keydown", onKey);
     };
