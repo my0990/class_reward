@@ -98,7 +98,7 @@ export default function GuestStats({ guest }) {
       <div className="grid gap-3 md:grid-cols-2">
         <ToolCard icon="⏱️" title="타이머" path="/tools/timer" data={guest.timer} />
         <ToolCard icon="🪑" title="자리 바꾸기" path="/tools/seat" data={guest.seat} />
-        {guest.sudoku && <ToolCard icon="🧩" title="스도쿠" path="/game/sudoku" data={guest.sudoku} />}
+        {guest.sudoku && <ToolCard icon="🧩" title="스도쿠" path="/tools/sudoku" data={guest.sudoku} />}
       </div>
       <p className="mt-1 text-xs text-slate-500">
         ※ 같은 브라우저는 하루 1번(일일), 한 주(월~일) 1번(주간)만 셉니다. 이름·IP는 남기지 않습니다. 주간 방문자는 이 기능을 배포한 주부터 정확해요.

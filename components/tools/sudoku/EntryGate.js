@@ -1,14 +1,14 @@
 "use client";
-// 게임(/game) 입장 코드: 처음 한 번만 묻고, 맞히면 이 브라우저에 기억해서 다시 묻지 않는다
+// 스도쿠(/tools/sudoku) 입장 코드: 처음 한 번만 묻고, 맞히면 이 브라우저에 기억해서 다시 묻지 않는다
 // (로그인이 아니라 가벼운 입장 확인. 코드는 학교 안에서만 알려 준다)
 import { useEffect, useState } from "react";
 import KkyulLogo from "@/components/tools/KkyulLogo";
 
-const PASS_KEY = "kkyul:game-pass:v1";
+const PASS_KEY = "kkyul:sudoku-pass:v1";
 const ENTRY_CODE = "중앙탑초";
 const normalize = (s) => String(s ?? "").replace(/\s/g, "");
 
-export default function GameGate({ children }) {
+export default function EntryGate({ children }) {
   const [state, setState] = useState("checking"); // checking → locked | open
   const [code, setCode] = useState("");
   const [wrong, setWrong] = useState(false);

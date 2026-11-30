@@ -1,16 +1,16 @@
-// 학생용 게임(/game): 로그인 없이, 처음 한 번 입장 코드만 (proxy.js 검사 대상이 아님)
+// 스도쿠(/tools/sudoku): 로그인 없이, 처음 한 번 입장 코드만 (proxy.js 검사 대상이 아님)
 // 검색 엔진에는 올리지 않는다 → 사이트가 '게임 사이트'로 분류돼 학교 유해 사이트 차단에 걸리지 않게
 // 외부 주소(CDN·광고·외부 글꼴)는 쓰지 않고 kkyul.kr 안의 파일만 쓴다
-import GameGate from "@/components/game/GameGate";
+import EntryGate from "@/components/tools/sudoku/EntryGate";
 
 export const metadata = {
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };
 
-export default function GameLayout({ children }) {
+export default function SudokuLayout({ children }) {
   return (
     <div className="min-h-dvh bg-orange-50">
-      <GameGate>{children}</GameGate>
+      <EntryGate>{children}</EntryGate>
     </div>
   );
 }
