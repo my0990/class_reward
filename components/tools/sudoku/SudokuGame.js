@@ -154,7 +154,10 @@ export default function SudokuGame() {
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setPlay({ key: picker, idx })}
+                  onClick={() => {
+                    setPicker(null); // 목록으로 돌아왔을 때 문제 고르기 창이 닫혀 있게
+                    setPlay({ key: picker, idx });
+                  }}
                   className={`aspect-square rounded-xl text-base font-semibold tabular-nums transition ${
                     done ? "bg-orange-400 text-white" : "bg-orange-50 text-slate-600 hover:bg-orange-100"
                   } ${doing ? "ring-2 ring-orange-400" : ""}`}
