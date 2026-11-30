@@ -1,5 +1,6 @@
 "use client";
-// 스도쿠 첫 화면: 6단계(입문~최고) 고르기 + 이어하기 + 문제 번호 고르기 + 규칙 알아보기
+// 스도쿠 첫 화면: 6단계(입문~최고) 고르기 + 이어하기 + 문제 번호 고르기 + 튜토리얼
+// 튜토리얼을 한 번 마쳐야 단계를 시작할 수 있다 (마친 것도 이 브라우저에 저장)
 import { useEffect, useState } from "react";
 import KkyulLogo from "@/components/tools/KkyulLogo";
 import { trackGuest } from "@/lib/stats/trackGuest";
@@ -29,6 +30,20 @@ export default function SudokuGame() {
   const setLevel = (key, fn) => update((p) => ({ ...p, levels: { ...p.levels, [key]: fn(levelProgress(p, key)) } }));
 
   if (!progress) return null;
+  const ready = Boolean(progress.tutorialDone);
+
+  if (tutorial) {
+    return (
+      <SudokuTutorial
+        onExit={() => setTutorial(false)}
+        onDone={() => {
+          update((p) => ({ ...p, tutorialDone: true }));
+          setTutorial(false);
+          if (!ready) setPlay({ key: "1", idx: 0 });
+        }}
+      />
+    );
+  }
 
   if (play) {
     const level = levelOf(play.key);
@@ -61,13 +76,25 @@ export default function SudokuGame() {
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 pb-6">
       <header className="flex items-center justify-between py-3">
         <KkyulLogo />
-        <button type="button" className="btn btn-ghost rounded-full text-base text-slate-600" onClick={() => setTutorial(true)}>
-          규칙 알아보기
-        </button>
+        {ready && (
+          <button type="button" className="btn btn-ghost rounded-full text-base text-slate-600" onClick={() => setTutorial(true)}>
+            튜토리얼
+          </button>
+        )}
       </header>
       {/* 제목과 단계 카드는 세로 가운데에 */}
       <div className="flex flex-1 flex-col justify-center pb-16">
       <h1 className="mb-5 text-center text-4xl font-extrabold text-slate-800">스도쿠</h1>
+
+      {!ready && (
+        <button
+          type="button"
+          onClick={() => setTutorial(true)}
+          className="mx-auto mb-5 w-full max-w-sm rounded-full bg-orange-400 py-4 text-xl font-extrabold text-white shadow-[0_5px_0_#ea580c] transition hover:bg-orange-500 active:translate-y-[3px] active:shadow-[0_2px_0_#ea580c]"
+        >
+          튜토리얼 시작
+        </button>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {LEVELS.map((level) => {
@@ -75,7 +102,7 @@ export default function SudokuGame() {
           const solved = Object.keys(lp.solved).length;
           const started = solved > 0 || lp.current;
           return (
-            <section key={level.key} className="flex flex-col rounded-3xl bg-white p-4 shadow sm:p-5">
+            <section key={level.key} className={`flex flex-col rounded-3xl bg-white p-4 shadow sm:p-5 ${ready ? "" : "opacity-50"}`} aria-disabled={!ready}>
               <div className="flex items-baseline justify-between">
                 <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
                   <span className="mr-1 text-sm font-semibold text-slate-400">{level.key}단계</span>
@@ -96,14 +123,16 @@ export default function SudokuGame() {
               </div>
               <button
                 type="button"
-                className="btn mt-3 border-none bg-orange-400 text-base text-white hover:bg-orange-500 sm:text-lg"
+                className="btn mt-3 border-none bg-orange-400 text-base text-white hover:bg-orange-500 disabled:bg-slate-200 disabled:text-slate-400 sm:text-lg"
+                disabled={!ready}
                 onClick={() => setPlay({ key: level.key, idx: nextIndex(lp) })}
               >
-                {started ? `이어하기 · ${nextIndex(lp) + 1}번` : "시작하기"}
+                {!ready ? "튜토리얼 먼저" : started ? `이어하기 · ${nextIndex(lp) + 1}번` : "시작하기"}
               </button>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm mt-1 text-slate-500"
+                disabled={!ready}
                 onClick={() => setPicker(level.key)}
               >
                 문제 고르기
@@ -147,15 +176,6 @@ export default function SudokuGame() {
         </div>
       )}
 
-      {tutorial && (
-        <SudokuTutorial
-          onClose={() => setTutorial(false)}
-          onTry={() => {
-            setTutorial(false);
-            setPlay({ key: "1", idx: 0 });
-          }}
-        />
-      )}
     </div>
   );
 }
