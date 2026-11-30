@@ -116,7 +116,7 @@ export default function DropDown({
         <li className="mt-[1rem]">
           <div className="flex items-center justify-between">
             <div className="py-[0.5rem] px-[8px] text-[1.2rem] ml-[8px]">
-              <span className="text-orange-500">{role === "teacher" ? "선생" : displayName || userId}</span>님, 환영합니다
+              <span className="text-orange-500">{role === "teacher" ? "선생님" : `${displayName || userId}님`}</span>, 환영합니다
             </div>
 
             <button
