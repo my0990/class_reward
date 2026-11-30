@@ -57,12 +57,12 @@ export const formatTime = (sec = 0) => {
 
 // ── 진행 상황: 이 브라우저(localStorage)에만 저장 ──
 const STORE_KEY = "kkyul:sudoku:v1";
-const empty = () => ({ levels: {}, settings: { showErrors: true } });
+const empty = () => ({ levels: {} });
 
 export function loadProgress() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (raw && typeof raw === "object" && raw.levels) return { ...empty(), ...raw, settings: { ...empty().settings, ...raw.settings } };
+    if (raw && typeof raw === "object" && raw.levels) return { ...empty(), ...raw };
   } catch {
     /* 저장이 막혔거나 깨진 값이면 새로 시작 */
   }
@@ -77,7 +77,7 @@ export function saveProgress(progress) {
   }
 }
 
-/** 레벨 진행: { solved: {idx: {time, hints}}, current: {idx, values, notes, elapsed, hints} } */
+/** 레벨 진행: { solved: {idx: {time}}, current: {idx, marks, elapsed} } (marks: 칸마다 쓴 숫자들 비트) */
 export const levelProgress = (progress, key) => progress.levels[key] ?? { solved: {}, current: null };
 
 /** 이어할 문제: 풀던 문제가 있으면 그것, 없으면 아직 안 푼 첫 문제 */

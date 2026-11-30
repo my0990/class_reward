@@ -41,8 +41,6 @@ export default function SudokuGame() {
         idx={play.idx}
         saved={saved}
         solvedBefore={lp.solved[play.idx]}
-        showErrors={progress.settings.showErrors}
-        onToggleErrors={() => update((p) => ({ ...p, settings: { ...p.settings, showErrors: !p.settings.showErrors } }))}
         onSave={(current) => setLevel(play.key, (l) => ({ ...l, current }))}
         onSolved={(result) => {
           trackGuest("guest_sudoku_clear");
