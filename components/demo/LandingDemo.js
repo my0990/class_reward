@@ -41,7 +41,8 @@ export default function LandingDemo() {
 
   return (
     // 실제 화면처럼 보이는 창 틀
-    <div ref={ref} className="relative overflow-hidden rounded-[28px] bg-white shadow-[0_20px_40px_rgba(234,88,12,0.15)] ring-1 ring-orange-100">
+    // 휴대폰: 창 전체를 작게 (한 화면에 들어오게), 세로가 짧은 휴대폰은 더 작게
+    <div ref={ref} className="relative overflow-hidden rounded-[28px] max-sm:rounded-[20px] max-sm:[zoom:0.78] max-sm:[@media(max-height:700px)]:[zoom:0.66] bg-white shadow-[0_20px_40px_rgba(234,88,12,0.15)] ring-1 ring-orange-100">
       {os === "windows" ? (
         // 윈도우 창: 왼쪽에 제목, 오른쪽에 최소화·최대화·닫기
         <div className="flex items-center border-b-2 pl-5">
