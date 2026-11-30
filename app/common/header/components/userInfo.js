@@ -2,7 +2,7 @@
 
 import styles from "./userinfo.module.css";
 import { signOut } from "@/lib/auth/signOut";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";
 import AdminModeItem from "./AdminModeItem";
@@ -21,6 +21,26 @@ export default function UserInfo({
   adminActive = false,
 }) {
   const dropDownRef = useRef(null);
+  // 말풍선 위치: 프로필 사진 바로 아래, 꼬리가 사진 가운데를 가리키게 (화면 밖으로 나가지 않게)
+  const BUBBLE_W = 320;
+  const [pos, setPos] = useState(null);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const place = () => {
+      const r = profileiconRef?.current?.getBoundingClientRect();
+      if (!r) return;
+      const center = r.left + r.width / 2;
+      const left = Math.max(8, Math.min(window.innerWidth - BUBBLE_W - 8, center - BUBBLE_W + 40));
+      setPos({ top: r.bottom + 14, left, arrow: Math.max(20, Math.min(BUBBLE_W - 20, center - left)) });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, profileiconRef]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,7 +66,14 @@ export default function UserInfo({
 
   return (
     <div className="max-[600px]:hidden" ref={dropDownRef}>
-      <div className={styles.speechBubble}>
+      <div
+        className={`${styles.speechBubble} ${pos ? "" : "invisible"}`}
+        style={pos ? { top: pos.top, left: pos.left, width: BUBBLE_W } : undefined}
+        role="dialog"
+        aria-label="내 정보"
+      >
+        {/* 말풍선 꼬리 */}
+        <span className={styles.tail} style={{ left: pos?.arrow ?? BUBBLE_W - 40 }} aria-hidden="true" />
         <div className="flex items-center justify-between text-[1rem]">
           <div className="py-[1rem] px-[8px] ml-[8px]">
             <span className="font-bold">{role === "teacher" ? "선생님" : `${displayName || userId}님`}</span>, 환영합니다

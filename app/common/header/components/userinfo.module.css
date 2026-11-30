@@ -1,25 +1,28 @@
+/* 프로필 사진 바로 아래에 뜨는 말풍선 (위치는 userInfo.js가 사진 위치로 계산) */
 .speechBubble {
-	position: relative;
-	background: #eeeeee;
-	border-radius: .4em;
-	width: 320px;
-	position: absolute;
-	right: 0;
-	z-index:999;
+	position: fixed;
+	background: #ffffff;
+	border-radius: 16px;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.06);
+	z-index: 999;
+	animation: bubbleIn 0.14s ease-out;
+	transform-origin: top right;
 }
 
-.speechBubble:after {
-	content: '';
+/* 꼬리: 말풍선과 같은 색 네모를 45도 돌려 위쪽에 반만 보이게 */
+.tail {
 	position: absolute;
-	top: 0;
-	left: 73%;
-	width: 0;
-	height: 0;
-	border: 33px solid transparent;
-	border-bottom-color: #eeeeee;
-	border-top: 0;
-	border-right: 0;
-	margin-left: -15px;
-	margin-top: -18px;
+	top: -7px;
+	width: 14px;
+	height: 14px;
+	margin-left: -7px;
+	background: #ffffff;
+	transform: rotate(45deg);
+	border-top-left-radius: 3px;
+	box-shadow: -1px -1px 0 0 rgba(0, 0, 0, 0.06);
 }
 
+@keyframes bubbleIn {
+	from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+	to { opacity: 1; transform: none; }
+}
