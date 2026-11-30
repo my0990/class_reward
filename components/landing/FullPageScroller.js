@@ -67,16 +67,22 @@ export default function FullPageScroller({ children, className = "" }) {
       const to = jumpFor(dir);
       if (to !== null) {
         e.preventDefault();
-        if (performance.now() >= lockUntil) animateTo(to);
+        const now = performance.now();
+        if (now >= lockUntil) animateTo(to);
+        else lockUntil = Math.max(lockUntil, now + 250); // 관성 휠이 이어지는 동안은 넘기지 않음
         return;
       }
-      if (performance.now() < lockUntil && inZone()) return e.preventDefault(); // 넘어간 직후 관성으로 밀려 들어가는 것 막기
+      if (performance.now() < lockUntil && inZone()) {
+        // 넘어간(멈춘) 직후 관성으로 밀려 들어가는 것 막기 — 관성 휠이 계속 오는 동안은 계속 막는다 (손을 떼고 새로 굴려야 넘어감)
+        lockUntil = Math.max(lockUntil, performance.now() + 250);
+        return e.preventDefault();
+      }
       // 한 번에 크게 굴려 경계를 넘어 중간에 멈추지 않게: 경계에서 멈춘다 (다음 휠에서 넘어감)
       const { a, b } = points();
       const y = el.scrollTop;
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * el.clientHeight : e.deltaY;
       const next = y + delta;
-      if (dir < 0 && y > b + EPS && next < b) {
+      if (dir < 0 && y > b + EPS && next <= b + EPS) {
         e.preventDefault();
         el.scrollTo({ top: b, behavior: "instant" });
         lockUntil = performance.now() + LOCK_AFTER;
@@ -93,8 +99,19 @@ export default function FullPageScroller({ children, className = "" }) {
     let idle = 0;
     const onScroll = () => {
       const y = el.scrollTop;
+      const prev = lastY;
       if (y !== lastY) lastDir = Math.sign(y - lastY) || lastDir;
       lastY = y;
+      // 아래(푸터 등)에서 올라오다 체험 화면 맨 위를 지나치면 거기서 한 번 멈춘다 (손가락 관성 스크롤 포함)
+      if (!animating) {
+        const { b } = points();
+        if (prev > b + EPS && y < b - EPS) {
+          el.scrollTo({ top: b, behavior: "instant" });
+          lastY = b;
+          lockUntil = performance.now() + LOCK_AFTER;
+          return;
+        }
+      }
       clearTimeout(idle);
       if (animating) return;
       idle = setTimeout(() => {
