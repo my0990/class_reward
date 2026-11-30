@@ -195,6 +195,13 @@ export default function AuthPage({ role }) {
                     <span className="text-orange-500 cursor-pointer hover:underline">회원가입</span>
                   </Link>
                 </div>
+                {/* 가입 전에 먼저 써 보기 (로그인 없이, 화폐 주고받기만) */}
+                <Link
+                  href="/demo"
+                  className="mt-[12px] block rounded-full border-2 border-orange-300 py-[10px] text-center font-semibold text-orange-600 hover:bg-orange-50"
+                >
+                  로그인 없이 체험하기
+                </Link>
                 <div className="text-center mt-[8px]">
                   <Link href="/auth/reset-password" className="text-sm text-gray-500 hover:underline">
                     비밀번호를 잊으셨나요?
