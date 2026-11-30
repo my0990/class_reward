@@ -6,7 +6,7 @@ const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe("스도쿠 문제", () => {
   for (const level of LEVELS) {
-    it(`${level.name} ${level.n}×${level.n}: 50문제, 답이 규칙에 맞고 주어진 숫자가 답과 같다`, () => {
+    it(`${level.key}단계 ${level.name} ${level.n}×${level.n}: ${PUZZLE_COUNT}문제, 답이 규칙에 맞고 주어진 숫자가 답과 같다`, () => {
       expect(PUZZLES[level.key]).toHaveLength(PUZZLE_COUNT);
       for (let idx = 0; idx < PUZZLE_COUNT; idx++) {
         const { givens, solution } = getPuzzle(level.key, idx);
@@ -36,7 +36,7 @@ describe("스도쿠 계산", () => {
     expect(hasConflict(v, 0, four)).toBe(false);
   });
   it("완성 확인", () => {
-    const { solution } = getPuzzle("4", 0);
+    const { solution } = getPuzzle("1", 0);
     expect(isSolved(solution, solution)).toBe(true);
     expect(isSolved([...solution.slice(1), 0], solution)).toBe(false);
   });

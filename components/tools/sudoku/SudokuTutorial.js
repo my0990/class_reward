@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LEVELS, getPuzzle, boxEdges } from "@/util/sudoku/sudoku";
 
 const level = LEVELS[0];
-const { solution } = getPuzzle("4", 0);
+const { solution } = getPuzzle("1", 0);
 const STEPS = [
   { title: "가로줄", text: "가로줄마다 1, 2, 3, 4가 한 번씩 들어가요.", cells: [4, 5, 6, 7] },
   { title: "세로줄", text: "세로줄마다 1, 2, 3, 4가 한 번씩 들어가요.", cells: [1, 5, 9, 13] },
@@ -45,7 +45,7 @@ export default function SudokuTutorial({ onClose, onTry }) {
             {step ? "이전" : "닫기"}
           </button>
           <button type="button" className="btn flex-1 border-none bg-orange-400 text-white hover:bg-orange-500" onClick={last ? onTry : () => setStep(step + 1)}>
-            {last ? "초급 1번 풀어보기" : "다음"}
+            {last ? "입문 1번 풀어보기" : "다음"}
           </button>
         </div>
       </div>

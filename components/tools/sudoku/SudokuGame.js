@@ -1,5 +1,5 @@
 "use client";
-// 초등 스도쿠 첫 화면: 단계(초급·중급·고급) 고르기 + 이어하기 + 문제 번호 고르기 + 규칙 알아보기
+// 스도쿠 첫 화면: 6단계(입문~최고) 고르기 + 이어하기 + 문제 번호 고르기 + 규칙 알아보기
 import { useEffect, useState } from "react";
 import KkyulLogo from "@/components/tools/KkyulLogo";
 import { trackGuest } from "@/lib/stats/trackGuest";
@@ -69,16 +69,19 @@ export default function SudokuGame() {
       <div className="flex flex-1 flex-col justify-center pb-16">
       <h1 className="mb-5 text-center text-4xl font-extrabold text-slate-800">스도쿠</h1>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {LEVELS.map((level) => {
           const lp = levelProgress(progress, level.key);
           const solved = Object.keys(lp.solved).length;
           const started = solved > 0 || lp.current;
           return (
-            <section key={level.key} className="flex flex-col rounded-3xl bg-white p-5 shadow">
+            <section key={level.key} className="flex flex-col rounded-3xl bg-white p-4 shadow sm:p-5">
               <div className="flex items-baseline justify-between">
-                <h2 className="text-2xl font-bold text-slate-800">{level.name}</h2>
-                <span className="text-lg font-semibold text-orange-500">
+                <h2 className="text-xl font-bold text-slate-800 sm:text-2xl">
+                  <span className="mr-1 text-sm font-semibold text-slate-400">{level.key}단계</span>
+                  {level.name}
+                </h2>
+                <span className="text-base font-semibold text-orange-500 sm:text-lg">
                   {level.n}×{level.n}
                 </span>
               </div>
@@ -93,7 +96,7 @@ export default function SudokuGame() {
               </div>
               <button
                 type="button"
-                className="btn mt-4 border-none bg-orange-400 text-lg text-white hover:bg-orange-500"
+                className="btn mt-3 border-none bg-orange-400 text-base text-white hover:bg-orange-500 sm:text-lg"
                 onClick={() => setPlay({ key: level.key, idx: nextIndex(lp) })}
               >
                 {started ? `이어하기 · ${nextIndex(lp) + 1}번` : "시작하기"}
@@ -113,14 +116,14 @@ export default function SudokuGame() {
 
       {picker && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4" onClick={() => setPicker(null)}>
-        <section className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="문제 고르기">
+        <section className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="문제 고르기">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-lg font-bold text-slate-700">{levelOf(picker).name} 문제</h3>
             <button type="button" className="btn btn-ghost btn-sm btn-circle text-lg text-slate-500" onClick={() => setPicker(null)} aria-label="닫기">
               ✕
             </button>
           </div>
-          <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+          <div className="grid grid-cols-5 gap-2">
             {Array.from({ length: PUZZLE_COUNT }, (_, idx) => {
               const lp = levelProgress(progress, picker);
               const done = Boolean(lp.solved[idx]);
@@ -149,7 +152,7 @@ export default function SudokuGame() {
           onClose={() => setTutorial(false)}
           onTry={() => {
             setTutorial(false);
-            setPlay({ key: "4", idx: 0 });
+            setPlay({ key: "1", idx: 0 });
           }}
         />
       )}
@@ -162,7 +165,7 @@ function MiniGrid({ level }) {
   const { n } = level;
   const [br, bc] = level.box;
   return (
-    <div className="mx-auto mt-4 grid w-24 border-2 border-slate-600" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} aria-hidden>
+    <div className="mx-auto mt-3 hidden w-20 border-2 border-slate-600 sm:grid" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }} aria-hidden>
       {Array.from({ length: n * n }, (_, i) => {
         const r = Math.floor(i / n), c = i % n;
         const right = c < n - 1 && (c + 1) % bc === 0;

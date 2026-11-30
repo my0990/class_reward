@@ -2,13 +2,17 @@
 // 판은 길이 n*n 배열, 빈칸은 0. 문제는 util/sudoku/puzzles.json (scripts/sudoku/gen_puzzles.py로 만듦)
 import PUZZLES from "./puzzles.json";
 
+// 6단계, 단계마다 10문제 (뒤로 갈수록 어려움). 6단계는 어른도 고민할 만큼
 export const LEVELS = [
-  { key: "4", n: 4, name: "초급", box: [2, 2] },
-  { key: "6", n: 6, name: "중급", box: [2, 3] },
-  { key: "9", n: 9, name: "고급", box: [3, 3] },
+  { key: "1", n: 4, name: "입문", box: [2, 2] },
+  { key: "2", n: 6, name: "초급", box: [2, 3] },
+  { key: "3", n: 6, name: "중급", box: [2, 3] },
+  { key: "4", n: 9, name: "고급", box: [3, 3] },
+  { key: "5", n: 9, name: "심화", box: [3, 3] },
+  { key: "6", n: 9, name: "최고", box: [3, 3] },
 ];
 export const levelOf = (key) => LEVELS.find((l) => l.key === key) ?? LEVELS[0];
-export const PUZZLE_COUNT = 50;
+export const PUZZLE_COUNT = 10;
 
 /** idx(0부터) 번째 문제 → { givens:[..], solution:[..] } */
 export function getPuzzle(levelKey, idx) {
@@ -56,7 +60,7 @@ export const formatTime = (sec = 0) => {
 };
 
 // ── 진행 상황: 이 브라우저(localStorage)에만 저장 ──
-const STORE_KEY = "kkyul:sudoku:v1";
+const STORE_KEY = "kkyul:sudoku:v2"; // v2: 6단계 × 10문제
 const empty = () => ({ levels: {} });
 
 export function loadProgress() {
