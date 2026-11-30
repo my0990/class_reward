@@ -110,9 +110,6 @@ export default async function Home() {
             <Link href="/auth/signup" className="rounded-full bg-orange-500 px-7 py-3 text-lg font-extrabold text-white transition hover:bg-orange-600">
               무료로 시작하기
             </Link>
-            <Link href="/demo" className="rounded-full border-2 border-orange-400 bg-white px-7 py-3 text-lg font-bold text-orange-600 transition hover:bg-orange-50">
-              크게 체험하기
-            </Link>
           </div>
         </div>
         <LandingDemo />
