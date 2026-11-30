@@ -11,16 +11,18 @@ import DemoBoard from "./DemoBoard";
 
 const NUDGE_AFTER = 3; // 이만큼 주고받으면 가입 안내 한 번
 
-export default function DemoDashboard() {
+// embedded: 첫 화면 아래에 넣을 때 (방문 통계는 /demo에서만 센다)
+export default function DemoDashboard({ embedded = false }) {
   const [locked, setLocked] = useState(null); // 흐린 메뉴를 눌렀을 때 그 메뉴 이름
   const uses = useRef(0); // 주고받은 횟수
   const [nudge, setNudge] = useState(false);
   const { className } = DEMO_CLASS;
 
   useEffect(() => {
+    if (embedded) return;
     trackGuest("guest_demo_visit", { oncePerDay: true });
     trackGuest("guest_demo_weekly", { oncePerWeek: true });
-  }, []);
+  }, [embedded]);
 
   const onUse = useCallback(() => {
     uses.current += 1;
@@ -29,7 +31,7 @@ export default function DemoDashboard() {
   const lockedClick = (label) => () => setLocked(label);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-white">
       {/* 체험 안내 띠 */}
       <div className="sticky top-0 z-30 bg-orange-500 text-white">
         <div className="page-width flex flex-wrap items-center justify-between gap-2 py-2 text-sm sm:text-base">
