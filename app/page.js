@@ -21,7 +21,7 @@ export default async function Home() {
     
 
   return (
-    // 첫 화면: 두 구역 — 1) 소개 + 로그인  2) 실제 크기 체험 대시보드
+    // 첫 화면: 두 구역 — 1) 소개 + 로그인  2) 직접 눌러 보는 작은 체험 (창 틀 안 학생 6명, 휴대폰 4명)
     // 두 구역 사이는 FullPageScroller가 중간에 멈추지 않고 빠르게 넘긴다 (체험 구역 안에서는 자유롭게 스크롤)
     <FullPageScroller className="bg-orange-200">
     {/* 1. 왼쪽 소개 · 오른쪽 로그인 카드 (휴대폰에서는 로그인 카드가 위) */}
@@ -93,9 +93,30 @@ export default async function Home() {
       </a>
     </section>
 
-    {/* 2. 체험: /demo와 같은 실제 크기 대시보드 (학생 12명이라 화면보다 길 수 있음) */}
-    <section id="try" className="bg-white">
-      <LandingDemo />
+    {/* 2. 체험: 실제 대시보드처럼 눌러 보기 */}
+    <section id="try" className="flex min-h-dvh flex-col bg-orange-50">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-6 py-10 sm:px-12 lg:grid-cols-[1fr_1.5fr] lg:gap-12">
+        <div>
+          <h2 className="text-[clamp(1.8rem,3.6vw,2.5rem)] font-black leading-snug text-gray-800">
+            직접 <span className="text-orange-600">눌러</span> 보세요
+          </h2>
+          <ol className="mt-5 space-y-2 text-[1.1rem] text-stone-600">
+            <li>① 학생 카드를 눌러 골라요</li>
+            <li>② <b className="text-green-700">쿠키 보내기</b>를 눌러요</li>
+            <li>③ 숫자를 넣고 확인!</li>
+          </ol>
+          <p className="mt-4 text-[15px] text-stone-500">가짜 학생이라 마음껏 눌러도 돼요.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/auth/signup" className="rounded-full bg-orange-500 px-7 py-3 text-lg font-extrabold text-white transition hover:bg-orange-600">
+              무료로 시작하기
+            </Link>
+            <Link href="/demo" className="rounded-full border-2 border-orange-400 bg-white px-7 py-3 text-lg font-bold text-orange-600 transition hover:bg-orange-50">
+              크게 체험하기
+            </Link>
+          </div>
+        </div>
+        <LandingDemo />
+      </div>
       <Footer className="border-orange-300 text-gray-600" />
     </section>
     </FullPageScroller>
