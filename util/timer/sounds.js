@@ -7,6 +7,7 @@
 let ctx = null;
 let master = null; // 소리들이 모이는 곳 (압축기 앞, 고정으로 키움)
 let output = null; // 압축기 뒤 볼륨 (설정의 '알림음 크기')
+let comp = null; // 압축기 (멈출 때 master를 새로 갈아 끼우는 자리)
 let volume = 1.5; // 0.5 ~ 2 (50~200%)
 // 압축기 뒤 볼륨: 200%일 때도 소리가 깨지지 않는(1.0을 넘지 않는) 크기
 const outGain = (v) => v * 0.6;
@@ -17,7 +18,7 @@ function audio() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
-    const comp = ctx.createDynamicsCompressor();
+    comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -20;
     comp.knee.value = 6;
     comp.ratio.value = 8;
@@ -172,13 +173,32 @@ export const DONE_SOUNDS = {
 export const DONE_REPEAT_MAX = 5;
 const REPEAT_GAP = 0.6; // 반복 사이 쉬는 시간(초)
 
-/** 끝 (kind: DONE_SOUNDS의 키, 모르는 값이면 기본 / times: 1~5번 반복) */
+/** 끝 (kind: DONE_SOUNDS의 키, 모르는 값이면 기본 / times: 1~5번 반복) → 다 울리는 데 걸리는 초 */
 export const playDone = (kind = "chime", times = 1) => {
   const sound = DONE_SOUNDS[kind] ?? DONE_SOUNDS.chime;
   const n = Math.min(DONE_REPEAT_MAX, Math.max(1, Math.round(Number(times)) || 1));
   // 소리 시계(AudioContext) 기준으로 미리 예약해서, 탭이 뒤에 있어도 간격이 밀리지 않는다
   for (let r = 0; r < n; r++) sound.play(r * (sound.sec + REPEAT_GAP));
+  return n * sound.sec + (n - 1) * REPEAT_GAP;
 };
+
+/**
+ * 울리고 있거나 예약된 소리를 모두 멈춘다.
+ * 소리들이 모이는 master를 떼어 내고 새 master로 바꿔 끼운다 (이미 예약된 소리는 떼어 낸 쪽에 붙어 있어서 들리지 않음)
+ */
+export function stopAllSounds() {
+  if (!ctx || !master || !comp) return;
+  const old = master;
+  master = ctx.createGain();
+  master.gain.value = old.gain.value;
+  master.connect(comp);
+  try {
+    old.gain.setTargetAtTime(0, ctx.currentTime, 0.01); // 툭 끊기는 소리 없이 아주 빨리 줄이고
+    setTimeout(() => old.disconnect(), 80);
+  } catch {
+    old.disconnect();
+  }
+}
 
 /** 너무 시끄러울 때 */
 export const playLoud = () => {

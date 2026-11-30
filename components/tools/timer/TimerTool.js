@@ -15,11 +15,12 @@ import {
   PencilSquareIcon,
   PlayIcon,
 } from "@heroicons/react/24/outline";
+import { BellSlashIcon } from "@heroicons/react/24/solid";
 import { useCountdown } from "@/hooks/timer/useCountdown";
 import { useNoiseMeter } from "@/hooks/timer/useNoiseMeter";
 import { useTimerSettings } from "@/hooks/timer/useTimerSettings";
 import { NOISE_COLORS, TIMER_THEMES, noiseLevel } from "@/util/timer/timerMath";
-import { playCountdown, playDone, playLoud, unlockSound, setSoundVolume } from "@/util/timer/sounds";
+import { playCountdown, playDone, playLoud, unlockSound, setSoundVolume, stopAllSounds } from "@/util/timer/sounds";
 import TimeDisplay from "./TimeDisplay";
 import CircleTimer from "./CircleTimer";
 import SettingsModal from "./SettingsModal";
@@ -65,11 +66,26 @@ export default function TimerTool({ classId = null }) {
   const wrapRef = useRef(null);
   const cursor = useBigCursor({ highlight: settings.pointerHighlight });
 
+  // 끝 알림음이 울리는 동안: '종 멈추기' 버튼을 보여 주고, 누르면(또는 Esc·스페이스) 바로 멈춘다
+  const [ringing, setRinging] = useState(false);
+  const ringTimer = useRef(null);
+  const stopRinging = useCallback(() => {
+    clearTimeout(ringTimer.current);
+    stopAllSounds();
+    setRinging(false);
+  }, []);
+  useEffect(() => () => clearTimeout(ringTimer.current), []);
+
   const timer = useCountdown({
     initialMs: 0, // 처음엔 0분
     storageKey: `kkyul:timer-state:${id}`, // 다른 화면에 갔다 와도 이어서 (이 탭에서만)
     onSecond: (sec) => sec <= 3 && playCountdown(),
-    onDone: () => playDone(settings.doneSound, settings.doneRepeat),
+    onDone: () => {
+      const sec = playDone(settings.doneSound, settings.doneRepeat);
+      setRinging(true);
+      clearTimeout(ringTimer.current);
+      ringTimer.current = setTimeout(() => setRinging(false), (sec + 0.3) * 1000);
+    },
   });
 
   // 알림음 크기 설정 반영
@@ -107,17 +123,23 @@ export default function TimerTool({ classId = null }) {
     : "";
   const toggleRun = useCallback(() => {
     unlockSound();
+    if (ringing) stopRinging(); // 울리는 중에 다시 시작하면 종은 멈춤
     if (running) timer.pause();
     else {
       // 관리자 '기능 사용량': 일시정지 후 다시 시작은 세지 않음
       if (timer.status !== "paused") track("timer_start");
       timer.start();
     }
-  }, [running, timer.pause, timer.start, timer.status, track]);
+  }, [running, timer.pause, timer.start, timer.status, track, ringing, stopRinging]);
 
   // 스페이스바로 시작·일시정지 (입력 중일 때는 제외)
   useEffect(() => {
     const onKey = (e) => {
+      if (ringing && (e.code === "Escape" || e.code === "Space")) {
+        e.preventDefault();
+        stopRinging(); // 울리는 중엔 Esc·스페이스 = 종 멈추기
+        return;
+      }
       if (e.code !== "Space" || modalId) return;
       const t = e.target;
       if (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(t.tagName)) return;
@@ -126,7 +148,7 @@ export default function TimerTool({ classId = null }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleRun, modalId]);
+  }, [toggleRun, modalId, ringing, stopRinging]);
 
   const toggleMeter = async () => {
     if (meter.active) return meter.stop();
@@ -256,13 +278,27 @@ export default function TimerTool({ classId = null }) {
             <button
               key={min}
               type="button"
-              onClick={() => timer.addTime(min * 60_000)}
+              onClick={() => {
+                if (ringing) stopRinging();
+                timer.addTime(min * 60_000);
+              }}
               className="rounded-full border-2 border-current px-[1em] py-[0.3em] font-semibold opacity-80 transition hover:opacity-100"
             >
               +{min}분
             </button>
           ))}
           <span className="mx-1" />
+          {ringing ? (
+            <button
+              type="button"
+              onClick={stopRinging}
+              autoFocus
+              className="flex animate-pulse items-center justify-center gap-1 rounded-full bg-red-500 px-[1em] py-[0.35em] font-bold text-white transition hover:bg-red-600"
+            >
+              <BellSlashIcon className="h-[1.1em] w-[1.1em]" />
+              종 멈추기
+            </button>
+          ) : (
           <button
             type="button"
             onClick={toggleRun}
@@ -271,9 +307,13 @@ export default function TimerTool({ classId = null }) {
             {running ? <PauseIcon className="h-[1.1em] w-[1.1em]" /> : <PlayIcon className="h-[1.1em] w-[1.1em]" />}
             {running ? "일시정지" : timer.status === "paused" ? "계속" : "시작"}
           </button>
+          )}
           <button
             type="button"
-            onClick={timer.reset}
+            onClick={() => {
+              if (ringing) stopRinging();
+              timer.reset();
+            }}
             className="rounded-full px-[0.8em] py-[0.35em] font-semibold opacity-70 transition hover:bg-black/10 hover:opacity-100"
           >
             초기화
