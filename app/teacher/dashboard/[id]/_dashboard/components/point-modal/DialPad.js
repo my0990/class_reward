@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import DialBtn from "./DialBtn";
 import { usePointInputContext } from "./PointInputContext";
 import { withEulReul } from "@/util/text/josa";
+import { CursorArrowRaysIcon } from "@heroicons/react/24/solid";
 
 // coach: 체험 화면 단계별 안내 — 숫자를 누르기 전엔 숫자판 위에, 누른 뒤엔 입력 버튼 위에 말풍선
 export default function DialPad({ coach = false, currencyName = "", isSend = true }) {
@@ -33,6 +34,9 @@ export default function DialPad({ coach = false, currencyName = "", isSend = tru
   const typed = Boolean(display.value);
   return (
     <div className="relative">
+      {coach && !isSubmitting && (
+        <CoachCursor typed={typed} />
+      )}
       {coach && !isSubmitting && (
         <CoachBubble
           // 계산기를 가리지 않게 창 바깥 (넓은 화면은 오른쪽, 좁은 화면은 아래). 누른 뒤엔 입력 버튼 높이에
@@ -102,6 +106,37 @@ function CoachBubble({ children, place }) {
       <span className={`${tail} bottom-[calc(100%-4px)] left-1/2 -translate-x-1/2 border-x-8 border-b-[12px] border-b-orange-500 min-[760px]:hidden`} />
       {/* 넓은 화면: 왼쪽 꼬리 */}
       <span className={`${tail} right-[calc(100%-4px)] top-1/2 hidden -translate-y-1/2 border-y-8 border-r-[12px] border-r-orange-500 min-[760px]:block`} />
+    </span>
+  );
+}
+
+/** 체험 안내 커서: ③ 숫자 버튼 위를 돌아다니며 톡톡 / ④ 입력 버튼 위에서 톡톡
+ * 숫자판 크기는 고정(폭 272px, 버튼 72×64, 줄 간격 88px)이라 버튼 가운데 좌표를 직접 쓴다 */
+function CoachCursor({ typed }) {
+  return (
+    <span aria-hidden className="pointer-events-none absolute left-0 top-0 z-20">
+      <style>{`
+        @keyframes dial-tour {
+          0%, 8% { transform: translate(36px, 32px); }   /* 1 */
+          12% { transform: translate(36px, 32px) scale(0.85); }
+          16%, 26% { transform: translate(132px, 120px); } /* 5 */
+          30% { transform: translate(132px, 120px) scale(0.85); }
+          34%, 44% { transform: translate(228px, 32px); }  /* 3 */
+          48% { transform: translate(228px, 32px) scale(0.85); }
+          52%, 62% { transform: translate(36px, 208px); }  /* 7 */
+          66% { transform: translate(36px, 208px) scale(0.85); }
+          70%, 80% { transform: translate(132px, 296px); } /* 0 */
+          84% { transform: translate(132px, 296px) scale(0.85); }
+          88%, 100% { transform: translate(36px, 32px); }
+        }
+        @keyframes dial-enter { 0%, 100% { transform: translate(228px, 296px); } 45% { transform: translate(222px, 288px); } 60% { transform: translate(228px, 296px) scale(0.85); } }
+        .dial-tour { animation: dial-tour 5s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+        .dial-enter { animation: dial-enter 1.4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .dial-tour, .dial-enter { animation: none; } }
+      `}</style>
+      <span className={`block ${typed ? "dial-enter" : "dial-tour"}`} style={typed ? { transform: "translate(228px, 296px)" } : undefined}>
+        <CursorArrowRaysIcon className="h-10 w-10 text-gray-900 drop-shadow-[0_2px_3px_rgba(255,255,255,0.9)]" />
+      </span>
     </span>
   );
 }
