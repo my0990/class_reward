@@ -1,7 +1,7 @@
 "use client";
 // 체험용 선생님 대시보드(/demo): 본체는 DemoBoard (첫 화면 아래 체험과 같이 씀)
 // - 화폐 보내기/빼앗기만 동작, 나머지 메뉴는 흐리게 → 누르면 가입 안내
-// - 위쪽 띠와 몇 번 써 본 뒤 안내로 가입 유도
+// - 아래쪽 안내와 몇 번 써 본 뒤 안내로 가입 유도
 import { useCallback, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { teacherNav } from "@/config/navConfig";
@@ -32,14 +32,6 @@ export default function DemoDashboard({ embedded = false }) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-white">
-      {/* 체험 안내 띠 */}
-      <div className="sticky top-0 z-30 bg-orange-500 text-white">
-        <div className="page-width flex flex-wrap items-center justify-between gap-2 py-2 text-sm sm:text-base">
-          <span className="font-semibold">체험 중이에요 · 새로고침하면 처음으로 돌아가요</span>
-          <SignupLink className="rounded-full bg-white px-4 py-1.5 font-bold text-orange-600 hover:bg-orange-50">무료로 시작하기</SignupLink>
-        </div>
-      </div>
-
       {/* 실제 화면과 같은 머리말: 학급 이름만 또렷하게, 메뉴·프로필은 흐리게 */}
       <div className="border-b-2">
         <div className="page-width flex items-center justify-between py-[16px] text-[1.2rem] font-semibold text-gray-500">

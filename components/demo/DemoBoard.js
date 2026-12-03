@@ -57,7 +57,7 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
       {useMarquee && marquee.boxElement}
       {hint && (
         <div data-no-marquee className="rounded-2xl bg-orange-50 px-4 py-3 text-[0.95rem] text-orange-900">
-          <b>① 학생 카드를 눌러 고르고</b> → <b>② {currencyName} 보내기</b>를 눌러 보세요. 여러 명을 한 번에 고를 수도 있어요.
+          <b>① 학생 카드를 눌러 고르고</b> → <b>② {currencyName} 보내기</b>를 눌러 보세요.
         </div>
       )}
 
