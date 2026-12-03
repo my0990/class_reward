@@ -174,8 +174,9 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
   return (
     // 스크롤 없이 한 화면에: 판 크기 = 화면 너비와 (화면 높이 - 위 제목·아래 숫자 버튼) 중 작은 쪽
     <div className="mx-auto flex h-dvh max-w-xl flex-col overflow-hidden px-3 pb-4">
-      <header className="grid grid-cols-3 items-center py-3">
-        <button type="button" className="btn btn-ghost justify-self-start rounded-full px-3 text-base text-slate-600" onClick={onExit}>
+      {/* 위쪽 줄도 판과 같은 너비로 (버튼이 판 양 끝에 맞춰짐) */}
+      <header className="mx-auto grid grid-cols-3 items-center py-3" style={{ width: BOARD_W }}>
+        <button type="button" className="btn justify-self-start rounded-full border-none bg-white px-4 text-base text-slate-600 shadow-sm hover:bg-orange-100" onClick={onExit}>
           <ChevronLeftIcon className="h-5 w-5" aria-hidden />
           목록
         </button>
