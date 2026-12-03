@@ -1,123 +1,109 @@
 "use client";
-// 체험 처음 안내 애니메이션: 글자 대신 손가락(커서)이 직접 보여 준다
-// ① 첫 학생 카드로 가서 톡 누르고(카드에 테두리) → ② 보내기 버튼으로 가서 톡 → 사라짐. 두 번 보여 주고 끝
-// - 화면에 절반 이상 보일 때 시작, 사용자가 누르거나 키를 누르면 바로 멈춤
-// - 움직임 줄이기 설정이면 보여 주지 않음
-import { useEffect, useRef, useState } from "react";
+// 체험 단계별 안내: 학생이 직접 따라 하면 다음 단계로 넘어간다
+//  ① 학생 카드를 눌러 골라요 (카드에 손가락 + 말풍선)
+//  ② 쿠키 보내기를 눌러요 (버튼에 손가락 + 말풍선)
+//  ③ 숫자를 누르고 확인 (숫자판 창 안에 안내 — DemoBoard가 PointModal에 넘김)
+//  ④ 잔액이 바뀐 카드에 "쿠키가 들어왔어요!" → 잠깐 뒤 안내 끝
+// - 화면에 절반 이상 보일 때 시작, 움직임 줄이기 설정이면 손가락은 움직이지 않음
+import { useEffect, useLayoutEffect, useState } from "react";
 import { CursorArrowRaysIcon } from "@heroicons/react/24/solid";
+import { withIGa, withEulReul } from "@/util/text/josa";
 
-const ROUNDS = 2;
+// root 기준 위치 (offset으로 재서 첫 화면 휴대폰처럼 zoom으로 줄인 창 안에서도 맞게)
+function spot(root, el) {
+  let x = 0;
+  let y = 0;
+  let n = el;
+  while (n && n !== root) {
+    x += n.offsetLeft;
+    y += n.offsetTop;
+    n = n.offsetParent;
+    if (n && n !== root && !root.contains(n)) break;
+  }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
 
-export default function DemoCoach({ rootRef, cardSelector, buttonRef }) {
-  const [hand, setHand] = useState(null); // { x, y, tap, show }
-  const [ring, setRing] = useState(null); // 카드 테두리 { x, y, w, h }
-  const stopRef = useRef(() => {});
+// doneSelector: ④에서 가리킬 카드 (방금 주고받은 학생)
+export default function DemoCoach({ rootRef, cardSelector, doneSelector, buttonRef, selected, modalOpen, uses, currencyName = "쿠키", isSend = true, onFinish }) {
+  const [started, setStarted] = useState(false);
+  const [target, setTarget] = useState(null); // { x, y, w, h }
+  const [startUses] = useState(uses);
+  const used = uses > startUses;
+  const step = !started ? 0 : used ? 4 : modalOpen ? 3 : selected ? 2 : 1;
 
+  // 화면에 절반 이상 보이면 시작
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const timers = [];
-    let stopped = false;
-    const later = (ms, fn) => timers.push(setTimeout(() => !stopped && fn(), ms));
-    const stop = () => {
-      stopped = true;
-      timers.forEach(clearTimeout);
-      setHand(null);
-      setRing(null);
-    };
-    stopRef.current = stop;
-
-    // root 기준 위치 (offset으로 재서 첫 화면 휴대폰처럼 zoom으로 줄인 창 안에서도 맞게)
-    const spot = (el) => {
-      let x = 0;
-      let y = 0;
-      let n = el;
-      while (n && n !== root) {
-        x += n.offsetLeft;
-        y += n.offsetTop;
-        n = n.offsetParent;
-        if (n && n !== root && !root.contains(n)) break;
-      }
-      return { x, y, w: el.offsetWidth, h: el.offsetHeight };
-    };
-
-    const play = (round) => {
-      const card = root.querySelector(cardSelector);
-      const btn = buttonRef.current;
-      if (!card || !btn) return;
-      const c = spot(card);
-      const b = spot(btn);
-      // 시작: 카드 오른쪽 아래 바깥에서 등장
-      setRing(null);
-      setHand({ x: Math.min(root.offsetWidth - 40, c.x + c.w + 60), y: c.y + c.h + 40, tap: false, show: true });
-      later(150, () => setHand((h) => h && { ...h, x: c.x + c.w * 0.55, y: c.y + c.h * 0.55 })); // 카드로
-      later(900, () => setHand((h) => h && { ...h, tap: true })); // 톡
-      later(1050, () => {
-        setHand((h) => h && { ...h, tap: false });
-        setRing(c); // 고른 것처럼 테두리
-      });
-      later(1500, () => setHand((h) => h && { ...h, x: b.x + b.w * 0.6, y: b.y + b.h * 0.6 })); // 보내기 버튼으로
-      later(2300, () => setHand((h) => h && { ...h, tap: true }));
-      later(2450, () => setHand((h) => h && { ...h, tap: false }));
-      later(3000, () => {
-        setHand((h) => h && { ...h, show: false });
-        setRing(null);
-      });
-      if (round + 1 < ROUNDS) later(3700, () => play(round + 1));
-      else later(3400, stop);
-    };
-
-    // 절반 이상 보일 때 한 번 시작
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.intersectionRatio >= 0.5)) {
-          io.disconnect();
-          later(500, () => play(0));
-        }
-      },
-      { threshold: [0.5] }
-    );
+    if (!root) return undefined;
+    const io = new IntersectionObserver((es) => es.some((e) => e.intersectionRatio >= 0.5) && (setStarted(true), io.disconnect()), { threshold: [0.5] });
     io.observe(root);
+    return () => io.disconnect();
+  }, [rootRef]);
 
-    // 사용자가 직접 만지면 바로 멈춤
-    const onUser = () => stop();
-    root.addEventListener("pointerdown", onUser, true);
-    window.addEventListener("keydown", onUser);
-    return () => {
-      stop();
-      io.disconnect();
-      root.removeEventListener("pointerdown", onUser, true);
-      window.removeEventListener("keydown", onUser);
+  // 단계마다 가리킬 곳
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || !step || step === 3) return setTarget(null);
+    const measure = () => {
+      const el = step === 2 ? buttonRef.current : root.querySelector(step === 4 && doneSelector ? doneSelector : cardSelector);
+      setTarget(el ? spot(root, el) : null);
     };
-  }, [rootRef, cardSelector, buttonRef]);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [step, rootRef, buttonRef, cardSelector, doneSelector]);
+
+  // ④는 잠깐 보여 주고 끝
+  useEffect(() => {
+    if (step !== 4) return undefined;
+    const t = setTimeout(() => onFinish?.(), 2600);
+    return () => clearTimeout(t);
+  }, [step, onFinish]);
+
+  if (!target || !step || step === 3) return null;
+  const text =
+    step === 1 ? "① 학생 카드를 눌러 골라요" : step === 2 ? `② ${currencyName} 보내기를 눌러요` : isSend ? `${withIGa(currencyName)} 들어왔어요!` : `${withEulReul(currencyName)} 뺐어요!`;
+  const cx = target.x + target.w / 2;
+  const rootW = rootRef.current?.offsetWidth ?? 0;
+  const bubbleX = Math.max(90, Math.min(rootW - 90, cx));
 
   return (
     <>
-      {ring && (
+      <style>{`
+        @keyframes coach-bob { 0%,100% { transform: translate(0,0) scale(1); } 45% { transform: translate(-4px,-6px) scale(1); } 60% { transform: translate(0,0) scale(0.85); } }
+        @keyframes coach-pop { from { opacity: 0; transform: translate(-50%, -90%) scale(0.9); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+        .coach-hand { animation: coach-bob 1.4s ease-in-out infinite; }
+        .coach-bubble { animation: coach-pop 0.25s ease-out both; }
+        @media (prefers-reduced-motion: reduce) { .coach-hand, .coach-bubble { animation: none; } }
+      `}</style>
+
+      {/* 가리키는 곳 테두리 (카드는 둥근 네모, 버튼도 같은 모양) */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute z-20 rounded-xl ring-4 ${step === 4 ? "ring-green-500" : "animate-pulse ring-orange-500"}`}
+        style={{ left: target.x - 3, top: target.y - 3, width: target.w + 6, height: target.h + 6 }}
+      />
+
+      {/* 말풍선: 위쪽에, 꼬리는 아래로 */}
+      <span
+        key={step}
+        role="status"
+        className={`coach-bubble pointer-events-none absolute z-30 whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] font-bold text-white shadow-lg ${step === 4 ? "bg-green-600" : "bg-gray-900"}`}
+        style={{ left: bubbleX, top: target.y - 12 }}
+      >
+        {text}
         <span
-          aria-hidden
-          className="pointer-events-none absolute z-20 rounded-xl ring-4 ring-orange-500 transition-all duration-200"
-          style={{ left: ring.x, top: ring.y, width: ring.w, height: ring.h }}
+          className={`absolute top-full h-0 w-0 border-x-8 border-t-8 border-x-transparent ${step === 4 ? "border-t-green-600" : "border-t-gray-900"}`}
+          style={{ left: `calc(50% + ${cx - bubbleX}px)`, transform: "translateX(-50%)" }}
         />
-      )}
-      {hand && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute z-30"
-          style={{
-            left: 0,
-            top: 0,
-            transform: `translate(${hand.x}px, ${hand.y}px)`,
-            transition: "transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s",
-            opacity: hand.show ? 1 : 0,
-          }}
-        >
-          {/* 누를 때 퍼지는 물결 */}
-          {hand.tap && <span className="absolute -left-4 -top-4 h-8 w-8 animate-ping rounded-full bg-orange-400/60" />}
-          <CursorArrowRaysIcon
-            className="h-10 w-10 -translate-x-1 -translate-y-1 text-gray-800 drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)] transition-transform duration-150"
-            style={{ transform: hand.tap ? "scale(0.82)" : "scale(1)" }}
-          />
+      </span>
+
+      {/* 손가락(커서): 가리키는 곳 가운데쯤에서 톡톡 */}
+      {step !== 4 && (
+        <span aria-hidden className="pointer-events-none absolute z-30" style={{ left: cx + 6, top: target.y + target.h * 0.55 }}>
+          <span className="coach-hand block">
+            <CursorArrowRaysIcon className="h-10 w-10 text-gray-900 drop-shadow-[0_2px_3px_rgba(255,255,255,0.9)]" />
+          </span>
         </span>
       )}
     </>

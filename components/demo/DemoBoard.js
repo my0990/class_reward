@@ -23,6 +23,11 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
   const sendRef = useRef(null);
   const [students, setStudents] = useState(() => makeDemoStudents().slice(0, count));
   const [modalId, setModalId] = useState(null);
+  const [uses, setUses] = useState(0); // 주고받은 횟수 (단계별 안내가 다음 단계로 넘어가는 데 씀)
+  const [coachOn, setCoachOn] = useState(coach);
+  const [lastId, setLastId] = useState(null); // 방금 주고받은 학생 (안내 ④가 가리킴)
+  const [lastSend, setLastSend] = useState(true);
+  const finishCoach = useCallback(() => setCoachOn(false), []);
   const { currencyName, currencyEmoji, expTable } = DEMO_CLASS;
 
   const { activeIds, activeStudentLabels, activeMap, toggleStudent, selectAll, clearAll, setSelectedIds, onSend, onTake, isSend, isSelectedAll, hasSelectedStudent } =
@@ -41,6 +46,9 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
       if (notify) notify("완료");
       else toast.success("완료");
       trackGuest(isSend ? "guest_demo_send" : "guest_demo_take");
+      setLastId(activeIds[0] ?? null);
+      setLastSend(Boolean(isSend));
+      setUses((n) => n + 1);
       onUse?.();
     },
     [activeIds, hasSelectedStudent, isSend, clearAll, onUse, notify]
@@ -58,7 +66,20 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
 
   return (
     <div ref={rootRef} className="relative" {...rootProps}>
-      {coach && <DemoCoach rootRef={rootRef} cardSelector='[data-select-id="demo1"]' buttonRef={sendRef} />}
+      {coachOn && (
+        <DemoCoach
+          rootRef={rootRef}
+          cardSelector='[data-select-id="demo1"]'
+          doneSelector={lastId ? `[data-select-id="${lastId}"]` : null}
+          buttonRef={sendRef}
+          selected={hasSelectedStudent}
+          modalOpen={modalId === "HANDLE_POINT"}
+          uses={uses}
+          currencyName={currencyName}
+          isSend={lastSend}
+          onFinish={finishCoach}
+        />
+      )}
       {useMarquee && marquee.boxElement}
 
       <div className="flex flex-wrap justify-between gap-2 py-[16px]">
@@ -104,6 +125,7 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
         setModalId={setModalId}
         display={display}
         actions={actions}
+        coachText={coachOn && uses === 0 ? "③ 숫자를 누르고 확인을 눌러요" : null}
       />
     </div>
   );

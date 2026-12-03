@@ -100,6 +100,7 @@ export default function PointModal({
   display,
   actions,
   activeStudentLabels,
+  coachText = null, // 체험 화면의 단계별 안내 (실제 대시보드에서는 없음)
 }) {
   return (
     <ModalTemplate
@@ -110,6 +111,11 @@ export default function PointModal({
     >
       {() => (
         <PointInputProvider display={display} actions={actions}>
+          {coachText && (
+            <div className="mx-[10px] mb-3 mt-1 rounded-full bg-gray-900 px-4 py-2 text-center text-[0.95rem] font-bold text-white" role="status">
+              {coachText}
+            </div>
+          )}
           <PointModalBody
             isSend={isSend}
             currencyName={currencyName}
