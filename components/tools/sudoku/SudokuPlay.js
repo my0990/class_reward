@@ -21,7 +21,8 @@ const manyText = (n, count) => {
 const manyCols = (count) => (count <= 2 ? count : count <= 4 ? 2 : 3);
 
 // 위 제목(약 72px) + 간격 + 숫자 버튼(최대 80px) + 아래 여백 ≈ 190px를 뺀 높이까지만
-const BOARD_W = "min(100%, 560px, calc(100dvh - 215px))"; // + 단계 진행 줄
+const BOARD_W = "min(100%, 560px, calc(100dvh - 265px))"; // + 단계 진행 줄 + 되돌리기·전체 지우기 줄
+const HISTORY_MAX = 200;
 
 const bitCount = (m) => {
   let c = 0;
@@ -100,23 +101,54 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
     onSolved(result);
   };
 
+  // 되돌리기: 바꾸기 전 판을 쌓아 둔다 (전체 지우기도 되돌릴 수 있음)
+  const history = useRef([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [askClear, setAskClear] = useState(false);
+  const change = (next) => {
+    history.current.push(marks);
+    if (history.current.length > HISTORY_MAX) history.current.shift();
+    setCanUndo(true);
+    setMarks(next);
+  };
+
   const input = (v) => {
     if (done || selected === null || given(selected)) return;
-    setMarks((prev) => prev.map((m, k) => (k === selected ? m ^ (1 << v) : m)));
+    change(marks.map((m, k) => (k === selected ? m ^ (1 << v) : m)));
   };
 
   const erase = () => {
     if (done || selected === null || given(selected) || !marks[selected]) return;
-    setMarks((prev) => prev.map((m, k) => (k === selected ? 0 : m)));
+    change(marks.map((m, k) => (k === selected ? 0 : m)));
   };
 
-  // 키보드: 숫자, 지우기(Backspace·Delete·0), 화살표, Enter(확인)
+  const undo = () => {
+    if (done) return;
+    const prev = history.current.pop();
+    if (!prev) return;
+    setMarks(prev);
+    setCanUndo(history.current.length > 0);
+  };
+
+  const hasAny = marks.some((m) => m);
+  const clearAll = () => {
+    setAskClear(false);
+    if (done || !hasAny) return;
+    change(marks.map(() => 0));
+    setSelected(null);
+  };
+
+  // 키보드: 숫자, 지우기(Backspace·Delete·0), 화살표, Enter(확인), Ctrl/⌘+Z(되돌리기)
   const handlers = useRef({});
-  handlers.current = { input, erase, check };
+  handlers.current = { input, erase, check, undo };
   useEffect(() => {
     const onKey = (e) => {
       if (e.target instanceof HTMLInputElement) return;
       const h = handlers.current;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        return h.undo();
+      }
       const d = Number(e.key);
       if (d >= 1 && d <= n) return h.input(d);
       if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") return h.erase();
@@ -221,6 +253,23 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
           })}
         </BoardFrame>
 
+        {askClear && !done && (
+          <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/60" onClick={() => setAskClear(false)}>
+            <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl" role="alertdialog" aria-label="모두 지울까요?" onClick={(e) => e.stopPropagation()}>
+              <div className="text-2xl font-extrabold text-slate-800">모두 지울까요?</div>
+              <p className="mt-1 text-sm text-slate-500">지운 뒤에도 되돌리기로 살릴 수 있어요</p>
+              <div className="mt-5 flex gap-2">
+                <button type="button" className="btn btn-ghost flex-1" onClick={() => setAskClear(false)}>
+                  취소
+                </button>
+                <button type="button" autoFocus className="btn flex-1 border-none bg-orange-400 text-white hover:bg-orange-500" onClick={clearAll}>
+                  지우기
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {notice && !done && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/60" onClick={() => setNotice(null)}>
             <div className="rounded-3xl bg-white px-8 py-6 text-center shadow-xl" role="alertdialog" aria-label={notice}>
@@ -271,6 +320,26 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
         >
           <span className="text-2xl leading-none">⌫</span>
           <span className="mt-0.5 text-[11px] sm:text-xs">지우기</span>
+        </button>
+      </div>
+
+      {/* 되돌리기 · 전체 지우기 */}
+      <div className="mx-auto mt-2 flex justify-center gap-2" style={{ width: BOARD_W }}>
+        <button
+          type="button"
+          onClick={undo}
+          disabled={!canUndo || Boolean(done)}
+          className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
+        >
+          <span aria-hidden>↶</span> 되돌리기
+        </button>
+        <button
+          type="button"
+          onClick={() => setAskClear(true)}
+          disabled={!hasAny || Boolean(done)}
+          className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
+        >
+          <span aria-hidden>⟲</span> 전체 지우기
         </button>
       </div>
       </div>
