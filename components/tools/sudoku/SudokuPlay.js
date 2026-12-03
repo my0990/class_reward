@@ -22,7 +22,7 @@ const manyText = (n, count) => {
 const manyCols = (count) => (count <= 2 ? count : count <= 4 ? 2 : 3);
 
 // 위 제목(약 72px) + 간격 + 숫자 버튼(최대 80px) + 아래 여백 ≈ 190px를 뺀 높이까지만
-const BOARD_W = "min(100%, 560px, calc(100dvh - 265px))"; // + 단계 진행 줄 + 되돌리기·전체 지우기 줄
+const BOARD_W = "min(100%, 600px, calc(100dvh - 240px))"; // + 단계 진행 줄 + 되돌리기·전체 지우기 줄
 const HISTORY_MAX = 200;
 
 const bitCount = (m) => {
@@ -173,9 +173,9 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
 
   return (
     // 스크롤 없이 한 화면에: 판 크기 = 화면 너비와 (화면 높이 - 위 제목·아래 숫자 버튼) 중 작은 쪽
-    <div className="mx-auto flex h-dvh max-w-xl flex-col overflow-hidden px-3 pb-4">
+    <div className="mx-auto flex h-dvh max-w-2xl flex-col overflow-hidden px-2 pb-3">
       {/* 위쪽 줄도 판과 같은 너비로 (버튼이 판 양 끝에 맞춰짐) */}
-      <header className="mx-auto grid grid-cols-3 items-center py-3" style={{ width: BOARD_W }}>
+      <header className="mx-auto grid grid-cols-3 items-center py-2" style={{ width: BOARD_W }}>
         <button type="button" className="btn justify-self-start rounded-full border-none bg-white px-4 text-base text-slate-600 shadow-sm hover:bg-orange-100" onClick={onExit}>
           <ChevronLeftIcon className="h-5 w-5" aria-hidden />
           목록
@@ -304,7 +304,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
         )}
       </div>
 
-      <div className="mx-auto mt-3 grid gap-1.5" style={{ width: BOARD_W, gridTemplateColumns: `repeat(${n + 1}, 1fr)` }}>
+      <div className="mx-auto mt-2 grid gap-1.5" style={{ width: BOARD_W, gridTemplateColumns: `repeat(${n + 1}, 1fr)` }}>
         {Array.from({ length: n }, (_, k) => k + 1).map((d) => (
           <button
             key={d}
@@ -331,7 +331,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
           type="button"
           onClick={undo}
           disabled={!canUndo || Boolean(done)}
-          className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
+          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
         >
           <ArrowUturnLeftIcon className="h-5 w-5" aria-hidden /> 되돌리기
         </button>
@@ -339,7 +339,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
           type="button"
           onClick={() => setAskClear(true)}
           disabled={!hasAny || Boolean(done)}
-          className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
+          className="flex h-9 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
         >
           <TrashIcon className="h-5 w-5" aria-hidden /> 전체 지우기
         </button>
