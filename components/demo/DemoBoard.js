@@ -2,7 +2,7 @@
 // 체험용 대시보드 본체: 실제 대시보드와 같은 학생 카드·버튼·숫자판, 저장은 브라우저 안에서만
 // - /demo(전체 체험)와 첫 화면 아래 체험(작게)에서 같이 쓴다
 // - count: 학생 수, marquee: 빈 곳 끌어 여러 명 고르기 (휴대폰 스크롤과 부딪혀 첫 화면에서는 끔)
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import useStudentSelection from "@/hooks/dashboard/useStudentSelection";
 import useMarqueeSelect from "@/hooks/dashboard/useMarqueeSelect";
@@ -12,11 +12,15 @@ import StudentInfoCard from "@/app/teacher/dashboard/[id]/_dashboard/components/
 import PointModal from "@/app/teacher/dashboard/[id]/_dashboard/components/point-modal/PointModal";
 import { trackGuest } from "@/lib/stats/trackGuest";
 import { DEMO_CLASS, makeDemoStudents } from "./demoData";
+import DemoCoach from "./DemoCoach";
 
 const MAX_POINT = 100000;
 
 // notify: 있으면 완료 알림을 화면 위 토스트 대신 이걸로 (첫 화면 작은 창 안에 띄우기)
-export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUse, selectionKey = "demo", hint = true, gridClassName = "", notify }) {
+// coach: 처음에 손가락 애니메이션으로 쓰는 법 보여 주기 (글자 안내 대신)
+export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUse, selectionKey = "demo", coach = true, gridClassName = "", notify }) {
+  const rootRef = useRef(null);
+  const sendRef = useRef(null);
   const [students, setStudents] = useState(() => makeDemoStudents().slice(0, count));
   const [modalId, setModalId] = useState(null);
   const { currencyName, currencyEmoji, expTable } = DEMO_CLASS;
@@ -53,13 +57,9 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
   const rootProps = useMarquee ? marquee.rootProps : {};
 
   return (
-    <div {...rootProps}>
+    <div ref={rootRef} className="relative" {...rootProps}>
+      {coach && <DemoCoach rootRef={rootRef} cardSelector='[data-select-id="demo1"]' buttonRef={sendRef} />}
       {useMarquee && marquee.boxElement}
-      {hint && (
-        <div data-no-marquee className="rounded-2xl bg-orange-50 px-4 py-3 text-[0.95rem] text-orange-900">
-          <b>① 학생 카드를 눌러 고르고</b> → <b>② {currencyName} 보내기</b>를 눌러 보세요.
-        </div>
-      )}
 
       <div className="flex flex-wrap justify-between gap-2 py-[16px]">
         <div className="flex items-center gap-[12px]">
@@ -73,7 +73,7 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
           )}
         </div>
         <div>
-          <button className="btn btn-success mr-[8px] text-white" onClick={onSend} disabled={!hasSelectedStudent}>
+          <button ref={sendRef} className="btn btn-success mr-[8px] text-white" onClick={onSend} disabled={!hasSelectedStudent}>
             {currencyName} 보내기
           </button>
           <button className="btn bg-red-500 text-white" onClick={onTake} disabled={!hasSelectedStudent}>

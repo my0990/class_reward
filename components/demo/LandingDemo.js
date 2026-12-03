@@ -69,7 +69,7 @@ export default function LandingDemo() {
         </div>
       )}
       <div className="px-4 pb-5 sm:px-6">
-        {show ? <DemoBoard count={count} hint={false} selectionKey="landing-demo" notify={notify} /> : <BoardSkeleton />}
+        {show ? <DemoBoard count={count} selectionKey="landing-demo" notify={notify} /> : <BoardSkeleton />}
       </div>
       {toastMsg && (
         <div
