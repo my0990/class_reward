@@ -88,12 +88,12 @@ export default function DemoCoach({ rootRef, cardSelector, doneSelector, buttonR
       <span
         key={step}
         role="status"
-        className={`coach-bubble pointer-events-none absolute z-30 whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] font-bold text-white shadow-lg ${step === 4 ? "bg-green-600" : "bg-gray-900"}`}
+        className={`coach-bubble pointer-events-none absolute z-30 whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] font-bold text-white shadow-lg ${step === 4 ? "bg-green-600" : "bg-orange-500"}`}
         style={{ left: bubbleX, top: target.y - 12 }}
       >
         {text}
         <span
-          className={`absolute top-full h-0 w-0 border-x-8 border-t-8 border-x-transparent ${step === 4 ? "border-t-green-600" : "border-t-gray-900"}`}
+          className={`absolute top-full h-0 w-0 border-x-8 border-t-8 border-x-transparent ${step === 4 ? "border-t-green-600" : "border-t-orange-500"}`}
           style={{ left: `calc(50% + ${cx - bubbleX}px)`, transform: "translateX(-50%)" }}
         />
       </span>
