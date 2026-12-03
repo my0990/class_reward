@@ -3,6 +3,7 @@
 // - 숫자를 누르면 그 칸에 넣고, 같은 숫자를 다시 누르면 뺀다
 // - 숫자가 하나면 크게, 여러 개면 작게 보인다
 // - 맞았는지는 자동으로 알려 주지 않고, 오른쪽 위 '확인'을 눌렀을 때만 (틀렸으면 안내, 맞으면 완성 + 다음 문제)
+import { ArrowUturnLeftIcon, BackspaceIcon, ChevronLeftIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPuzzle, isSolved, formatTime, PUZZLE_COUNT } from "@/util/sudoku/sudoku";
 import BoardFrame from "./BoardFrame";
@@ -175,7 +176,8 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
     <div className="mx-auto flex h-dvh max-w-xl flex-col overflow-hidden px-3 pb-4">
       <header className="grid grid-cols-3 items-center py-3">
         <button type="button" className="btn btn-ghost justify-self-start rounded-full px-3 text-base text-slate-600" onClick={onExit}>
-          ← 목록
+          <ChevronLeftIcon className="h-5 w-5" aria-hidden />
+          목록
         </button>
         <div className="text-center">
           <div className="text-lg font-bold text-slate-800">
@@ -318,8 +320,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
           aria-label="지우기"
           className="flex aspect-square max-h-20 flex-col items-center justify-center rounded-2xl bg-white text-slate-600 shadow-sm transition hover:bg-orange-100"
         >
-          <span className="text-2xl leading-none">⌫</span>
-          <span className="mt-0.5 text-[11px] sm:text-xs">지우기</span>
+          <BackspaceIcon className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden />
         </button>
       </div>
 
@@ -331,7 +332,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
           disabled={!canUndo || Boolean(done)}
           className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
         >
-          <span aria-hidden>↶</span> 되돌리기
+          <ArrowUturnLeftIcon className="h-5 w-5" aria-hidden /> 되돌리기
         </button>
         <button
           type="button"
@@ -339,7 +340,7 @@ export default function SudokuPlay({ level, idx, saved, solvedBefore, solvedMap 
           disabled={!hasAny || Boolean(done)}
           className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full bg-white text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-orange-100 disabled:opacity-40 sm:text-base"
         >
-          <span aria-hidden>⟲</span> 전체 지우기
+          <TrashIcon className="h-5 w-5" aria-hidden /> 전체 지우기
         </button>
       </div>
       </div>

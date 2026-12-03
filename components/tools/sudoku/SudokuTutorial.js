@@ -1,6 +1,7 @@
 "use client";
 // 튜토리얼: 4×4 판에서 학생이 직접 해 보며 규칙을 배운다 (이걸 마쳐야 단계를 시작할 수 있다)
 // 가로줄 → 세로줄 → 굵은 네모 → 세 가지 함께 → 숫자 여러 개 쓰기·지우기 → 다 채우고 확인
+import { BackspaceIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { LEVELS } from "@/util/sudoku/sudoku";
 import BoardFrame from "./BoardFrame";
@@ -20,7 +21,7 @@ const STEPS = [
   { kind: "place", title: "규칙 3 · 굵은 네모", text: "굵은 선으로 묶인 네모 안에도 1, 2, 3, 4가 한 번씩 들어가요.", givens: [10, 11, 14], target: 15, glow: BOX3, why: "네모 안에 이미 있는 숫자예요. 없는 숫자를 찾아보세요." },
   { kind: "place", title: "세 규칙 함께", text: "이번엔 가로줄, 세로줄, 네모를 모두 살펴봐야 해요. 빛나는 칸에 들어갈 수 있는 숫자는 딱 하나!", givens: [0, 7, 13], target: 5, glow: [], why: "가로줄, 세로줄, 네모 중 한 곳에 이미 있는 숫자예요." },
   { kind: "multi", title: "헷갈릴 땐", text: "어떤 숫자인지 헷갈리면 한 칸에 숫자를 여러 개 써 둘 수 있어요. 빛나는 칸에 1과 3을 모두 넣어 보세요.", givens: [], target: 0, want: [1, 3], glow: [] },
-  { kind: "erase", title: "지우기", text: "잘못 썼으면 지우면 돼요. 오른쪽 아래 '지우기'를 눌러 칸을 비워 보세요.", givens: [], target: 0, start: [1, 3], glow: [] },
+  { kind: "erase", title: "지우기", text: "잘못 썼으면 지우면 돼요. 숫자 버튼 오른쪽 끝의 지우기 버튼을 눌러 칸을 비워 보세요.", givens: [], target: 0, start: [1, 3], glow: [] },
   { kind: "finish", title: "마지막 연습", text: "빈칸을 모두 채우고, 오른쪽 위 '확인'을 눌러 보세요. 맞았는지는 확인을 눌러야 알 수 있어요.", givens: [0, 1, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 15], glow: [] },
 ];
 
@@ -58,7 +59,7 @@ export default function SudokuTutorial({ onExit, onDone }) {
   const guide = () => {
     if (step.kind === "intro" || cleared) return null;
     if (selected === null) return step.kind === "finish" ? "① 빈칸을 하나 눌러 골라요" : "① 점선으로 반짝이는 칸을 먼저 눌러요";
-    if (step.kind === "erase") return "② 이제 '지우기'를 눌러요";
+    if (step.kind === "erase") return "② 이제 지우기 버튼을 눌러요";
     if (step.kind === "multi") return "② 숫자 1과 3을 차례로 눌러요";
     return "② 이제 아래에서 숫자를 눌러요";
   };
@@ -123,7 +124,8 @@ export default function SudokuTutorial({ onExit, onDone }) {
     <div className="mx-auto flex h-dvh max-w-xl flex-col overflow-hidden px-3 pb-4">
       <header className="grid grid-cols-3 items-center py-3">
         <button type="button" className="btn btn-ghost justify-self-start rounded-full px-3 text-base text-slate-600" onClick={onExit}>
-          ← 나가기
+          <ChevronLeftIcon className="h-5 w-5" aria-hidden />
+          나가기
         </button>
         <div className="flex justify-center gap-1.5" aria-label={`${stepIdx + 1} / ${STEPS.length}단계`}>
           {STEPS.map((_, k) => (
@@ -194,8 +196,7 @@ export default function SudokuTutorial({ onExit, onDone }) {
             </button>
           ))}
           <button type="button" onClick={erase} aria-label="지우기" className="flex aspect-square max-h-20 flex-col items-center justify-center rounded-2xl bg-white text-slate-600 shadow-sm transition hover:bg-orange-100">
-            <span className="text-2xl leading-none">⌫</span>
-            <span className="mt-0.5 text-xs">지우기</span>
+            <BackspaceIcon className="h-8 w-8" aria-hidden />
           </button>
         </div>
 
