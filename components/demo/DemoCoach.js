@@ -66,12 +66,21 @@ export default function DemoCoach({ rootRef, cardSelector, doneSelector, buttonR
   const cx = target.x + target.w / 2;
   const rootW = rootRef.current?.offsetWidth ?? 0;
   const bubbleX = Math.max(90, Math.min(rootW - 90, cx));
+  // 카드를 가리킬 때(①·끝)는 말풍선을 카드 옆에 (위에 두면 '모두 선택' 버튼과 겹침). 오른쪽 자리가 모자라면 왼쪽
+  const side = step === 1 || step === 4 ? (target.x + target.w + 12 + 220 <= rootW || target.x < 232 ? "right" : "left") : null;
+  const bubbleStyle =
+    side === "right"
+      ? { left: target.x + target.w + 12, top: target.y + target.h / 2, transform: "translateY(-50%)" }
+      : side === "left"
+        ? { left: target.x - 12, top: target.y + target.h / 2, transform: "translate(-100%, -50%)" }
+        : { left: bubbleX, top: target.y - 12, transform: "translate(-50%, -100%)" };
+  const color = step === 4 ? "green-600" : "orange-500";
 
   return (
     <>
       <style>{`
         @keyframes coach-bob { 0%,100% { transform: translate(0,0) scale(1); } 45% { transform: translate(-4px,-6px) scale(1); } 60% { transform: translate(0,0) scale(0.85); } }
-        @keyframes coach-pop { from { opacity: 0; transform: translate(-50%, -90%) scale(0.9); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+        @keyframes coach-pop { from { opacity: 0; scale: 0.9; } to { opacity: 1; scale: 1; } }
         .coach-hand { animation: coach-bob 1.4s ease-in-out infinite; }
         .coach-bubble { animation: coach-pop 0.25s ease-out both; }
         @media (prefers-reduced-motion: reduce) { .coach-hand, .coach-bubble { animation: none; } }
@@ -84,18 +93,26 @@ export default function DemoCoach({ rootRef, cardSelector, doneSelector, buttonR
         style={{ left: target.x - 3, top: target.y - 3, width: target.w + 6, height: target.h + 6 }}
       />
 
-      {/* 말풍선: 위쪽에, 꼬리는 아래로 */}
+      {/* 말풍선: 카드면 옆(꼬리가 카드 쪽), 버튼이면 위(꼬리 아래) */}
       <span
         key={step}
         role="status"
         className={`coach-bubble pointer-events-none absolute z-30 whitespace-nowrap rounded-full px-4 py-2 text-[0.95rem] font-bold text-white shadow-lg ${step === 4 ? "bg-green-600" : "bg-orange-500"}`}
-        style={{ left: bubbleX, top: target.y - 12 }}
+        style={bubbleStyle}
       >
         {text}
-        <span
-          className={`absolute top-full h-0 w-0 border-x-8 border-t-8 border-x-transparent ${step === 4 ? "border-t-green-600" : "border-t-orange-500"}`}
-          style={{ left: `calc(50% + ${cx - bubbleX}px)`, transform: "translateX(-50%)" }}
-        />
+        {side === "right" && (
+          <span className={`absolute right-full top-1/2 h-0 w-0 -translate-y-1/2 border-y-8 border-r-8 border-y-transparent ${color === "green-600" ? "border-r-green-600" : "border-r-orange-500"}`} />
+        )}
+        {side === "left" && (
+          <span className={`absolute left-full top-1/2 h-0 w-0 -translate-y-1/2 border-y-8 border-l-8 border-y-transparent ${color === "green-600" ? "border-l-green-600" : "border-l-orange-500"}`} />
+        )}
+        {!side && (
+          <span
+            className="absolute top-full h-0 w-0 border-x-8 border-t-8 border-x-transparent border-t-orange-500"
+            style={{ left: `calc(50% + ${cx - bubbleX}px)`, transform: "translateX(-50%)" }}
+          />
+        )}
       </span>
 
       {/* 손가락(커서): 가리키는 곳 가운데쯤에서 톡톡 */}
