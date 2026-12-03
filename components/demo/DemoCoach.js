@@ -2,8 +2,8 @@
 // 체험 단계별 안내: 학생이 직접 따라 하면 다음 단계로 넘어간다
 //  ① 학생 카드를 눌러 골라요 (카드에 손가락 + 말풍선)
 //  ② 쿠키 보내기를 눌러요 (버튼에 손가락 + 말풍선)
-//  ③ 숫자를 누르고 확인 (숫자판 창 안에 안내 — DemoBoard가 PointModal에 넘김)
-//  ④ 잔액이 바뀐 카드에 "쿠키가 들어왔어요!" → 잠깐 뒤 안내 끝
+//  ③ 숫자를 눌러요 → ④ 입력을 눌러 보내요 (숫자판 주변 말풍선 — DialPad의 coach)
+//  끝: 잔액이 바뀐 카드에 "쿠키가 들어왔어요!" → 잠깐 뒤 안내 끝
 // - 화면에 절반 이상 보일 때 시작, 움직임 줄이기 설정이면 손가락은 움직이지 않음
 import { useEffect, useLayoutEffect, useState } from "react";
 import { CursorArrowRaysIcon } from "@heroicons/react/24/solid";

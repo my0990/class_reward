@@ -125,7 +125,7 @@ export default function DemoBoard({ count = 12, marquee: useMarquee = true, onUs
         setModalId={setModalId}
         display={display}
         actions={actions}
-        coachText={coachOn && uses === 0 ? "③ 숫자를 누르고 확인을 눌러요" : null}
+        coach={coachOn && uses === 0}
       />
     </div>
   );

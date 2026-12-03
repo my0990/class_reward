@@ -3,8 +3,10 @@
 import toast from "react-hot-toast";
 import DialBtn from "./DialBtn";
 import { usePointInputContext } from "./PointInputContext";
+import { withEulReul } from "@/util/text/josa";
 
-export default function DialPad() {
+// coach: 체험 화면 단계별 안내 — 숫자를 누르기 전엔 숫자판 위에, 누른 뒤엔 입력 버튼 위에 말풍선
+export default function DialPad({ coach = false, currencyName = "", isSend = true }) {
   const { display, actions } = usePointInputContext();
   const { activeKey, isSubmitting } = display;
   const { onNumber, onBackspace, onSubmit } = actions;
@@ -28,8 +30,18 @@ export default function DialPad() {
     ["7", "8", "9"],
   ];
 
+  const typed = Boolean(display.value);
   return (
-    <div>
+    <div className="relative">
+      {coach && !isSubmitting && (
+        <CoachBubble
+          // 숫자 누르기 전: 숫자판 가운데 위 / 누른 뒤: 오른쪽 아래 입력 버튼 위
+          style={typed ? { right: 8, bottom: 96 } : { left: "50%", top: -12, transform: "translate(-50%, -100%)" }}
+          tailRight={typed}
+        >
+          {typed ? `④ 입력을 눌러 ${isSend ? "보내요" : "빼요"}` : `③ 숫자를 눌러 ${isSend ? "보낼" : "뺄"} ${withEulReul(currencyName || "금액")} 정해요`}
+        </CoachBubble>
+      )}
       {rows.map((row) => (
         <ul key={row.join("-")} className="flex justify-between">
           {row.map((n) => (
@@ -38,6 +50,7 @@ export default function DialPad() {
               disabled={isSubmitting}
               onPointerDown={() => onNumber(n)}
               isactive={activeKey === n ? 1 : 0}
+              highlight={coach && !typed}
             >
               {n}
             </DialBtn>
@@ -64,10 +77,27 @@ export default function DialPad() {
         </DialBtn>
 
         {/* 제출 버튼만 onClick 유지: 드래그/스와이프 중 실수로 돈이 오가지 않도록 pointerdown보다 확정적인 click을 사용 */}
-        <DialBtn disabled={isSubmitting} onClick={onClick} color={"red"} isactive={activeKey === "Enter" ? 1 : 0}>
+        <DialBtn disabled={isSubmitting} onClick={onClick} color={"red"} isactive={activeKey === "Enter" ? 1 : 0} highlight={coach && typed}>
           {isSubmitting ? "처리중" : "입력"}
         </DialBtn>
       </ul>
     </div>
+  );
+}
+
+/** 체험 안내 말풍선 (누를 수 없게, 꼬리는 아래로) */
+function CoachBubble({ children, style, tailRight }) {
+  return (
+    <span
+      role="status"
+      className="pointer-events-none absolute z-10 whitespace-nowrap rounded-full bg-gray-900 px-4 py-2 text-[0.95rem] font-bold text-white shadow-lg"
+      style={style}
+    >
+      {children}
+      <span
+        className="absolute top-full h-0 w-0 border-x-8 border-t-8 border-x-transparent border-t-gray-900"
+        style={tailRight ? { right: 28 } : { left: "50%", transform: "translateX(-50%)" }}
+      />
+    </span>
   );
 }

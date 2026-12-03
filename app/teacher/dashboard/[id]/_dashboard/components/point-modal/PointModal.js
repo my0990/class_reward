@@ -62,7 +62,7 @@ function Recipients({ isSend, activeStudentLabels }) {
   );
 }
 
-export function PointModalBody({ isSend, currencyName, activeStudentLabels }) {
+export function PointModalBody({ isSend, currencyName, activeStudentLabels, coach = false }) {
   const { display } = usePointInputContext();
 
   return (
@@ -86,7 +86,7 @@ export function PointModalBody({ isSend, currencyName, activeStudentLabels }) {
             {display.value ? display.value : 0} {currencyName}
           </div>
         </div>
-        <DialPad />
+        <DialPad coach={coach} currencyName={currencyName} isSend={isSend} />
       </div>
     </div>
   );
@@ -100,7 +100,7 @@ export default function PointModal({
   display,
   actions,
   activeStudentLabels,
-  coachText = null, // 체험 화면의 단계별 안내 (실제 대시보드에서는 없음)
+  coach = false, // 체험 화면의 단계별 안내를 숫자판 주변에 (실제 대시보드에서는 없음)
 }) {
   return (
     <ModalTemplate
@@ -111,12 +111,8 @@ export default function PointModal({
     >
       {() => (
         <PointInputProvider display={display} actions={actions}>
-          {coachText && (
-            <div className="mx-[10px] mb-3 mt-1 rounded-full bg-gray-900 px-4 py-2 text-center text-[0.95rem] font-bold text-white" role="status">
-              {coachText}
-            </div>
-          )}
           <PointModalBody
+            coach={coach}
             isSend={isSend}
             currencyName={currencyName}
             activeStudentLabels={activeStudentLabels}
