@@ -93,7 +93,7 @@ export default function DemoCoach({ rootRef, cardSelector, doneSelector, buttonR
         style={{ left: target.x - 3, top: target.y - 3, width: target.w + 6, height: target.h + 6 }}
       />
 
-      {/* 말풍선: 카드면 옆(꼬리가 카드 쪽), 버튼이면 위(꼬리 아래) */}
+      {/* 말풍선: 카드면 옆(꼬리가 카드 쪽), 버튼이면 위(꼬리 아래). 옆 꼬리는 둥근 끝과 틈이 안 생기게 4px 안으로 겹침 */}
       <span
         key={step}
         role="status"
@@ -102,10 +102,10 @@ export default function DemoCoach({ rootRef, cardSelector, doneSelector, buttonR
       >
         {text}
         {side === "right" && (
-          <span className={`absolute right-full top-1/2 h-0 w-0 -translate-y-1/2 border-y-8 border-r-8 border-y-transparent ${color === "green-600" ? "border-r-green-600" : "border-r-orange-500"}`} />
+          <span className={`absolute right-[calc(100%-4px)] top-1/2 h-0 w-0 -translate-y-1/2 border-y-8 border-r-[12px] border-y-transparent ${color === "green-600" ? "border-r-green-600" : "border-r-orange-500"}`} />
         )}
         {side === "left" && (
-          <span className={`absolute left-full top-1/2 h-0 w-0 -translate-y-1/2 border-y-8 border-l-8 border-y-transparent ${color === "green-600" ? "border-l-green-600" : "border-l-orange-500"}`} />
+          <span className={`absolute left-[calc(100%-4px)] top-1/2 h-0 w-0 -translate-y-1/2 border-y-8 border-l-[12px] border-y-transparent ${color === "green-600" ? "border-l-green-600" : "border-l-orange-500"}`} />
         )}
         {!side && (
           <span

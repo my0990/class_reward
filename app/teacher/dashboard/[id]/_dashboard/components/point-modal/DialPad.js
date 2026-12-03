@@ -99,9 +99,9 @@ function CoachBubble({ children, place }) {
     >
       {children}
       {/* 좁은 화면: 위쪽 꼬리 */}
-      <span className={`${tail} bottom-full left-1/2 -translate-x-1/2 border-x-8 border-b-8 border-b-orange-500 min-[760px]:hidden`} />
+      <span className={`${tail} bottom-[calc(100%-4px)] left-1/2 -translate-x-1/2 border-x-8 border-b-[12px] border-b-orange-500 min-[760px]:hidden`} />
       {/* 넓은 화면: 왼쪽 꼬리 */}
-      <span className={`${tail} right-full top-1/2 hidden -translate-y-1/2 border-y-8 border-r-8 border-r-orange-500 min-[760px]:block`} />
+      <span className={`${tail} right-[calc(100%-4px)] top-1/2 hidden -translate-y-1/2 border-y-8 border-r-[12px] border-r-orange-500 min-[760px]:block`} />
     </span>
   );
 }
