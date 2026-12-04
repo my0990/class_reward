@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 import Modal, { POINT_MODAL_ID } from "./components/Modal";
 import util from "./util";
 import { useParams } from 'next/navigation';
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 // 섞기 (lodash 전체를 불러오지 않게 직접 구현)
 function shuffle(arr) {
     const a = [...arr];
@@ -28,6 +29,7 @@ const CARD_SCALE_MAX = 2;
 const CARD_SCALE_STEP = 0.1;
 
 export default function Random() {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
     const params = useParams();
     const id = params.id;
 
@@ -240,7 +242,7 @@ export default function Random() {
                                         <div className="flex overflow-hidden border-4 border-white justify-center items-center w-[110px] h-[110px] mb-[8px] mx-auto bg-white rounded-full">
                                             <img {...profileImgProps(selectedStudent.profileUrl, 100)} width="100" height="100" alt="characther" className="rounded-full" />
                                         </div>
-                                        <h1 className="text-[1rem] font-bold text-center overflow-hidden">{selectedStudent.classNumber}. {selectedStudent.profileNickname}</h1>
+                                        <h1 className="text-[1rem] font-bold text-center overflow-hidden">{selectedStudent.classNumber}. {nick(selectedStudent)}</h1>
                                         <div className="bg-white rounded-lg flex items-center justify-center">
                                             {selectedStudent.profileTitle}
                                         </div>

@@ -12,6 +12,7 @@ import { useFetchData } from "@/hooks/useFetchData";
 import { listRequests, decideRequests } from "@/server-action/actions/request/request.action";
 import { formatHistoryDateParts, formatFullDate } from "../manage/utils/historyDate";
 import { repeatBadge, repeatColors } from "@/util/quest/questRepeat";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 const byNumber = (a, b) => (Number(a.classNumber) || Infinity) - (Number(b.classNumber) || Infinity);
 
@@ -30,6 +31,7 @@ function summaryText(s) {
 }
 
 export default function ApprovalsContainer() {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const { id: classId } = useParams();
   const { data: students } = useFetchData(`/api/students/${classId}`);
   const { data: classData } = useFetchData(`/api/classData/${classId}`);
@@ -38,11 +40,11 @@ export default function ApprovalsContainer() {
   const studentMap = useMemo(() => {
     const m = new Map();
     for (const s of students ?? []) {
-      const nickname = s.profileNickname || s.userId;
+      const nickname = nick(s);
       m.set(String(s.userId), { classNumber: s.classNumber, money: Number(s.money) || 0, label: s.classNumber != null ? `${s.classNumber}번 ${nickname}` : nickname });
     }
     return m;
-  }, [students]);
+  }, [students, nick]);
   const labelOf = (userId) => studentMap.get(String(userId))?.label ?? `${userId} (삭제된 학생)`;
 
   const [tab, setTab] = useState("pending");

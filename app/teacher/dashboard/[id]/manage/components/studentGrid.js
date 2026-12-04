@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { mutate } from "swr";
 import { toast } from "react-hot-toast";
 import { updateStudentProfileByTeacher } from "@/server-action/actions/account/studentProfile.action";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 // 비밀번호 초기화·계정 삭제 버튼
 // 컴포넌트 안에서 만들면 목록이 새로 그려질 때마다(대표 지정 등) 버튼이 새로 생겨서
@@ -32,6 +33,7 @@ function ActionButtons({ student, compact, onResetClick, onDeleteClick }) {
 
 // PC·태블릿: 표 / 휴대폰(640px 미만): 학생마다 카드
 export default function StudentGrid() {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명). 별명 고치는 칸에는 쓰지 않음
     const { currencyEmoji, currencyName, studentsData, onDetailClick, onResetClick, onDeleteClick } = useManageContext();
     const { id: classId } = useParams();
 
@@ -93,7 +95,7 @@ export default function StudentGrid() {
                     <li key={a.userId} className="flex items-center justify-between gap-[8px] rounded-xl bg-white p-[12px] shadow-sm">
                         <button type="button" onClick={() => onDetailClick(a)} className="min-w-0 flex-1 text-left">
                             <div className="truncate font-bold text-orange-600">{a.userId}</div>
-                            <div className="truncate text-[0.85rem] text-gray-500">{a.profileNickname}</div>
+                            <div className="truncate text-[0.85rem] text-gray-500">{nick(a)}</div>
                             <div className="text-[0.9rem]">{currencyEmoji} {a.money}{currencyName}</div>
                         </button>
                         <div className="flex flex-col items-end gap-[8px]">

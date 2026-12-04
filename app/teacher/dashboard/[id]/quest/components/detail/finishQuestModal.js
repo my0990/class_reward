@@ -5,10 +5,12 @@ import { mutate } from "swr";
 import usePendingAction from "@/hooks/usePendingAction";
 import { finishQuest } from "@/server-action/actions/quest/quest.action";
 import QuestConfirmModal from "./QuestConfirmModal";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 const fmt = (v) => (Number(v) > 0 ? Number(v).toLocaleString() : "");
 
 export default function FinishQuestModal({ modalId, setModalId, rewardedUserData = [], questData, currencyName, clearAll, classId, setQuestDetailData }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const { runAction, isPending } = usePendingAction();
   const questId = questData?._id;
 
@@ -41,7 +43,7 @@ export default function FinishQuestModal({ modalId, setModalId, rewardedUserData
       <div className="flex flex-wrap gap-1">
         {rewardedUserData.map((u, i) => (
           <span key={u?.userId ?? i} className="rounded bg-orange-200 px-1">
-            {u?.classNumber}. {u?.profileNickname}
+            {u?.classNumber}. {nick(u)}
           </span>
         ))}
       </div>

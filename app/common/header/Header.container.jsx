@@ -14,6 +14,7 @@ import DropDown from "./components/dropdown";
 import UserIcon from "./components/UserIcon";
 import { useNoticeBadge } from "@/hooks/useNoticeBadge";
 import { usePendingApprovals } from "@/hooks/usePendingApprovals";
+import { useRealNames } from "@/components/realNames/RealNamesProvider";
 export default function HeaderContainer({ classId }) {
     const pathname = usePathname();
     // kiosk route면 헤더 숨김 (기존 로직 유지)
@@ -35,6 +36,7 @@ export default function HeaderContainer({ classId }) {
     const badges = { notices: hasNewNotice };
     // 승인 대기 요청 수 (교사만) → 프로필 아바타 옆 알림
     const pendingCount = usePendingApprovals(classId, userData?.role === "teacher");
+    const realNames = useRealNames(); // 학생 실명 (이 브라우저에만) — 선생님 대시보드 안에서만 값이 있음
 
     // 메뉴 상태
 
@@ -100,8 +102,20 @@ export default function HeaderContainer({ classId }) {
 
 
                     {/* Right Icons */}
+                    <div className="flex items-center gap-3">
+                    {role === "teacher" && realNames.hasAny && (
+                        <button
+                            type="button"
+                            onClick={() => realNames.setShow(!realNames.show)}
+                            title="학생 이름을 실명/별명으로 바꿔 보기 (실명은 이 컴퓨터에만 저장)"
+                            className="rounded-full border border-orange-200 px-3 py-1 text-sm font-semibold text-orange-700 hover:bg-orange-50"
+                        >
+                            {realNames.show ? "실명" : "별명"}
+                        </button>
+                    )}
                     <UserIcon {...{ toggleUserInfo, profileIconRef, profileUrl, toggleHamburger, }} hasBadge={hasNewNotice || pendingCount > 0}
                         pendingCount={pendingCount} approvalsHref={`/teacher/dashboard/${classId}/approvals`} />
+                    </div>
                 </div>
             </div>
 

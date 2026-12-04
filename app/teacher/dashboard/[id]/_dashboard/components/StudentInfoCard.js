@@ -2,6 +2,7 @@
 
 import { profileImgProps } from "@/util/image/profileImage";
 import TruncText from "@/components/ui/common/TruncText";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 export default function StudentInfoCard({
     data,
     level,
@@ -10,6 +11,7 @@ export default function StudentInfoCard({
     onClick,
     ...rest
 }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
 
     const handleKeyDown = (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -59,7 +61,7 @@ export default function StudentInfoCard({
 
             {/* 넘치면 ... 으로 자르고, 클릭하면 전체 글자를 말풍선으로 */}
             <TruncText as="h1" className="text-[1rem] font-bold text-center">
-                {data.classNumber}. {data.profileNickname}
+                {data.classNumber}. {nick(data)}
             </TruncText>
 
             <TruncText className="bg-white rounded-lg px-[6px] text-center">

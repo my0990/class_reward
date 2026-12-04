@@ -11,6 +11,7 @@ import { handlePoint } from "@/server-action/actions/class/handlePoint";
 import { josa } from "@/util/history/historySentence";
 import { PointModalBody } from "@/app/teacher/dashboard/[id]/_dashboard/components/point-modal/PointModal";
 import { PointInputProvider } from "@/app/teacher/dashboard/[id]/_dashboard/components/point-modal/PointInputContext";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 export const POINT_MODAL_ID = "HANDLE_POINT";
 
@@ -23,13 +24,14 @@ export default function Modal({ modalId, setModalId, ...props }) {
 }
 
 function PointKeypad({ studentArr, currencyName, targetStudent, clearAll, isSend, setStudentArr, classId, close }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
     const labels = useMemo(
         () =>
             targetStudent.map((s) => {
-                const nickname = s.profileNickname || s.userId;
+                const nickname = nick(s);
                 return { userId: s.userId, classNumber: s.classNumber, label: s.classNumber != null ? `${s.classNumber}번 ${nickname}` : nickname };
             }),
-        [targetStudent]
+        [targetStudent, nick]
     );
 
     // 실패하면 throw → DialPad가 에러 토스트, 입력값은 그대로 / 성공하면 입력값은 자동으로 비워짐

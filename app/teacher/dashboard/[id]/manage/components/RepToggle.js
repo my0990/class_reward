@@ -5,8 +5,10 @@ import { useParams } from "next/navigation";
 import { mutate } from "swr";
 import { toast } from "react-hot-toast";
 import { setRepresentative } from "@/server-action/actions/account/representative.action";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 export default function RepToggle({ student, compact = false }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const { id: classId } = useParams();
   const [on, setOn] = useState(Boolean(student.representative));
   const [busy, setBusy] = useState(false);
@@ -15,7 +17,7 @@ export default function RepToggle({ student, compact = false }) {
   useEffect(() => {
     setOn(Boolean(student.representative));
   }, [student.representative]);
-  const name = student.profileNickname || student.userId;
+  const name = nick(student);
 
   const change = async (next) => {
     if (busy) return;

@@ -14,6 +14,7 @@ import StudentGrid from "./components/studentGrid";
 import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import { ManageProvider } from "./components/ManageContext";
+import RealNamesModal from "@/components/realNames/RealNamesModal";
 
 import { createStudentAccount, deleteStudentAccount, resetPwd } from "@/server-action/actions/account/account.action";
 export default function ManageContainer() {
@@ -43,6 +44,7 @@ export default function ManageContainer() {
         isError: isStudentsError,
         mutate: mutateStudentsData,
     } = useLiveStudents(classId) /* 바뀌었을 때만 다시 불러옴 */;
+    const [realNamesOpen, setRealNamesOpen] = useState(false);
 
 
     useEffect(() => {
@@ -182,7 +184,9 @@ export default function ManageContainer() {
                     <div>
                         {classData?.uniqueNickname
                             ? <div className="overflow-x-auto">
-                                <div className="text-end">
+                                <div className="flex justify-end gap-2">
+                                    {/* 실명: 이 브라우저에만 저장 (서버로 보내지 않음) */}
+                                    <button className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-700 hover:bg-orange-50" onClick={() => setRealNamesOpen(true)}>실명</button>
                                     <button className="border-2 bg-orange-300 rounded-lg p-[8px] cursor-pointer border-none font-bold hover:bg-orange-400" onClick={onCreateAccountclick}>계정 생성</button>
                                 </div>
                                 <StudentGrid />
@@ -194,6 +198,7 @@ export default function ManageContainer() {
                 <DeleteModal />
                 <ResetModal />
                 <DetailModal />
+                <RealNamesModal open={realNamesOpen} onClose={() => setRealNamesOpen(false)} students={studentsData} />
             </div>
         </ManageProvider>
     )

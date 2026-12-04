@@ -2,9 +2,11 @@ import { profileImgProps } from "@/util/image/profileImage";
 import { calculateLevel } from "@/util/level/level.utils";
 import ClampText from "@/components/ui/common/ClampText";
 import EditableText from "./EditableText";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 // onEdit({ profileNickname } | { profileState }) → 성공하면 true. 주면 별명·자기소개를 눌러서 고칠 수 있다
 export default function CardTemplate({ picked, startExp, commonDifference, onEdit }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
 
     const level = picked
         ? calculateLevel({ exp: picked.exp, startExp, commonDifference })
@@ -24,7 +26,7 @@ export default function CardTemplate({ picked, startExp, commonDifference, onEdi
                             className="h-[40px] max-w-[260px] bg-white absolute left-[30px] border-4 border-orange-400 rounded-xl pl-[24px] pr-[28px] font-bold flex items-center"
                         />
                     ) : (
-                        <div className=" h-[40px] bg-white absolute left-[30px] border-4 border-orange-400 rounded-xl pl-[24px] pr-[16px] font-bold flex items-center">{picked?.profileNickname}</div>
+                        <div className=" h-[40px] bg-white absolute left-[30px] border-4 border-orange-400 rounded-xl pl-[24px] pr-[16px] font-bold flex items-center">{picked ? nick(picked) : ""}</div>
                     )}
                 </div>
             </div>

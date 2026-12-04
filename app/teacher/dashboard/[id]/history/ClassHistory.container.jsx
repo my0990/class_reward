@@ -10,6 +10,7 @@ import { groupHistory, splitByDay } from "@/util/history/groupHistory";
 import { historySentence, sentenceText, josa } from "@/util/history/historySentence";
 import { HISTORY_KINDS, getHistoryKind, isDepositType } from "../manage/utils/historyKind";
 import { formatHistoryDateParts, formatFullDate } from "../manage/utils/historyDate";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 const KIND_FILTERS = ["grant", "take", "buy", "quest", "donate", "use"];
 const PERIODS = [
@@ -21,6 +22,7 @@ const PERIODS = [
 const byNumber = (a, b) => (Number(a.classNumber) || Infinity) - (Number(b.classNumber) || Infinity);
 
 export default function ClassHistoryContainer() {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const { id } = useParams();
   // 관리자 '기능 사용량': 학급 기록을 연 횟수
   useEffect(() => {
@@ -34,11 +36,11 @@ export default function ClassHistoryContainer() {
   const studentMap = useMemo(() => {
     const m = new Map();
     for (const s of students ?? []) {
-      const nickname = s.profileNickname || s.userId;
+      const nickname = nick(s);
       m.set(String(s.userId), { classNumber: s.classNumber, label: s.classNumber != null ? `${s.classNumber}번 ${nickname}` : nickname });
     }
     return m;
-  }, [students]);
+  }, [students, nick]);
   const labelOf = (userId) => studentMap.get(String(userId))?.label ?? `${userId} (삭제된 학생)`;
 
   const [kinds, setKinds] = useState(KIND_FILTERS); // 체크한 종류 (처음엔 전부)

@@ -7,8 +7,10 @@ import DeleteQuestCardModal from "./deleteQuestCardModal"
 import EditQuestModal from "./EditQuestModal"
 import ResetQuestModal from "./ResetQuestModal"
 import Link from "next/link"
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 export default function QuestDetailTemplate({ classData, studentData, classId, role, questDetailData, setQuestDetailData, setIsDetail }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
 
 
     // 수정 · 초기화 · 보상 지급 · 삭제 창 중 어느 것이 열려 있는지
@@ -142,7 +144,7 @@ export default function QuestDetailTemplate({ classData, studentData, classId, r
                                 return (
                                     <div className="relative" key={a._id}>
                                         <div className="bg-orange-200 text-gray-600 rounded-lg font-bold text-[1.1rem]  flex justify-center items-center  w-[136px] h-[180px] opacity-30">
-                                            {a['classNumber']}. {a['profileNickname']}
+                                            {a['classNumber']}. {nick(a)}
                                         </div>
                                         <div className="text-red-500 w-[136px] h-[180px] absolute flex justify-center top-0 items-center font-bold text-[1.7rem]">Checked</div>
                                     </div>
@@ -152,7 +154,7 @@ export default function QuestDetailTemplate({ classData, studentData, classId, r
 
 
                                 <div key={a._id} onClick={(e) => onClick(a)} className={` ${a.isactive ? "bg-orange-400" : undefined} relative bg-orange-200 cursor-pointer text-gray-600 rounded-lg font-bold text-[1.1rem]  flex justify-center items-center  w-[136px] h-[180px]`}>
-                                    {a['classNumber']}. {a['profileNickname']}
+                                    {a['classNumber']}. {nick(a)}
                                     {questDetailData.pending?.includes(a.userId) && (
                                         <span className="pointer-events-none absolute inset-x-[8px] bottom-[10px] rounded-md bg-amber-400 py-[2px] text-center text-[0.9rem] font-black text-amber-950">
                                             ⏳ 승인 대기

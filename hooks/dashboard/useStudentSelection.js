@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 // 고른 학생은 이 탭(sessionStorage)에 학급별로 기억한다:
 // 다른 메뉴에 갔다 오거나 새로고침해도 그대로, 탭·브라우저를 닫으면 지워진다 (다음 날 남아 있지 않게)
@@ -27,6 +28,7 @@ const toInfo = (student) => ({
 });
 
 export default function useStudentSelection({ studentArr = [], setModalId, classId }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   // userId -> { money, classNumber, profileNickname } (표시용 정보까지 같이 들고 있는다)
   const [activeMap, setActiveMap] = useState(() => new Map());
   const [isSend, setIsSend] = useState(null);
@@ -79,12 +81,12 @@ export default function useStudentSelection({ studentArr = [], setModalId, class
   const activeStudentLabels = useMemo(
     () =>
       Array.from(activeMap.entries()).map(([userId, info]) => {
-        const nickname = info.profileNickname || userId;
+        const nickname = nick({ userId, profileNickname: info.profileNickname });
         const label =
           info.classNumber != null ? `${info.classNumber}번 ${nickname}` : nickname;
         return { userId, label, classNumber: info.classNumber };
       }),
-    [activeMap]
+    [activeMap, nick]
   );
 
   const hasSelectedStudent = activeMap.size > 0;

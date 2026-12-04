@@ -6,8 +6,10 @@
 import { profileImgProps } from "@/util/image/profileImage";
 import { seatId } from "@/util/seat/seatAlgorithm";
 import TruncText from "@/components/ui/common/TruncText";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const onKeyDown = (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -38,7 +40,7 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
         <img {...profileImgProps(student.profileUrl, 100)} width="100" height="100" alt="" className="h-full w-full object-cover" />
       </div>
       <TruncText className="mt-[9%] w-full text-center text-[clamp(12px,13.5cqw,21px)] font-bold leading-tight">
-        {student.classNumber}. {student.profileNickname}
+        {student.classNumber}. {nick(student)}
       </TruncText>
       {/* 칭호가 없어도 같은 자리를 비워 둬서 카드 높이가 같게 */}
       {student.profileTitle ? (

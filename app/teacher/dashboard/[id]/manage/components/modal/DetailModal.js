@@ -9,6 +9,7 @@ import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { useManageContext } from "../ManageContext";
 import { HISTORY_KINDS, getHistoryKind, isDepositType } from "../../utils/historyKind";
 import { formatHistoryDateParts, formatFullDate } from "../../utils/historyDate";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
 // app/api/fetchHistory의 기본값/최대값과 맞춘다
 const HISTORY_PAGE_SIZE = 50;
@@ -339,6 +340,7 @@ export default function DetailModal() {
 
 // 이전/다음 학생 버튼: 옆 학생의 번호·별명을 미리 보여준다. 끝이면 흐리게.
 function StudentNavButton({ direction, student, onClick }) {
+  const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const isPrev = direction === "prev";
   return (
     <button
@@ -356,7 +358,7 @@ function StudentNavButton({ direction, student, onClick }) {
     >
       <span className="shrink-0 text-[1.2rem] leading-none">{isPrev ? "‹" : "›"}</span>
       <span className="truncate">
-        {student ? `${student.classNumber ?? ""}번 ${student.profileNickname ?? student.userId}` : isPrev ? "처음" : "마지막"}
+        {student ? `${student.classNumber ?? ""}번 ${nick(student)}` : isPrev ? "처음" : "마지막"}
       </span>
     </button>
   );
