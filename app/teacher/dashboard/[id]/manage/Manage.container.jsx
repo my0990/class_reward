@@ -45,7 +45,7 @@ export default function ManageContainer() {
         mutate: mutateStudentsData,
     } = useLiveStudents(classId) /* 바뀌었을 때만 다시 불러옴 */;
     const [realNamesOpen, setRealNamesOpen] = useState(false);
-    // 위쪽 버튼(실명·계정 생성)의 오른쪽 끝 = 표 첫 줄 '계정 삭제' 버튼의 오른쪽 끝
+    // 위쪽 버튼(실명·계정 생성)의 오른쪽 끝 = 표 첫 줄 '계정 삭제' 버튼의 오른쪽 끝, 제목의 왼쪽 끝 = '아이디' 글자의 왼쪽 끝
     const topBarRef = useRef(null);
     const [topBarPad, setTopBarPad] = useState(0);
     useLayoutEffect(() => {
@@ -57,6 +57,14 @@ export default function ManageContainer() {
             if (!del || !del.offsetParent) return setTopBarPad(0); // 휴대폰(카드 보기)에서는 그대로
             const pad = Math.max(0, Math.round(bar.getBoundingClientRect().right - del.getBoundingClientRect().right));
             setTopBarPad((p) => (Math.abs(p - pad) > 1 ? pad : p));
+            // 제목 '학생 계정 관리'의 왼쪽 끝 = 표 머리글 '아이디' 글자의 왼쪽 끝
+            const title = document.getElementById("manage-title");
+            const idHead = bar.parentElement?.querySelector("[data-id-head]");
+            if (title) {
+                title.style.paddingLeft = "0px";
+                const left = idHead?.offsetParent ? Math.max(0, Math.round(idHead.getBoundingClientRect().left - title.getBoundingClientRect().left)) : 0;
+                title.style.paddingLeft = `${left}px`;
+            }
         };
         measure();
         const ro = new ResizeObserver(measure);
