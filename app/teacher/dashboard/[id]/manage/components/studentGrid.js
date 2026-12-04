@@ -70,7 +70,7 @@ export default function StudentGrid() {
                         <tr className="text-center text-[1.1rem] lg:text-[1.2rem]">
                             <th><span data-id-head>아이디</span></th>
                             <th>닉네임</th>
-                            <th title="이름(실명)은 이 컴퓨터의 브라우저에만 저장되고 서버로 보내지 않아요">이름 <span className="text-[0.75rem] font-normal text-gray-400">이 컴퓨터에만</span></th>
+                            <th title="이름(실명)은 이 컴퓨터의 브라우저에만 저장되고 서버로 보내지 않아요">이름</th>
                             <th>{currencyEmoji} 소지{currencyName}</th>
                             <th title="대표는 친구에게 화폐 지급·회수를 신청할 수 있어요 (승인 센터에서 확인)">⭐ 대표</th>
                             <th>계정 관리</th>
