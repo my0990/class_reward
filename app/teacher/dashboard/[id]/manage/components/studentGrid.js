@@ -3,6 +3,8 @@
 import { useManageContext } from "./ManageContext";
 import RepToggle from "./RepToggle";
 import EditableText from "./card/EditableText";
+import { useEffect, useRef, useState } from "react";
+import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
 import { useParams } from "next/navigation";
 import { mutate } from "swr";
 import { toast } from "react-hot-toast";
@@ -70,7 +72,12 @@ export default function StudentGrid() {
                         <tr className="text-center text-[1.1rem] lg:text-[1.2rem]">
                             <th><span data-id-head>아이디</span></th>
                             <th>닉네임</th>
-                            <th title="이름(실명)은 이 컴퓨터의 브라우저에만 저장되고 서버로 보내지 않아요">이름</th>
+                            <th>
+                                <span className="inline-flex items-center gap-1">
+                                    이름
+                                    <NameInfo />
+                                </span>
+                            </th>
                             <th>{currencyEmoji} 소지{currencyName}</th>
                             <th title="대표는 친구에게 화폐 지급·회수를 신청할 수 있어요 (승인 센터에서 확인)">⭐ 대표</th>
                             <th>계정 관리</th>
@@ -129,4 +136,43 @@ export default function StudentGrid() {
             </ul>
         </>
     )
+}
+
+/** 이름 열 머리글의 ? : 누르면 '서버에 저장되지 않아요' 안내 (바깥을 누르거나 Esc로 닫기) */
+function NameInfo() {
+    const [open, setOpen] = useState(false);
+    const ref = useRef(null);
+    useEffect(() => {
+        if (!open) return undefined;
+        const onDown = (e) => !ref.current?.contains(e.target) && setOpen(false);
+        const onKey = (e) => e.key === "Escape" && setOpen(false);
+        document.addEventListener("pointerdown", onDown);
+        window.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("pointerdown", onDown);
+            window.removeEventListener("keydown", onKey);
+        };
+    }, [open]);
+    return (
+        <span ref={ref} className="relative inline-flex">
+            <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                aria-label="이름 저장 안내"
+                aria-expanded={open}
+                className="rounded-full text-gray-400 transition hover:text-orange-500"
+            >
+                <QuestionMarkCircleIcon className="h-5 w-5" />
+            </button>
+            {open && (
+                <span
+                    role="tooltip"
+                    className="absolute left-1/2 top-full z-30 mt-2 w-[240px] -translate-x-1/2 rounded-xl bg-gray-900 px-3 py-2 text-left text-[0.85rem] font-normal leading-relaxed text-white shadow-lg"
+                >
+                    이름은 <b>이 컴퓨터의 브라우저에만</b> 저장되고 서버에는 저장되지 않아요. 다른 컴퓨터에서는 다시 넣어야 해요.
+                    <span className="absolute bottom-full left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-b-[7px] border-x-transparent border-b-gray-900" />
+                </span>
+            )}
+        </span>
+    );
 }
