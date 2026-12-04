@@ -45,6 +45,7 @@ export default function ManageContainer() {
         mutate: mutateStudentsData,
     } = useLiveStudents(classId) /* 바뀌었을 때만 다시 불러옴 */;
     const [realNamesOpen, setRealNamesOpen] = useState(false);
+    const TITLE_NUDGE = 8; // 큰 제목 글자는 보기에 살짝 더 왼쪽이 맞아 보여서 (px)
     // 위쪽 버튼(실명·계정 생성)의 오른쪽 끝 = 표 첫 줄 '계정 삭제' 버튼의 오른쪽 끝, 제목의 왼쪽 끝 = '아이디' 글자의 왼쪽 끝
     const topBarRef = useRef(null);
     const [topBarPad, setTopBarPad] = useState(0);
@@ -62,7 +63,7 @@ export default function ManageContainer() {
             const idHead = bar.parentElement?.querySelector("[data-id-head]");
             if (title) {
                 title.style.paddingLeft = "0px";
-                const left = idHead?.offsetParent ? Math.max(0, Math.round(idHead.getBoundingClientRect().left - title.getBoundingClientRect().left)) : 0;
+                const left = idHead?.offsetParent ? Math.max(0, Math.round(idHead.getBoundingClientRect().left - title.getBoundingClientRect().left) - TITLE_NUDGE) : 0;
                 title.style.paddingLeft = `${left}px`;
             }
         };
