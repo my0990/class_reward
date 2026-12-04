@@ -4,7 +4,7 @@ import { useManageContext } from "./ManageContext";
 import RepToggle from "./RepToggle";
 import EditableText from "./card/EditableText";
 import { useEffect, useRef, useState } from "react";
-import { QuestionMarkCircleIcon } from "@heroicons/react/24/outline";
+import { QuestionMarkCircleIcon } from "@heroicons/react/20/solid";
 import { useParams } from "next/navigation";
 import { mutate } from "swr";
 import { toast } from "react-hot-toast";
@@ -160,14 +160,14 @@ function NameInfo() {
                 onClick={() => setOpen((v) => !v)}
                 aria-label="이름 저장 안내"
                 aria-expanded={open}
-                className="rounded-full text-gray-400 transition hover:text-orange-500"
+                className="rounded-full text-gray-900 transition hover:scale-110 hover:text-gray-700"
             >
                 <QuestionMarkCircleIcon className="h-5 w-5" />
             </button>
             {open && (
                 <span
                     role="tooltip"
-                    className="absolute left-1/2 top-full z-30 mt-2 w-[240px] -translate-x-1/2 rounded-xl bg-gray-900 px-3 py-2 text-left text-[0.85rem] font-normal leading-relaxed text-white shadow-lg"
+                    className="absolute left-1/2 top-full z-30 mt-2 w-[240px] -translate-x-1/2 whitespace-normal break-keep rounded-xl bg-gray-900 px-3 py-2 text-left text-[0.85rem] font-normal leading-relaxed text-white shadow-lg"
                 >
                     이름은 <b>이 컴퓨터의 브라우저에만</b> 저장되고 서버에는 저장되지 않아요. 다른 컴퓨터에서는 다시 넣어야 해요.
                     <span className="absolute bottom-full left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-b-[7px] border-x-transparent border-b-gray-900" />
