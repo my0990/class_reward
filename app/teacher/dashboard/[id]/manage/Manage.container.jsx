@@ -4,7 +4,7 @@ import DeleteModal from "./components/modal/DeleteModal";
 import DetailModal from "./components/modal/DetailModal";
 import CreateModal from "./components/modal/CreateModal";
 import ResetModal from "./components/modal/ResetModal";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import CreateUniqueNickname from "./components/CreateUniqueNickname";
 import { useFetchData } from "@/hooks/useFetchData";
 import { useLiveStudents } from "@/hooks/useLiveStudents";
@@ -45,6 +45,27 @@ export default function ManageContainer() {
         mutate: mutateStudentsData,
     } = useLiveStudents(classId) /* 바뀌었을 때만 다시 불러옴 */;
     const [realNamesOpen, setRealNamesOpen] = useState(false);
+    // 위쪽 버튼(실명·계정 생성)의 오른쪽 끝 = 표 첫 줄 '계정 삭제' 버튼의 오른쪽 끝
+    const topBarRef = useRef(null);
+    const [topBarPad, setTopBarPad] = useState(0);
+    useLayoutEffect(() => {
+        const bar = topBarRef.current;
+        if (!bar) return undefined;
+        const measure = () => {
+            const actions = bar.parentElement?.querySelector("[data-account-actions]");
+            if (!actions || !actions.offsetParent) return setTopBarPad(0); // 휴대폰(카드 보기)에서는 그대로
+            const pad = Math.max(0, Math.round(bar.getBoundingClientRect().right - actions.getBoundingClientRect().right));
+            setTopBarPad((p) => (Math.abs(p - pad) > 1 ? pad : p));
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(bar.parentElement);
+        window.addEventListener("resize", measure);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener("resize", measure);
+        };
+    });
 
 
     useEffect(() => {
@@ -184,8 +205,8 @@ export default function ManageContainer() {
                     <div>
                         {classData?.uniqueNickname
                             ? <div className="overflow-x-auto">
-                                {/* 표 칸 안쪽 여백(16px)만큼 들여서 오른쪽 끝을 아래 삭제 버튼과 맞춤 */}
-                                <div className="flex justify-end gap-2 sm:pr-4">
+                                {/* 오른쪽 끝을 아래 표의 '계정 삭제' 버튼 오른쪽 끝에 맞춤 (표 칸 너비에 따라 달라서 재서 맞춤) */}
+                                <div ref={topBarRef} className="flex justify-end gap-2" style={{ paddingRight: topBarPad }}>
                                     {/* 실명: 이 브라우저에만 저장 (서버로 보내지 않음) */}
                                     <button className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-700 hover:bg-orange-50" onClick={() => setRealNamesOpen(true)}>실명</button>
                                     <button className="border-2 bg-orange-300 rounded-lg p-[8px] cursor-pointer border-none font-bold hover:bg-orange-400" onClick={onCreateAccountclick}>계정 생성</button>
