@@ -14,7 +14,7 @@ import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 // daisyUI 버튼의 등장 애니메이션 때문에 떨리는 것처럼 보인다 → 밖에 둔다
 function ActionButtons({ student, compact, onResetClick, onDeleteClick }) {
     return (
-        <div data-account-actions={compact ? undefined : ""} className={`flex justify-center ${compact ? "gap-[6px]" : "gap-[8px]"}`}>
+        <div className={`flex justify-center ${compact ? "gap-[6px]" : "gap-[8px]"}`}>
             <button
                 onClick={() => onResetClick(student)}
                 className={`btn border-0 bg-green-500 text-white ${compact ? "btn-sm text-[0.75rem]" : "text-[0.8rem]"}`}
