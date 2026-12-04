@@ -84,6 +84,23 @@ export function buildUsageSeries({ dayKeys, weekKeys, monthKeys, dailyDocs, peri
   };
 }
 
+/**
+ * 가입한 교사 수(누적) — 일·주·월 끝 시점마다 그때까지 가입한 교사 수
+ * signupDays: [{ _id: "2026-11-03" | null, n }] (null = 가입 날짜가 없는 예전 계정 → 처음부터 있던 것으로)
+ * 탈퇴한 계정은 DB에 없으므로 '지금 남아 있는 계정' 기준이다
+ */
+export function buildSignupSeries({ dayKeys, weekKeys, monthKeys, signupDays }) {
+  const base = signupDays.filter((d) => !d._id).reduce((a, d) => a + d.n, 0);
+  const dated = signupDays.filter((d) => d._id).sort((a, b) => (a._id < b._id ? -1 : 1));
+  const upTo = (lastDay) => base + dated.reduce((a, d) => (d._id <= lastDay ? a + d.n : a), 0);
+  const weekEnd = (key) => shiftDayKey(key, 6);
+  return {
+    day: dayKeys.map((key) => ({ key, teachersTotal: upTo(key) })),
+    week: weekKeys.map((key) => ({ key, teachersTotal: upTo(weekEnd(key)) })),
+    month: monthKeys.map((key) => ({ key, teachersTotal: upTo(`${key}-31`) })),
+  };
+}
+
 /** 한국 날짜 key의 0시(UTC Date) */
 function kstMidnight(key) {
   return new Date(`${key}T00:00:00+09:00`);
@@ -99,6 +116,10 @@ async function countByDay(col, field, keys, match = {}) {
   const map = new Map(rows.map((r) => [r._id, r.n]));
   return keys.map((date) => ({ date, count: map.get(date) ?? 0 }));
 }
+
+/** 이용자 추이 행마다 가입한 교사 누적(teachersTotal)을 붙인다 */
+const withSignups = (usage, signups) =>
+  Object.fromEntries(Object.entries(usage).map(([p, rows]) => [p, rows.map((r, i) => ({ ...r, teachersTotal: signups[p][i]?.teachersTotal ?? null }))]));
 
 export async function getDashboardStatsService({ now = new Date() } = {}) {
   const client = await connectDB;
@@ -129,6 +150,7 @@ export async function getDashboardStatsService({ now = new Date() } = {}) {
     dailyDocs,
     firstDailyDoc,
     periodDocs,
+    signupDays,
   ] = await Promise.all([
     users.countDocuments({ role: "teacher" }),
     users.countDocuments({ role: "student", disabled: { $ne: true } }),
@@ -152,6 +174,18 @@ export async function getDashboardStatsService({ now = new Date() } = {}) {
     admins
       .collection("period_usage")
       .find({ _id: { $in: [...weekKeys.map((k) => `w:${k}`), ...monthKeys.map((k) => `m:${k}`)] } })
+      .toArray(),
+    // 가입한 교사 누적 그래프용: 가입한 날짜별 수 (이메일 등은 읽지 않음)
+    users
+      .aggregate([
+        { $match: { role: "teacher" } },
+        {
+          $group: {
+            _id: { $cond: [{ $eq: [{ $type: "$createdAt" }, "date"] }, { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: TZ } }, null] },
+            n: { $sum: 1 },
+          },
+        },
+      ])
       .toArray(),
   ]);
 
@@ -188,14 +222,17 @@ export async function getDashboardStatsService({ now = new Date() } = {}) {
     email: { last24h: emailsLast24h, dailyLimit: EMAIL_LIMITS.GLOBAL_PER_DAY },
     signupsByDay,
     historyByDay,
-    usage: buildUsageSeries({
-      dayKeys: keys,
-      weekKeys,
-      monthKeys,
-      dailyDocs,
-      periodDocs,
-      firstDay: firstDailyDoc[0]?._id ?? null,
-    }),
+    usage: withSignups(
+      buildUsageSeries({
+        dayKeys: keys,
+        weekKeys,
+        monthKeys,
+        dailyDocs,
+        periodDocs,
+        firstDay: firstDailyDoc[0]?._id ?? null,
+      }),
+      buildSignupSeries({ dayKeys: keys, weekKeys, monthKeys, signupDays })
+    ),
     recentAudit: recentAudit.map((a) => ({
       _id: a._id.toString(),
       at: new Date(a.at).toISOString(),

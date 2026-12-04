@@ -60,8 +60,8 @@ export default async function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="교사" value={s.totals.teachers} sub={`최근 7일 접속 ${s.active.teachers7d} · 30일 ${s.active.teachers30d}`} />
-        <Stat label="학생" value={s.totals.students} sub={`최근 7일 접속 ${s.active.students7d}`} />
+        <Stat label="교사" value={s.totals.teachers} />
+        <Stat label="학생" value={s.totals.students} />
         <Stat label="학급" value={s.totals.activeClasses} sub={`휴지통 ${s.totals.trashedClasses}`} />
         <Stat
           label="인증 메일 (24시간)"
@@ -69,9 +69,6 @@ export default async function AdminDashboard() {
           sub={`한도 ${s.email.dailyLimit}통 중 ${emailPct}%${emailPct >= 80 ? " ⚠️ 한도 가까움" : ""}`}
         />
       </div>
-      <p className="text-xs text-slate-500">
-        ※ 최근 접속 수는 접속 기록 기능을 넣은 뒤부터 쌓입니다. 처음 며칠은 실제보다 적게 보입니다.
-      </p>
 
       <NewSignups data={s.newSignups} generatedAt={s.generatedAt} />
 

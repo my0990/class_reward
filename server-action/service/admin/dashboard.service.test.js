@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
 const { setupTestMongo } = await import("@/test/helpers/testMongo");
-const { getDashboardStatsService, lastDayKeys, lastWeekKeys, lastMonthKeys, maskEmail } = await import("@/server-action/service/admin/dashboard.service");
+const { getDashboardStatsService, lastDayKeys, lastWeekKeys, lastMonthKeys, maskEmail, buildSignupSeries } = await import("@/server-action/service/admin/dashboard.service");
 
 const mongo = setupTestMongo();
 const NOW = new Date("2026-10-05T03:00:00Z"); // 한국 10/5 12시
@@ -81,18 +81,18 @@ describe("대시보드 통계", () => {
     const { usage } = await getDashboardStatsService({ now: NOW });
 
     expect(usage.day).toHaveLength(30);
-    expect(usage.day.at(-1)).toEqual({ key: "2026-10-05", teachers: 2, students: 30, kioskUses: 7 });
-    expect(usage.day.at(-2)).toEqual({ key: "2026-10-04", teachers: 0, students: 0, kioskUses: 0 });
-    expect(usage.day.find((d) => d.key === "2026-09-27")).toEqual({ key: "2026-09-27", teachers: null, students: null, kioskUses: null });
+    expect(usage.day.at(-1)).toMatchObject({ key: "2026-10-05", teachers: 2, students: 30, kioskUses: 7 });
+    expect(usage.day.at(-2)).toMatchObject({ key: "2026-10-04", teachers: 0, students: 0, kioskUses: 0 });
+    expect(usage.day.find((d) => d.key === "2026-09-27")).toMatchObject({ key: "2026-09-27", teachers: null, students: null, kioskUses: null });
 
     expect(usage.week).toHaveLength(12);
-    expect(usage.week.at(-1)).toEqual({ key: "2026-10-05", teachers: 2, students: 30, kioskUses: 7 });
+    expect(usage.week.at(-1)).toMatchObject({ key: "2026-10-05", teachers: 2, students: 30, kioskUses: 7 });
     // 주별 사람 수 기록이 없는 주는 null, 키오스크는 일별 합
-    expect(usage.week.at(-2)).toEqual({ key: "2026-09-28", teachers: null, students: null, kioskUses: 3 });
+    expect(usage.week.at(-2)).toMatchObject({ key: "2026-09-28", teachers: null, students: null, kioskUses: 3 });
     expect(usage.week.at(-3).kioskUses).toBeNull();
 
-    expect(usage.month.at(-1)).toEqual({ key: "2026-10", teachers: 3, students: 31, kioskUses: 9 });
-    expect(usage.month.at(-2)).toEqual({ key: "2026-09", teachers: null, students: null, kioskUses: 1 });
+    expect(usage.month.at(-1)).toMatchObject({ key: "2026-10", teachers: 3, students: 31, kioskUses: 9 });
+    expect(usage.month.at(-2)).toMatchObject({ key: "2026-09", teachers: null, students: null, kioskUses: 1 });
     expect(usage.month.at(-3).kioskUses).toBeNull();
   });
 });
@@ -120,5 +120,25 @@ describe("새로 가입한 선생님", () => {
     expect(newSignups.recent.map((r) => r.email)).toEqual(["ne****@test.com", "we***@test.com", "ol***@test.com"]);
     expect(newSignups.recent[1]).toMatchObject({ classes: 1, students: 2 });
     expect(newSignups.recent[0]).toMatchObject({ classes: 0, students: 0, lastSeenAt: null });
+  });
+});
+
+describe("가입한 교사 누적", () => {
+  it("일·주·월 끝까지 가입한 수 (가입 날짜 없는 예전 계정은 처음부터 포함)", () => {
+    const signupDays = [
+      { _id: null, n: 3 },
+      { _id: "2026-09-30", n: 2 },
+      { _id: "2026-10-04", n: 1 },
+      { _id: "2026-10-05", n: 4 },
+    ];
+    const s = buildSignupSeries({
+      dayKeys: ["2026-10-03", "2026-10-04", "2026-10-05"],
+      weekKeys: ["2026-09-28", "2026-10-05"],
+      monthKeys: ["2026-09", "2026-10"],
+      signupDays,
+    });
+    expect(s.day.map((d) => d.teachersTotal)).toEqual([5, 6, 10]);
+    expect(s.week.map((d) => d.teachersTotal)).toEqual([6, 10]); // 9/28~10/4 주 끝까지 6명
+    expect(s.month.map((d) => d.teachersTotal)).toEqual([5, 10]);
   });
 });

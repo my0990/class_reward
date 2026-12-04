@@ -1,6 +1,7 @@
 "use client";
 // 관리자 대시보드: 일별·주별·월별 이용자 꺾은선 그래프
-// - 위의 일/주/월 버튼 하나로 세 그래프(교사·학생·키오스크)가 함께 바뀐다
+// - 위의 일/주/월 버튼 하나로 네 그래프(가입한 교사 누적·접속한 교사·학생·키오스크)가 함께 바뀐다
+// - 그래프마다 오늘·이번 주·이번 달 숫자를 함께 (누적 그래프는 지금 전체 + 오늘·이번 주·이번 달 늘어난 수)
 // - 그래프마다 한 가지 값만 그린다 → 범례 없이 제목이 이름 (단위가 달라 한 그래프에 섞지 않음)
 // - 기록을 시작하기 전 기간(null)은 선을 끊어서 비워 둔다 (0으로 보이지 않게)
 // - 마우스/터치: 세로선 + 툴팁, "표로 보기"로 숫자 확인
@@ -13,6 +14,7 @@ const PERIODS = [
 ];
 
 const CHARTS = [
+  { field: "teachersTotal", title: "가입한 교사 (누적)", unit: "명", growth: true },
   { field: "teachers", title: "접속한 교사", unit: "명" },
   { field: "students", title: "접속한 학생", unit: "명" },
   { field: "kioskUses", title: "키오스크 사용", unit: "번" },
@@ -42,7 +44,7 @@ const longLabel = (period, key) => {
   return `${num(key.slice(5, 7))}/${num(key.slice(8, 10))}`;
 };
 
-export function LineChart({ title, unit, period, points }) {
+export function LineChart({ title, unit, period, points, summary }) {
   const [hover, setHover] = useState(null);
   const [showTable, setShowTable] = useState(false);
   const current = PERIODS.find((p) => p.id === period).current;
@@ -77,14 +79,27 @@ export function LineChart({ title, unit, period, points }) {
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">{title}</h3>
         <div className="flex items-center gap-3 text-sm text-slate-500">
-          <span>
-            {current} {last?.value == null ? "-" : `${last.value.toLocaleString()}${unit}`}
-          </span>
+          {!summary && (
+            <span>
+              {current} {last?.value == null ? "-" : `${last.value.toLocaleString()}${unit}`}
+            </span>
+          )}
           <button type="button" className="underline" onClick={() => setShowTable((v) => !v)}>
             {showTable ? "그래프로 보기" : "표로 보기"}
           </button>
         </div>
       </div>
+
+      {summary && (
+        <dl className="mb-2 grid grid-cols-3 gap-2 text-center">
+          {summary.map((s) => (
+            <div key={s.label} className="rounded-lg bg-slate-50 px-2 py-1.5">
+              <dt className="text-xs text-slate-500">{s.label}</dt>
+              <dd className="text-lg font-bold tabular-nums">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       {showTable ? (
         <div className="max-h-[230px] overflow-y-auto">
@@ -195,6 +210,22 @@ export function LineChart({ title, unit, period, points }) {
   );
 }
 
+/** 오늘·이번 주·이번 달 숫자 (누적 그래프는 그 기간에 늘어난 수) */
+function summaryOf(usage, chart) {
+  const fmt = (v) => (v == null ? "-" : `${chart.growth && v > 0 ? "+" : ""}${v.toLocaleString()}${chart.unit}`);
+  const cur = (p) => usage[p].at(-1)?.[chart.field] ?? null;
+  const grow = (p) => {
+    const now = cur(p);
+    const before = usage[p].at(-2)?.[chart.field];
+    return now == null || before == null ? null : now - before;
+  };
+  return [
+    { label: "오늘", value: fmt(chart.growth ? grow("day") : cur("day")) },
+    { label: "이번 주", value: fmt(chart.growth ? grow("week") : cur("week")) },
+    { label: "이번 달", value: fmt(chart.growth ? grow("month") : cur("month")) },
+  ];
+}
+
 export default function UsageTrends({ usage }) {
   const [period, setPeriod] = useState("day");
   const rows = usage[period];
@@ -219,17 +250,19 @@ export default function UsageTrends({ usage }) {
         </div>
       </div>
       <p className="text-xs text-slate-500">
-        일별 최근 30일 · 주별 최근 12주(월요일 시작) · 월별 최근 12달. 주별·월별 교사·학생은 그 기간에 한 번 이상 접속한 사람 수(중복 없음)이고,
+        일별 최근 30일 · 주별 최근 12주(월요일 시작) · 월별 최근 12달. 가입한 교사(누적)는 그 기간 끝까지 가입한 계정 수(탈퇴한 계정 제외)이고,
+        위 칸은 오늘·이번 주·이번 달 늘어난 수입니다. 주별·월별 접속한 교사·학생은 그 기간에 한 번 이상 접속한 사람 수(중복 없음)이고,
         키오스크는 사용 횟수의 합입니다. 개인 정보 없이 숫자만 저장하며, 기록을 시작하기 전 기간은 비워 둡니다.
       </p>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {CHARTS.map((c) => (
           <LineChart
             key={c.field}
             title={c.title}
             unit={c.unit}
             period={period}
-            points={rows.map((r) => ({ key: r.key, value: r[c.field] }))}
+            points={rows.map((r) => ({ key: r.key, value: r[c.field] ?? null }))}
+            summary={summaryOf(usage, c)}
           />
         ))}
       </div>
