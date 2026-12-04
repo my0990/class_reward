@@ -14,7 +14,6 @@ import StudentGrid from "./components/studentGrid";
 import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import { ManageProvider } from "./components/ManageContext";
-import RealNamesModal from "@/components/realNames/RealNamesModal";
 
 import { createStudentAccount, deleteStudentAccount, resetPwd } from "@/server-action/actions/account/account.action";
 export default function ManageContainer() {
@@ -44,9 +43,8 @@ export default function ManageContainer() {
         isError: isStudentsError,
         mutate: mutateStudentsData,
     } = useLiveStudents(classId) /* 바뀌었을 때만 다시 불러옴 */;
-    const [realNamesOpen, setRealNamesOpen] = useState(false);
     const TITLE_NUDGE = 8; // 큰 제목 글자는 보기에 살짝 더 왼쪽이 맞아 보여서 (px)
-    // 위쪽 버튼(실명·계정 생성)의 오른쪽 끝 = 표 첫 줄 '계정 삭제' 버튼의 오른쪽 끝, 제목의 왼쪽 끝 = '아이디' 글자의 왼쪽 끝
+    // 위쪽 버튼(계정 생성)의 오른쪽 끝 = 표 첫 줄 '계정 삭제' 버튼의 오른쪽 끝, 제목의 왼쪽 끝 = '아이디' 글자의 왼쪽 끝
     const topBarRef = useRef(null);
     const [topBarPad, setTopBarPad] = useState(0);
     useLayoutEffect(() => {
@@ -217,8 +215,6 @@ export default function ManageContainer() {
                             ? <div className="overflow-x-auto">
                                 {/* 오른쪽 끝을 아래 표의 '계정 삭제' 버튼 오른쪽 끝에 맞춤 (표 칸 너비에 따라 달라서 재서 맞춤) */}
                                 <div ref={topBarRef} className="flex justify-end gap-2" style={{ paddingRight: topBarPad }}>
-                                    {/* 실명: 이 브라우저에만 저장 (서버로 보내지 않음) */}
-                                    <button className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-700 hover:bg-orange-50" onClick={() => setRealNamesOpen(true)}>실명</button>
                                     <button className="border-2 bg-orange-300 rounded-lg p-[8px] cursor-pointer border-none font-bold hover:bg-orange-400" onClick={onCreateAccountclick}>계정 생성</button>
                                 </div>
                                 <StudentGrid />
@@ -230,7 +226,6 @@ export default function ManageContainer() {
                 <DeleteModal />
                 <ResetModal />
                 <DetailModal />
-                <RealNamesModal open={realNamesOpen} onClose={() => setRealNamesOpen(false)} students={studentsData} />
             </div>
         </ManageProvider>
     )

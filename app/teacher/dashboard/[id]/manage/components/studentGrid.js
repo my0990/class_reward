@@ -7,7 +7,8 @@ import { useParams } from "next/navigation";
 import { mutate } from "swr";
 import { toast } from "react-hot-toast";
 import { updateStudentProfileByTeacher } from "@/server-action/actions/account/studentProfile.action";
-import { useStudentNick } from "@/components/realNames/RealNamesProvider";
+import { useStudentNick, useRealNames } from "@/components/realNames/RealNamesProvider";
+import { cleanName, MAX_NAME } from "@/lib/realNames/realNames";
 
 // 비밀번호 초기화·계정 삭제 버튼
 // 컴포넌트 안에서 만들면 목록이 새로 그려질 때마다(대표 지정 등) 버튼이 새로 생겨서
@@ -36,6 +37,17 @@ export default function StudentGrid() {
   const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명). 별명 고치는 칸에는 쓰지 않음
     const { currencyEmoji, currencyName, studentsData, onDetailClick, onResetClick, onDeleteClick } = useManageContext();
     const { id: classId } = useParams();
+    const realNames = useRealNames();
+
+    // 이름(실명): 이 브라우저에만 저장, 서버로 보내지 않음
+    const saveRealName = (student, value) => {
+        const name = cleanName(value);
+        const next = { ...realNames.names };
+        if (name) next[student.userId] = name;
+        else delete next[student.userId];
+        realNames.setNames(next);
+        return true;
+    };
 
     // 표에서 별명을 눌러 바로 고치기
     const saveNickname = async (student, value) => {
@@ -58,6 +70,7 @@ export default function StudentGrid() {
                         <tr className="text-center text-[1.1rem] lg:text-[1.2rem]">
                             <th><span data-id-head>아이디</span></th>
                             <th>닉네임</th>
+                            <th title="이름(실명)은 이 컴퓨터의 브라우저에만 저장되고 서버로 보내지 않아요">이름 <span className="text-[0.75rem] font-normal text-gray-400">이 컴퓨터에만</span></th>
                             <th>{currencyEmoji} 소지{currencyName}</th>
                             <th title="대표는 친구에게 화폐 지급·회수를 신청할 수 있어요 (승인 센터에서 확인)">⭐ 대표</th>
                             <th>계정 관리</th>
@@ -74,6 +87,15 @@ export default function StudentGrid() {
                                         placeholder="별명"
                                         onSave={(v) => saveNickname(a, v)}
                                         className="mx-auto flex h-[36px] w-full max-w-[200px] items-center justify-center rounded-lg px-[8px] pr-[24px] text-center"
+                                    />
+                                </td>
+                                <td className="p-[4px]">
+                                    <EditableText
+                                        value={realNames.names?.[a.userId] ?? ""}
+                                        maxLength={MAX_NAME}
+                                        placeholder="이름"
+                                        onSave={(v) => saveRealName(a, v)}
+                                        className="mx-auto flex h-[36px] w-full max-w-[160px] items-center justify-center rounded-lg px-[8px] pr-[24px] text-center"
                                     />
                                 </td>
                                 <td>{a.money}{currencyName}</td>
