@@ -14,7 +14,8 @@ import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 // daisyUI 버튼의 등장 애니메이션 때문에 떨리는 것처럼 보인다 → 밖에 둔다
 function ActionButtons({ student, compact, onResetClick, onDeleteClick }) {
     return (
-        <div className={`flex justify-center ${compact ? "gap-[6px]" : "gap-[8px]"}`}>
+        // PC 표에서는 오른쪽 끝에 붙여 위의 '계정 생성' 버튼과 오른쪽 끝을 맞춘다
+        <div className={`flex ${compact ? "justify-center gap-[6px]" : "justify-end gap-[8px]"}`}>
             <button
                 onClick={() => onResetClick(student)}
                 className={`btn border-0 bg-green-500 text-white ${compact ? "btn-sm text-[0.75rem]" : "text-[0.8rem]"}`}
@@ -60,7 +61,7 @@ export default function StudentGrid() {
                             <th>닉네임</th>
                             <th>{currencyEmoji} 소지{currencyName}</th>
                             <th title="대표는 친구에게 화폐 지급·회수를 신청할 수 있어요 (승인 센터에서 확인)">⭐ 대표</th>
-                            <th>계정 관리</th>
+                            <th className="pr-4 text-right">계정 관리</th>
                         </tr>
                     </thead>
                     <tbody className="text-center">
@@ -80,7 +81,7 @@ export default function StudentGrid() {
                                 <td>
                                     <RepToggle student={a} />
                                 </td>
-                                <td className="p-[8px]">
+                                <td className="p-[8px] pr-4">
                                     <ActionButtons student={a} onResetClick={onResetClick} onDeleteClick={onDeleteClick} />
                                 </td>
                             </tr>
