@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 
-export default function EditableText({ value, onSave, multiline = false, maxLength, placeholder = "", className = "", display }) {
+// onMove(dir): 있으면 Enter·Tab·↓는 저장하고 다음 칸(1), Shift+Tab·↑는 이전 칸(-1)으로 / startEditing: 값이 바뀌면(0 아님) 바로 고치기 시작
+export default function EditableText({ value, onSave, multiline = false, maxLength, placeholder = "", className = "", display, onMove, startEditing = 0 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? "");
   const [busy, setBusy] = useState(false);
@@ -16,6 +17,9 @@ export default function EditableText({ value, onSave, multiline = false, maxLeng
     if (!editing) setDraft(value ?? "");
   }, [value, editing]);
   useEffect(() => {
+    if (startEditing) setEditing(true);
+  }, [startEditing]);
+  useEffect(() => {
     if (editing) {
       // preventScroll: 포커스할 때 브라우저가 화면을 움직이지 않게 (편집을 누르면 화면이 들썩이던 것)
       ref.current?.focus({ preventScroll: true });
@@ -24,13 +28,17 @@ export default function EditableText({ value, onSave, multiline = false, maxLeng
   }, [editing]);
 
   const save = async () => {
-    if (busy) return;
-    if ((draft ?? "") === (value ?? "")) return setEditing(false);
+    if (busy) return false;
+    if ((draft ?? "") === (value ?? "")) {
+      setEditing(false);
+      return true;
+    }
     setBusy(true);
     const ok = await onSave(draft);
     setBusy(false);
     if (ok) setEditing(false);
     else ref.current?.focus({ preventScroll: true });
+    return Boolean(ok);
   };
   const cancel = () => {
     setDraft(value ?? "");
@@ -66,6 +74,15 @@ export default function EditableText({ value, onSave, multiline = false, maxLeng
       onChange: (e) => setDraft(e.target.value),
       onKeyDown: (e) => {
         if (e.nativeEvent.isComposing) return; // 한글 입력 중
+        if (onMove) {
+          const dir =
+            e.key === "Enter" || e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey) ? 1 : e.key === "ArrowUp" || (e.key === "Tab" && e.shiftKey) ? -1 : 0;
+          if (dir) {
+            e.preventDefault();
+            save().then((ok) => ok && onMove(dir));
+            return;
+          }
+        }
         if (e.key === "Enter") save();
         if (e.key === "Escape") {
           e.stopPropagation(); // 창(모달)까지 닫히지 않게

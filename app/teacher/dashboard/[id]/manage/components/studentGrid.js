@@ -40,6 +40,12 @@ export default function StudentGrid() {
     const { currencyEmoji, currencyName, studentsData, onDetailClick, onResetClick, onDeleteClick } = useManageContext();
     const { id: classId } = useParams();
     const realNames = useRealNames();
+    // 이름 칸: Enter·Tab·↓로 다음 학생, Shift+Tab·↑로 이전 학생 이름 칸을 바로 열기 (t: 같은 줄을 다시 열 때도 바뀌게)
+    const [nameEdit, setNameEdit] = useState(null); // { idx, t }
+    const moveName = (i, dir) => {
+        const next = i + dir;
+        if (next >= 0 && next < (studentsData?.length ?? 0)) setNameEdit({ idx: next, t: Date.now() });
+    };
 
     // 이름(실명): 이 브라우저에만 저장, 서버로 보내지 않음
     const saveRealName = (student, value) => {
@@ -84,7 +90,7 @@ export default function StudentGrid() {
                         </tr>
                     </thead>
                     <tbody className="text-center">
-                        {studentsData?.map((a) => (
+                        {studentsData?.map((a, i) => (
                             <tr key={a.userId}>
                                 <td onClick={() => onDetailClick(a)} className="cursor-pointer rounded-xl transition-all hover:bg-orange-200">{a.userId}</td>
                                 <td className="p-[4px]">
@@ -102,6 +108,8 @@ export default function StudentGrid() {
                                         maxLength={MAX_NAME}
                                         placeholder="이름"
                                         onSave={(v) => saveRealName(a, v)}
+                                        onMove={(dir) => moveName(i, dir)}
+                                        startEditing={nameEdit?.idx === i ? nameEdit.t : 0}
                                         className="mx-auto flex h-[36px] w-full max-w-[160px] items-center justify-center rounded-lg px-[8px] pr-[24px] text-center"
                                     />
                                 </td>
