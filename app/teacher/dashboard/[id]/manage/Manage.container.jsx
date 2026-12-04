@@ -184,7 +184,8 @@ export default function ManageContainer() {
                     <div>
                         {classData?.uniqueNickname
                             ? <div className="overflow-x-auto">
-                                <div className="flex justify-end gap-2">
+                                {/* 표 칸 안쪽 여백(16px)만큼 들여서 오른쪽 끝을 아래 삭제 버튼과 맞춤 */}
+                                <div className="flex justify-end gap-2 sm:pr-4">
                                     {/* 실명: 이 브라우저에만 저장 (서버로 보내지 않음) */}
                                     <button className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-700 hover:bg-orange-50" onClick={() => setRealNamesOpen(true)}>실명</button>
                                     <button className="border-2 bg-orange-300 rounded-lg p-[8px] cursor-pointer border-none font-bold hover:bg-orange-400" onClick={onCreateAccountclick}>계정 생성</button>
