@@ -65,14 +65,16 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
                                 QR을 찍거나, 주소창에 <b className="text-orange-600">{SITE}</b>를 쓰고 <b>[학생 로그인]</b>을 눌러요.
                             </Step>
                             <Step n={2} title="아이디 쓰기">
-                                우리 반 앞부분 + 내 번호예요.
-                                <span className="mt-1 flex flex-wrap items-center gap-2 text-[1rem] sm:text-[1.1rem]">
-                                    <span className="rounded-lg bg-orange-50 px-2 py-0.5 font-bold text-orange-600 ring-1 ring-orange-200">{prefix}</span>
-                                    +
-                                    <span className="rounded-lg bg-green-50 px-2 py-0.5 font-bold text-green-600 ring-1 ring-green-200">7번</span>
-                                    →
-                                    <b>{prefix}7</b>
+                                우리 반 고유 아이디{" "}
+                                <b className="rounded-lg bg-orange-50 px-2 py-0.5 text-[1.15em] text-orange-600 ring-1 ring-orange-200">{prefix}</b>
+                                {" "}뒤에 <b className="text-green-600">내 번호</b>를 붙여 써요.
+                                <span className="mt-2 grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 px-4 py-2 text-[1rem] sm:text-[1.1rem]">
+                                    <span className="text-gray-500">3번이면</span><span>→</span>
+                                    <b><span className="text-orange-600">{prefix}</span><span className="text-green-600">3</span></b>
+                                    <span className="text-gray-500">12번이면</span><span>→</span>
+                                    <b><span className="text-orange-600">{prefix}</span><span className="text-green-600">12</span></b>
                                 </span>
+                                <span className="mt-1 block text-[0.95em] text-gray-500">띄어쓰기 없이 붙여 써요. 번호 앞에 0을 쓰지 않아요. ({prefix}03 ✕)</span>
                             </Step>
                             <Step n={3} title="비밀번호 쓰기">
                                 처음 비밀번호는 <b className="text-[1.15em] tracking-wider">{DEFAULT_STUDENT_PASSWORD}</b>이에요.
