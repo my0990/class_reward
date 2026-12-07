@@ -3,7 +3,7 @@
 import { toast } from "react-hot-toast";
 import { useState } from "react"
 import { mutate } from "swr";
-import { checkUniqueNickname } from "@/server-action/actions/account/account.action";
+import { checkUniqueNickname, checkUniqueNicknameAvailable } from "@/server-action/actions/account/account.action";
 import { withIGa } from "@/util/text/josa";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/studentPassword";
 
@@ -16,15 +16,43 @@ export default function CreateUniqueNickname({ classId }) {
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [reveal, setReveal] = useState(false);
+    // 중복 확인 결과: { value, ok, message } — 입력을 바꾸면 다시 확인해야 함
+    const [checked, setChecked] = useState(null);
+    const [isChecking, setIsChecking] = useState(false);
+
+    // 공통 입력 검사: 문제 있으면 안내 문구, 괜찮으면 null
+    const validate = (v) => {
+        if (!v) return "아이디 앞부분을 입력해 주세요.";
+        if (/\d/.test(v)) return "숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.";
+        if (!RULE.test(v)) return "한글 또는 영어로 2~10자를 써 주세요. 띄어쓰기·특수문자는 쓸 수 없어요.";
+        return null;
+    };
+
+    const onCheck = async () => {
+        if (isChecking) return;
+        const v = value.trim();
+        const msg = validate(v);
+        if (msg) return setError(msg);
+        setIsChecking(true);
+        try {
+            const data = await checkUniqueNicknameAvailable({ uniqueNickname: v, classId });
+            if (data?.result) setChecked({ value: v, ok: data.available, message: data.message });
+            else setError(data?.message || "중복 확인을 하지 못했어요.");
+        } catch {
+            setError("잠시 문제가 생겼어요. 다시 시도해 주세요.");
+        } finally {
+            setIsChecking(false);
+        }
+    };
 
     const onSubmit = async (e) => {
         e?.preventDefault();
         if (isLoading) return;
         // 앞뒤 공백 제거: 한 번 정하면 못 바꾸므로, 공백이 학생 아이디에 영원히 남지 않게
         const v = value.trim();
-        if (!v) return setError("아이디 앞부분을 입력해 주세요.");
-        if (/\d/.test(v)) return setError("숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.");
-        if (!RULE.test(v)) return setError("한글 또는 영어로 2~10자를 써 주세요. 띄어쓰기·특수문자는 쓸 수 없어요.");
+        const msg = validate(v);
+        if (msg) return setError(msg);
+        if (checked?.value !== v || !checked.ok) return setError("먼저 중복 확인을 해 주세요.");
         setIsLoading(true);
         try {
             const data = await checkUniqueNickname({ uniqueNickname: v, classId });
@@ -33,6 +61,7 @@ export default function CreateUniqueNickname({ classId }) {
                 mutate(`/api/classData/${classId}`);
                 return;
             }
+            setChecked(null);
             setError(data?.message || `${withIGa(`'${v}'`)} 이미 쓰이고 있어요. 다른 앞부분을 정해 주세요.`);
         } catch {
             // 네트워크 오류 등: 버튼이 계속 막히지 않게
@@ -89,22 +118,38 @@ export default function CreateUniqueNickname({ classId }) {
 
             {/* 입력 */}
             <form onSubmit={onSubmit} className="mx-auto mt-7 flex max-w-[360px] flex-col gap-2">
-                <input
-                    value={value}
-                    onChange={(e) => {
-                        setValue(e.target.value);
-                        setError("");
-                    }}
-                    maxLength={10}
-                    placeholder="예: 꿈틀"
-                    aria-label="학생 아이디 앞부분"
-                    className="rounded-xl border-2 border-gray-300 p-3 text-center text-[1.1rem] outline-orange-400"
-                />
+                <div className="flex gap-2">
+                    <input
+                        value={value}
+                        onChange={(e) => {
+                            setValue(e.target.value);
+                            setError("");
+                            setChecked(null);
+                        }}
+                        maxLength={10}
+                        placeholder="예: 꿈틀"
+                        aria-label="학생 아이디 앞부분"
+                        className="min-w-0 flex-1 rounded-xl border-2 border-gray-300 p-3 text-center text-[1.1rem] outline-orange-400"
+                    />
+                    <button
+                        type="button"
+                        onClick={onCheck}
+                        disabled={isChecking || !value.trim()}
+                        className="shrink-0 rounded-xl border-2 border-orange-400 px-4 font-bold text-orange-500 hover:bg-orange-50 disabled:opacity-50"
+                    >
+                        {isChecking ? "확인 중..." : "중복 확인"}
+                    </button>
+                </div>
                 <p className="text-center text-sm text-gray-500">
                     학생 아이디: {preview}1, {preview}2, {preview}3 …
                 </p>
+                {checked && !error && (
+                    <p className={`text-center text-sm font-semibold ${checked.ok ? "text-green-600" : "text-red-500"}`}>
+                        {checked.ok ? `'${checked.value}' ${checked.message}` : checked.message}
+                    </p>
+                )}
                 {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
-                <button type="submit" disabled={isLoading} className="rounded-xl bg-orange-400 p-3 font-bold text-white hover:bg-orange-500 disabled:opacity-60">
+                <button type="submit" disabled={isLoading || !checked?.ok} className="rounded-xl bg-orange-400 p-3 font-bold text-white hover:bg-orange-500 disabled:opacity-60">
                     {isLoading ? "정하는 중..." : "이 앞부분으로 정하기"}
                 </button>
             </form>

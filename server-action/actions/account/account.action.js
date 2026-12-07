@@ -1,7 +1,7 @@
 'use server'
 import { logError } from "@/lib/errorLog/errorLog";
 import { authorizeTeacherClass, getTeacherId } from "@/lib/auth/actionAuth";
-import { createStudentAccountService, deleteStudentAccountService, resetPwdService, checkUniqueNicknameService } from "@/server-action/service/account/account.service";
+import { createStudentAccountService, deleteStudentAccountService, resetPwdService, checkUniqueNicknameService, isUniqueNicknameAvailableService } from "@/server-action/service/account/account.service";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 // updatedStudentArr, uniqueNickname은 더 이상 쓰지 않는다 (서버가 DB에서 읽고 계산한다).
@@ -119,5 +119,17 @@ export async function checkUniqueNickname({ uniqueNickname, classId }) {
       result: false,
       message: error.message || "아이디 앞부분을 정하지 못했어요.",
     };
+  }
+}
+
+// 아이디 앞부분 중복 확인 (저장하지 않음)
+export async function checkUniqueNicknameAvailable({ uniqueNickname, classId }) {
+  try {
+    const auth = await authorizeTeacherClass(classId);
+    if (!auth.ok) return { result: false, message: auth.message };
+    return await isUniqueNicknameAvailableService({ uniqueNickname });
+  } catch (error) {
+    logError("checkUniqueNicknameAvailable error:", error);
+    return { result: false, message: error.message || "중복 확인을 하지 못했어요." };
   }
 }

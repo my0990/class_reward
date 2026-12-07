@@ -281,6 +281,20 @@ export async function resetPwdService({ student, teacher_id, classId }) {
 // 학급 고유 별명 = 학생 아이디 앞부분. 숫자가 들어가면 "반1"+"2"와 "반"+"12"처럼 아이디가 겹칠 수 있어서 금지한다.
 export const NICKNAME_RULE = /^[A-Za-z가-힣]{2,10}$/;
 
+/** 아이디 앞부분 중복 확인만 (저장하지 않음) */
+export async function isUniqueNicknameAvailableService({ uniqueNickname }) {
+  const nickname = String(uniqueNickname ?? "").trim();
+  if (!nickname) throw new Error("학생 아이디 앞부분을 입력해 주세요.");
+  if (!NICKNAME_RULE.test(nickname)) {
+    throw new Error("한글 또는 영어로 2~10자를 써 주세요. 숫자·띄어쓰기·특수문자는 쓸 수 없어요.");
+  }
+  const db = (await connectDB).db("data");
+  const taken = await db.collection("class_data").findOne({ uniqueNickname: nickname }, { projection: { _id: 1 } });
+  return taken
+    ? { result: true, available: false, message: "다른 학급에서 이미 쓰고 있어요. 다른 앞부분을 정해 주세요." }
+    : { result: true, available: true, message: "쓸 수 있어요!" };
+}
+
 export async function checkUniqueNicknameService({ teacher_id, classId, uniqueNickname }) {
   const nickname = String(uniqueNickname ?? "").trim();
 
