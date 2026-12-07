@@ -36,31 +36,40 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
             className="w-[calc(100%-24px)] max-w-[960px]"
         >
             {() => (
-                <div ref={boxRef} className={`overflow-y-auto bg-white p-[20px] sm:p-[36px] ${isFull ? "flex h-full flex-col justify-center" : "max-h-[90dvh] rounded-2xl"}`}>
-                    <div className="mb-[16px] flex items-center justify-between gap-3">
-                        <h2 className="text-[1.5rem] font-extrabold text-gray-800 sm:text-[2rem]">🍊 뀰에 로그인하는 방법</h2>
-                        <button
-                            type="button"
-                            onClick={toggleFull}
-                            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 max-sm:hidden"
-                        >
-                            {isFull ? "전체 화면 끄기" : "전체 화면"}
-                        </button>
-                    </div>
+                <div ref={boxRef} className={`relative overflow-y-auto bg-white p-[20px] sm:p-[36px] ${isFull ? "flex h-full flex-col justify-center" : "max-h-[90dvh] rounded-2xl"}`}>
+                    {/* 전체 화면 켜기/끄기: 항상 오른쪽 위 */}
+                    <button
+                        type="button"
+                        onClick={toggleFull}
+                        className={`absolute right-[16px] top-[16px] z-10 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 max-sm:hidden ${isFull ? "sm:right-[28px] sm:top-[24px] sm:text-base" : ""}`}
+                    >
+                        {isFull ? "전체 화면 끄기" : "전체 화면"}
+                    </button>
 
-                    <div className="grid items-center gap-[24px] md:grid-cols-[auto_1fr]">
+                    <h2 className={`mb-[20px] text-center font-extrabold text-gray-800 ${isFull ? "text-[2rem] sm:text-[3rem]" : "text-[1.5rem] sm:text-[2rem]"}`}>
+                        🍊 뀰에 로그인하는 방법
+                    </h2>
+
+                    {/* QR과 안내를 가운데로 모아서 오른쪽이 비지 않게 */}
+                    <div className={`mx-auto flex w-fit max-w-full flex-col items-center md:flex-row md:items-center ${isFull ? "gap-[32px] md:gap-[64px]" : "gap-[24px] md:gap-[40px]"}`}>
                         {/* QR */}
-                        <div className="flex flex-col items-center gap-2">
+                        <div className="flex shrink-0 flex-col items-center gap-2">
                             <div className="rounded-2xl bg-white p-3 ring-4 ring-orange-300">
-                                <QRCodeSVG value={LOGIN_URL} size={240} level="M" marginSize={1} className="h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]" />
+                                <QRCodeSVG
+                                    value={LOGIN_URL}
+                                    size={512}
+                                    level="M"
+                                    marginSize={1}
+                                    className={isFull ? "h-[min(55vh,38vw)] w-[min(55vh,38vw)]" : "h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]"}
+                                />
                             </div>
-                            <p className="text-center text-[0.95rem] text-gray-600">
+                            <p className={`text-center text-gray-600 ${isFull ? "text-[1.3rem]" : "text-[0.95rem]"}`}>
                                 카메라로 찍으면 <b>학생 로그인</b> 화면이 열려요
                             </p>
                         </div>
 
                         {/* 순서 */}
-                        <ol className="flex flex-col gap-[14px] text-[1.05rem] leading-relaxed text-gray-700 sm:text-[1.2rem]">
+                        <ol className={`flex flex-col leading-relaxed text-gray-700 ${isFull ? "max-w-[720px] gap-[22px] text-[1.3rem] sm:text-[1.7rem]" : "max-w-[560px] gap-[14px] text-[1.05rem] sm:text-[1.2rem]"}`}>
                             <Step n={1} title="학생 로그인 화면 열기">
                                 QR을 찍거나, 주소창에 <b className="text-orange-600">{SITE}</b>를 쓰고 <b>[학생 로그인]</b>을 눌러요.
                             </Step>
@@ -68,7 +77,7 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
                                 우리 반 고유 아이디{" "}
                                 <b className="rounded-lg bg-orange-50 px-2 py-0.5 text-[1.15em] text-orange-600 ring-1 ring-orange-200">{prefix}</b>
                                 {" "}뒤에 <b className="text-green-600">내 번호</b>를 붙여 써요.
-                                <span className="mt-2 grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 px-4 py-2 text-[1rem] sm:text-[1.1rem]">
+                                <span className="mt-2 grid w-fit grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 px-4 py-2 text-[0.92em]">
                                     <span className="text-gray-500">3번이면</span><span>→</span>
                                     <b><span className="text-orange-600">{prefix}</span><span className="text-green-600">3</span></b>
                                     <span className="text-gray-500">12번이면</span><span>→</span>
@@ -95,7 +104,7 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
 function Step({ n, title, children }) {
     return (
         <li className="flex gap-3">
-            <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-orange-400 font-bold text-white sm:h-[36px] sm:w-[36px]">{n}</span>
+            <span className="flex h-[1.7em] w-[1.7em] shrink-0 items-center justify-center rounded-full bg-orange-400 font-bold text-white">{n}</span>
             <div className="min-w-0">
                 <div className="font-bold text-gray-900">{title}</div>
                 <div>{children}</div>
