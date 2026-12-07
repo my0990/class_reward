@@ -79,13 +79,16 @@ export default function CreateModal() {
             })}
           </div>
 
-          <button
-            className="btn sticky bottom-0 mt-[16px] w-full border-0 bg-orange-300 hover:bg-orange-400 disabled:bg-gray-200 disabled:text-gray-500"
-            onClick={() => onAccountCreate()}
-            disabled={busy || pickedCount === 0}
-          >
-            {busy ? "만드는 중..." : pickedCount === 0 ? "만들 번호를 골라 주세요" : `계정 ${pickedCount}개 만들기`}
-          </button>
+          {/* 아래에 붙는 버튼 줄: 흰 배경으로 창 아래 여백까지 덮어서, 스크롤해도 뒤의 이모지가 비치지 않게 */}
+          <div className="sticky bottom-0 -mx-[16px] -mb-[16px] mt-[8px] bg-white px-[16px] pb-[16px] pt-[8px] sm:-mx-[32px] sm:-mb-[32px] sm:px-[32px] sm:pb-[24px]">
+            <button
+              className="h-[48px] w-full rounded-lg bg-orange-300 font-bold hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+              onClick={() => onAccountCreate()}
+              disabled={busy || pickedCount === 0}
+            >
+              {busy ? "만드는 중..." : pickedCount === 0 ? "만들 번호를 골라 주세요" : `계정 ${pickedCount}개 만들기`}
+            </button>
+          </div>
         </div>
       )}
     </ModalTemplate>
