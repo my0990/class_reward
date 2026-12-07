@@ -2,6 +2,7 @@
 // 키오스크 화면 상단 바: [‹ 이전]  제목 (새로고침)  [처음으로]
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 export const kioskHome = (classId) => `/teacher/kiosk/${classId}`;
 
@@ -16,14 +17,9 @@ export function RefreshButton({ onClick }) {
         onClick();
       }}
       style={{ transform: `rotate(${rotation}deg)`, transition: "transform 0.5s ease-in-out" }}
-      className="p-1 hover:scale-105"
+      className="flex h-[40px] w-[40px] items-center justify-center rounded-full bg-orange-100 text-orange-500 hover:bg-orange-200 hover:text-orange-600"
     >
-      <svg width="32" height="32" viewBox="0 0 21 21" fill="none" aria-hidden="true">
-        <g fillRule="evenodd" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" transform="matrix(0 1 1 0 2.5 2.5)">
-          <path d="m3.98652376 1.07807068c-2.38377179 1.38514556-3.98652376 3.96636605-3.98652376 6.92192932 0 4.418278 3.581722 8 8 8s8-3.581722 8-8-3.581722-8-8-8" />
-          <path d="m4 1v4h-4" transform="matrix(1 0 0 -1 0 6)" />
-        </g>
-      </svg>
+      <ArrowPathIcon className="h-[26px] w-[26px] stroke-2" aria-hidden="true" />
     </button>
   );
 }

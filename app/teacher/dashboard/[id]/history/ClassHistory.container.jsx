@@ -11,6 +11,7 @@ import { historySentence, sentenceText, josa } from "@/util/history/historySente
 import { HISTORY_KINDS, getHistoryKind, isDepositType } from "../manage/utils/historyKind";
 import { formatHistoryDateParts, formatFullDate } from "../manage/utils/historyDate";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 const KIND_FILTERS = ["grant", "take", "buy", "quest", "donate", "use"];
 const PERIODS = [
@@ -222,9 +223,9 @@ export default function ClassHistoryContainer() {
             type="button"
             onClick={() => load()}
             disabled={loading}
-            className="ml-auto rounded-lg bg-white px-[12px] py-[4px] text-[0.85rem] font-medium hover:bg-gray-50 disabled:opacity-50"
+            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-white px-[12px] py-[4px] text-[0.85rem] font-medium hover:bg-gray-50 disabled:opacity-50"
           >
-            ↻ 새로고침
+            <ArrowPathIcon className={`h-4 w-4 stroke-2 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />새로고침
           </button>
         </div>
         <p className="text-[0.75rem] text-gray-500">거래 기록은 30일 동안 보관돼요. 같은 순간 여러 학생에게 처리된 기록은 한 줄로 묶어서 보여줘요.</p>

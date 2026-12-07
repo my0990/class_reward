@@ -15,6 +15,7 @@ import {
   listMyCurrencyRequests,
   cancelMyCurrencyRequest,
 } from "@/server-action/actions/request/repCurrency.action";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 const STATUS = {
   pending: { label: "기다리는 중", cls: "bg-amber-100 text-amber-800" },
@@ -215,8 +216,8 @@ export default function RepCurrencyContainer() {
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-lg font-bold">내 신청 (최근 30일)</h2>
-          <button type="button" onClick={loadMine} className="text-sm text-gray-600 underline">
-            ↻ 새로고침
+          <button type="button" onClick={loadMine} className="inline-flex items-center gap-1 rounded-lg bg-white px-[10px] py-[4px] text-sm font-medium text-gray-600 hover:bg-gray-50">
+            <ArrowPathIcon className="h-4 w-4 stroke-2" aria-hidden="true" />새로고침
           </button>
         </div>
         {mine.length === 0 ? (

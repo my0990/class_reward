@@ -13,6 +13,7 @@ import { listRequests, decideRequests } from "@/server-action/actions/request/re
 import { formatHistoryDateParts, formatFullDate } from "../manage/utils/historyDate";
 import { repeatBadge, repeatColors } from "@/util/quest/questRepeat";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 const byNumber = (a, b) => (Number(a.classNumber) || Infinity) - (Number(b.classNumber) || Infinity);
 
@@ -178,8 +179,8 @@ export default function ApprovalsContainer() {
           {tabBtn("pending", `대기 중${pendingCount ? ` ${pendingCount}` : ""}`)}
           {tabBtn("done", "처리 완료")}
         </div>
-        <button type="button" onClick={load} className="ml-auto rounded-lg bg-white px-[12px] py-[6px] text-[0.85rem] font-medium hover:bg-gray-50">
-          ↻ 새로고침
+        <button type="button" onClick={load} className="ml-auto inline-flex items-center gap-1 rounded-lg bg-white px-[12px] py-[6px] text-[0.85rem] font-medium hover:bg-gray-50">
+          <ArrowPathIcon className="h-4 w-4 stroke-2" aria-hidden="true" />새로고침
         </button>
       </div>
 
