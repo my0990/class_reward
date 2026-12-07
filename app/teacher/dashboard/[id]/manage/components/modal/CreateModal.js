@@ -21,7 +21,9 @@ export default function CreateModal() {
   return (
     <ModalTemplate id="CREATE_ACCOUNT" modalId={modalId} setModalId={setModalId} className="w-[calc(100%-24px)] max-w-[560px]">
       {({ close }) => (
-        <div className="max-h-[85dvh] overflow-y-auto p-[16px] sm:p-[32px]">
+        // 위(안내·번호)만 스크롤하고, 아래 버튼 줄은 스크롤 영역 밖에 둔다 → 버튼 아래로 이모지가 보이지 않음
+        <div className="flex max-h-[85dvh] flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto p-[16px] pb-[8px] sm:p-[32px] sm:pb-[12px]">
           <div className="mb-[12px] text-center sm:mb-[20px]">
             <h3 className="text-[1.2rem] font-bold sm:text-[1.5rem]">학생 계정 만들기</h3>
             <p className="mt-1 text-[0.9rem] text-gray-600 sm:text-[1rem]">만들 번호를 눌러 고른 뒤 아래 버튼을 눌러요. (1~40번)</p>
@@ -78,9 +80,10 @@ export default function CreateModal() {
               );
             })}
           </div>
+        </div>
 
-          {/* 아래에 붙는 버튼 줄: 흰 배경으로 창 아래 여백까지 덮어서, 스크롤해도 뒤의 이모지가 비치지 않게 */}
-          <div className="sticky bottom-0 -mx-[16px] -mb-[16px] mt-[8px] bg-white px-[16px] pb-[16px] pt-[8px] sm:-mx-[32px] sm:-mb-[32px] sm:px-[32px] sm:pb-[24px]">
+          {/* 아래 버튼 줄 (스크롤되지 않음) */}
+          <div className="shrink-0 rounded-b-2xl border-t border-gray-100 bg-white px-[16px] pb-[16px] pt-[10px] sm:px-[32px] sm:pb-[24px]">
             <button
               className="h-[48px] w-full rounded-lg bg-orange-300 font-bold hover:bg-orange-400 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
               onClick={() => onAccountCreate()}
