@@ -1,0 +1,105 @@
+'use client'
+// 학생 로그인 안내 화면 (TV·전자칠판에 띄워 두고 함께 보기)
+// - QR: 학생 로그인 화면으로 바로 이동
+// - 아이디 = 우리 반 앞부분 + 번호, 처음 비밀번호, 첫 로그인 때 새 비밀번호 정하기
+import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import ModalTemplate from "@/components/ui/common/ModalTemplate";
+import { DEFAULT_STUDENT_PASSWORD, STUDENT_PASSWORD_MIN } from "@/lib/auth/studentPassword";
+
+const LOGIN_PATH = "/auth/login/student";
+
+export default function LoginGuideModal({ modalId, setModalId, uniqueNickname }) {
+    const boxRef = useRef(null);
+    const [url, setUrl] = useState(`https://kkyul.kr${LOGIN_PATH}`);
+    const [isFull, setIsFull] = useState(false);
+    const prefix = uniqueNickname || "꿈틀";
+
+    // 지금 접속한 주소 기준 (테스트 서버에서도 맞게)
+    useEffect(() => setUrl(`${window.location.origin}${LOGIN_PATH}`), []);
+    useEffect(() => {
+        const onChange = () => setIsFull(!!document.fullscreenElement);
+        document.addEventListener("fullscreenchange", onChange);
+        return () => document.removeEventListener("fullscreenchange", onChange);
+    }, []);
+
+    const toggleFull = () => {
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else boxRef.current?.requestFullscreen?.().catch(() => {});
+    };
+    const host = url.replace(/^https?:\/\//, "").replace(LOGIN_PATH, "");
+
+    return (
+        <ModalTemplate
+            id="LOGIN_GUIDE"
+            modalId={modalId}
+            setModalId={setModalId}
+            onClose={() => document.fullscreenElement && document.exitFullscreen?.()}
+            className="w-[calc(100%-24px)] max-w-[960px]"
+        >
+            {() => (
+                <div ref={boxRef} className={`overflow-y-auto bg-white p-[20px] sm:p-[36px] ${isFull ? "flex h-full flex-col justify-center" : "max-h-[90dvh] rounded-2xl"}`}>
+                    <div className="mb-[16px] flex items-center justify-between gap-3">
+                        <h2 className="text-[1.5rem] font-extrabold text-gray-800 sm:text-[2rem]">🍊 뀰에 로그인하는 방법</h2>
+                        <button
+                            type="button"
+                            onClick={toggleFull}
+                            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 max-sm:hidden"
+                        >
+                            {isFull ? "전체 화면 끄기" : "전체 화면"}
+                        </button>
+                    </div>
+
+                    <div className="grid items-center gap-[24px] md:grid-cols-[auto_1fr]">
+                        {/* QR */}
+                        <div className="flex flex-col items-center gap-2">
+                            <div className="rounded-2xl bg-white p-3 ring-4 ring-orange-300">
+                                <QRCodeSVG value={url} size={240} level="M" marginSize={1} className="h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]" />
+                            </div>
+                            <p className="text-center text-[0.95rem] text-gray-600">
+                                카메라로 찍으면 <b>학생 로그인</b> 화면이 열려요
+                            </p>
+                        </div>
+
+                        {/* 순서 */}
+                        <ol className="flex flex-col gap-[14px] text-[1.05rem] leading-relaxed text-gray-700 sm:text-[1.2rem]">
+                            <Step n={1} title="학생 로그인 화면 열기">
+                                QR을 찍거나, 주소창에 <b className="text-orange-600">{host}</b>를 쓰고 <b>[학생 로그인]</b>을 눌러요.
+                            </Step>
+                            <Step n={2} title="아이디 쓰기">
+                                우리 반 앞부분 + 내 번호예요.
+                                <span className="mt-1 flex flex-wrap items-center gap-2 text-[1rem] sm:text-[1.1rem]">
+                                    <span className="rounded-lg bg-orange-50 px-2 py-0.5 font-bold text-orange-600 ring-1 ring-orange-200">{prefix}</span>
+                                    +
+                                    <span className="rounded-lg bg-green-50 px-2 py-0.5 font-bold text-green-600 ring-1 ring-green-200">7번</span>
+                                    →
+                                    <b>{prefix}7</b>
+                                </span>
+                            </Step>
+                            <Step n={3} title="비밀번호 쓰기">
+                                처음 비밀번호는 <b className="text-[1.15em] tracking-wider">{DEFAULT_STUDENT_PASSWORD}</b>이에요.
+                            </Step>
+                            <Step n={4} title="나만의 비밀번호 정하기">
+                                처음 로그인하면 새 비밀번호를 정해요. ({STUDENT_PASSWORD_MIN}자리 이상)
+                                <br />
+                                <span className="text-[0.95em] text-gray-500">친구에게 알려 주지 않아요. 잊어버리면 선생님께 말해요.</span>
+                            </Step>
+                        </ol>
+                    </div>
+                </div>
+            )}
+        </ModalTemplate>
+    );
+}
+
+function Step({ n, title, children }) {
+    return (
+        <li className="flex gap-3">
+            <span className="flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full bg-orange-400 font-bold text-white sm:h-[36px] sm:w-[36px]">{n}</span>
+            <div className="min-w-0">
+                <div className="font-bold text-gray-900">{title}</div>
+                <div>{children}</div>
+            </div>
+        </li>
+    );
+}

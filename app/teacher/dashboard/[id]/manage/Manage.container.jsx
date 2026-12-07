@@ -15,8 +15,7 @@ import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import { ManageProvider } from "./components/ManageContext";
 import { EmptyStudents } from "./components/AccountInfo";
-import { printLoginSlips } from "./components/printLoginSlips";
-import { useRealNames } from "@/components/realNames/RealNamesProvider";
+import LoginGuideModal from "./components/modal/LoginGuideModal";
 
 import { createStudentAccount, deleteStudentAccount, resetPwd } from "@/server-action/actions/account/account.action";
 export default function ManageContainer() {
@@ -26,7 +25,6 @@ export default function ManageContainer() {
     const [modalId, setModalId] = useState(null);
     const [picked, setPicked] = useState(null);
     const [studentArr, setStudentArr] = useState({});
-    const realNames = useRealNames();
 
     // 1~40 고정 렌더
     const nums = useMemo(() => Array.from({ length: 40 }, (_, i) => i + 1), []);
@@ -240,9 +238,9 @@ export default function ManageContainer() {
                                         <div ref={topBarRef} className="flex flex-wrap justify-end gap-2" style={{ paddingRight: topBarPad }}>
                                             <button
                                                 className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-600 hover:bg-orange-50"
-                                                onClick={() => printLoginSlips({ students: studentsData, names: realNames.names })}
+                                                onClick={() => setModalId("LOGIN_GUIDE")}
                                             >
-                                                🖨️ 로그인 안내 쪽지
+                                                📱 학생 로그인 안내
                                             </button>
                                             <button
                                                 className="rounded-lg bg-orange-300 p-[8px] font-bold hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
@@ -263,6 +261,7 @@ export default function ManageContainer() {
                 <DeleteModal />
                 <ResetModal />
                 <DetailModal />
+                <LoginGuideModal modalId={modalId} setModalId={setModalId} uniqueNickname={classData.uniqueNickname} />
             </div>
         </ManageProvider>
     )

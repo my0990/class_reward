@@ -1,5 +1,4 @@
 'use client'
-export const LOGIN_SITE = "kkyul.kr";
 
 /** 학생 계정이 하나도 없을 때 */
 export function EmptyStudents({ onCreate }) {
