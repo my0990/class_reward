@@ -1,87 +1,113 @@
 'use client'
+// 학생 아이디 앞부분 정하기 (학급마다 한 번, 정하면 바꿀 수 없음) — 학생 아이디 = 앞부분 + 번호
 import { toast } from "react-hot-toast";
-import { useState, useRef } from "react"
+import { useState } from "react"
 import { mutate } from "swr";
 import { checkUniqueNickname } from "@/server-action/actions/account/account.action";
-export default function CreateUniqueNickname({classId}) {
-    const [error, setError] = useState(false);
+import { withIGa } from "@/util/text/josa";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/studentPassword";
+
+const EXAMPLE = "꿈틀";
+// 서버 규칙(account.service NICKNAME_RULE)과 같게
+const RULE = /^[A-Za-z가-힣]{2,10}$/;
+
+export default function CreateUniqueNickname({ classId }) {
+    const [value, setValue] = useState("");
+    const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
-    const [isClick,setIsClick] = useState(false);
-    const ref = useRef();
-    const onClick = (e) => {
+    const [reveal, setReveal] = useState(false);
 
-        if (isLoading) {
-            return
-        } else {
-            setIsLoading(true);
-            // ✅ 앞뒤 공백 제거: 한번 생성하면 수정이 불가능한 필드라서,
-            // 공백이 그대로 들어가면 학생 로그인 아이디에 영구히 공백이 박힘
-            const value = ref.current.value.trim();
-
-            if (value === '') {
-
-                setError("아무것도 입력되어 있지 않습니다")
-                setIsLoading(false);
-                return
-            } else if (/\d/.test(value)) {
-                setError("숫자는 입력할 수 없습니다")
-                setIsLoading(false);
-                return
+    const onSubmit = async (e) => {
+        e?.preventDefault();
+        if (isLoading) return;
+        // 앞뒤 공백 제거: 한 번 정하면 못 바꾸므로, 공백이 학생 아이디에 영원히 남지 않게
+        const v = value.trim();
+        if (!v) return setError("아이디 앞부분을 입력해 주세요.");
+        if (/\d/.test(v)) return setError("숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.");
+        if (!RULE.test(v)) return setError("한글 또는 영어로 2~10자를 써 주세요. 띄어쓰기·특수문자는 쓸 수 없어요.");
+        setIsLoading(true);
+        try {
+            const data = await checkUniqueNickname({ uniqueNickname: v, classId });
+            if (data?.result === true) {
+                toast.success("학생 아이디 앞부분을 정했어요.");
+                mutate(`/api/classData/${classId}`);
+                return;
             }
-            checkUniqueNickname({ uniqueNickname: value, classId: classId }).then((data) => {
-
-                if (data.result === true) {
-                    toast.success('고유 별명을 등록하였습니다.')
-                    mutate(`/api/classData/${classId}`)
-                } else {
-                    setError(data.message || (value + '은(는) 이미 존재하는 별명입니다.'))
-                    setIsLoading(false);
-                }
-            }).catch(() => {
-                // ✅ 네트워크 오류나 서버 액션 호출 자체가 실패했을 때
-                // isLoading이 계속 true로 남아 "확인" 버튼이 영원히 막히는 문제를 방지
-                setError("요청 중 오류가 발생했습니다. 다시 시도해주세요.")
-                setIsLoading(false);
-            })
+            setError(data?.message || `${withIGa(`'${v}'`)} 이미 쓰이고 있어요. 다른 앞부분을 정해 주세요.`);
+        } catch {
+            // 네트워크 오류 등: 버튼이 계속 막히지 않게
+            setError("잠시 문제가 생겼어요. 다시 시도해 주세요.");
+        } finally {
+            setIsLoading(false);
         }
+    };
 
-    }
+    const preview = RULE.test(value.trim()) ? value.trim() : EXAMPLE;
+
     return (
-        <div className="text-[1.05rem] sm:text-[1.4rem]">
-            <fieldset className="border-2 border-black p-[12px] sm:p-[16px] rounded-xl">
-                <legend>
-                    고유 닉네임 입력
-                </legend>
-                <ol>
-                    <li>
-                        1. 고유 닉네임은 학급 번호를 추가하여 학생들의 계정 아이디가 됩니다. <br></br>
-                        계정 아이디 -&#62; 고유아이디 + 학급번호<br></br>
-                        ex&#41; <span className="text-orange-500">꿈틀</span>이 고유닉네임이라면 학생들 아이디는 꿈틀1, 꿈틀2, 꿈틀3... 가 됩니다.
-                    </li>
-                    <li className="mt-[8px] flex flex-wrap">
-                        <div>고유 닉네임이 <span className="text-orange-500">쿠키</span>, 학생의 학급 번호가 <span className="text-green-500">3</span>번이라면 학생 아이디는 뭐가 될까요?</div>
-                        {isClick ? <div className="ml-[8px] text-orange-500">쿠키<span className="text-green-500">3</span></div> : <div onClick={()=>setIsClick(true)} className="cursor-pointer ml-[8px] w-[50px] bg-gray-500"></div>}
-                    </li>
-                    <li className="mt-[8px]">
-                        2. 학생들은 계정 아이디와 비밀번호를 입력하여 로그인합니다. 초기 비밀번호는 12345678이며, 처음 로그인할 때 새 비밀번호를 정합니다.
-                    </li>
+        <section className="rounded-2xl bg-white p-[16px] text-[1rem] leading-relaxed text-gray-700 sm:p-[28px] sm:text-[1.1rem]">
+            <h2 className="text-[1.3rem] font-extrabold text-gray-800 sm:text-[1.6rem]">학생 아이디 앞부분 정하기</h2>
+            <p className="mt-1 text-gray-500">학생 계정을 만들기 전에 한 번만 정해요.</p>
 
-                    <li className="mt-[8px] bg-red-400">
-                        3. 한번 생성한 후에는 수정할 수 없습니다!!!!
-                    </li>
-                    <li className="mt-[8px]">
-                        4. 숫자는 입력할 수 없습니다.
-                    </li>
-
-                </ol>
-                <div className="flex justifty-center flex-col items-center mt-[32px]">
-                    <div className="flex flex-col">
-                        <input ref={ref} placeholder="고유 별명을 입력하세요" className="mb-[8px] outline-orange-400 p-[8px] rounded-lg border-gray-300 border-2" />
-                        <div className="text-red-500 text-[1rem] text-center">{error}</div>
-                        <button onClick={onClick} className="bg-orange-300 p-[8px] mt-[8px] rounded-lg hover:bg-orange-500">확인</button>
-                    </div>
+            {/* 아이디 만들어지는 방식 */}
+            <div className="mt-5 rounded-xl bg-orange-50 p-4">
+                <p className="font-bold text-gray-800">학생 아이디 = 앞부분 + 번호</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[1.05rem]">
+                    <span className="rounded-lg bg-white px-3 py-1 font-bold text-orange-600 ring-1 ring-orange-200">{EXAMPLE}</span>
+                    <span>+</span>
+                    <span className="rounded-lg bg-white px-3 py-1 font-bold text-green-600 ring-1 ring-green-200">1번</span>
+                    <span>→</span>
+                    <span className="font-bold">
+                        <span className="text-orange-600">{EXAMPLE}</span><span className="text-green-600">1</span>
+                    </span>
+                    <span className="text-gray-500">(그다음은 {EXAMPLE}2, {EXAMPLE}3 …)</span>
                 </div>
-            </fieldset>
-        </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.95rem]">
+                    <span>맞혀 보기: 앞부분이 <b className="text-orange-600">{EXAMPLE}</b>, 번호가 <b className="text-green-600">7번</b>이면?</span>
+                    {reveal ? (
+                        <b><span className="text-orange-600">{EXAMPLE}</span><span className="text-green-600">7</span></b>
+                    ) : (
+                        <button type="button" onClick={() => setReveal(true)} className="rounded-md bg-gray-200 px-3 py-0.5 text-sm text-gray-600 hover:bg-gray-300">
+                            정답 보기
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* 꼭 알아 두기 */}
+            <ul className="mt-5 space-y-2">
+                <li className="rounded-lg bg-red-50 px-3 py-2 font-bold text-red-600">한 번 정하면 바꿀 수 없어요.</li>
+                <li className="flex gap-2"><span className="text-orange-500">•</span>한글 또는 영어 2~10자로 써요. 숫자·띄어쓰기·특수문자는 쓸 수 없어요.</li>
+                <li className="flex gap-2"><span className="text-orange-500">•</span>다른 선생님이 이미 쓰는 앞부분은 쓸 수 없어요.</li>
+                <li className="flex gap-2">
+                    <span className="text-orange-500">•</span>
+                    <span>
+                        학생은 아이디와 비밀번호로 로그인해요. 처음 비밀번호는 <b>{DEFAULT_STUDENT_PASSWORD}</b>이고, 처음 로그인할 때 학생이 새 비밀번호를 정해요.
+                    </span>
+                </li>
+            </ul>
+
+            {/* 입력 */}
+            <form onSubmit={onSubmit} className="mx-auto mt-7 flex max-w-[360px] flex-col gap-2">
+                <input
+                    value={value}
+                    onChange={(e) => {
+                        setValue(e.target.value);
+                        setError("");
+                    }}
+                    maxLength={10}
+                    placeholder="예: 꿈틀"
+                    aria-label="학생 아이디 앞부분"
+                    className="rounded-xl border-2 border-gray-300 p-3 text-center text-[1.1rem] outline-orange-400"
+                />
+                <p className="text-center text-sm text-gray-500">
+                    학생 아이디: {preview}1, {preview}2, {preview}3 …
+                </p>
+                {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
+                <button type="submit" disabled={isLoading} className="rounded-xl bg-orange-400 p-3 font-bold text-white hover:bg-orange-500 disabled:opacity-60">
+                    {isLoading ? "정하는 중..." : "이 앞부분으로 정하기"}
+                </button>
+            </form>
+        </section>
     )
 }

@@ -105,7 +105,7 @@ export default function ManageContainer() {
             const data = await createStudentAccount({ accountArr, classId });
 
             if (!data.result) {
-                toast.error(data.message || "생성 실패");
+                toast.error(data.message || "계정을 만들지 못했어요.");
                 await mutateClassData?.();
                 return;
             }
@@ -113,7 +113,7 @@ export default function ManageContainer() {
             await mutateClassData?.();
             await mutateStudentsData?.();
             setModalId(null)
-            toast.success(data.message || "생성 완료");
+            toast.success(data.message || "계정을 만들었어요.");
         })
     }
     const onAccountDelete = () => {
@@ -123,14 +123,14 @@ export default function ManageContainer() {
             });
 
             if (!data.result) {
-                toast.error(data.message || "삭제 실패");
+                toast.error(data.message || "계정을 삭제하지 못했어요.");
                 return;
             }
 
             await mutateClassData?.();
             await mutateStudentsData?.();
             setModalId(null)
-            toast.success("삭제 완료");
+            toast.success("계정을 삭제했어요.");
         })
 
     }
@@ -144,14 +144,14 @@ export default function ManageContainer() {
                 })
 
             if (!data.result) {
-                toast.error(data.message || "초기화 실패");
+                toast.error(data.message || "비밀번호를 초기화하지 못했어요.");
                 return;
             }
 
             await mutateClassData?.();
             await mutateStudentsData?.();
             setModalId(null)
-            toast.success("비밀번호를 12345678로 초기화하였습니다. 학생이 다음에 로그인할 때 새 비밀번호를 정합니다.");
+            toast.success("비밀번호를 12345678로 초기화했어요.");
         })
     }
 

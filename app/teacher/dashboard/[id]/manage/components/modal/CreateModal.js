@@ -1,4 +1,5 @@
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
+import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/studentPassword";
 import { useManageContext } from "../ManageContext";
 
 export default function CreateModal() {
@@ -8,13 +9,13 @@ export default function CreateModal() {
     <ModalTemplate id="CREATE_ACCOUNT" modalId={modalId} setModalId={setModalId} className="w-[calc(100%-24px)] max-w-[560px]">
       {({ close }) => (
         <div className="max-h-[85dvh] overflow-y-auto p-[16px] sm:p-[32px]">
-          <div className="flex justify-between items-center flex-col">
-            <h3 className="mb-[8px] text-center text-[1.15rem] font-bold sm:mb-[16px] sm:text-[1.5rem]">
-              계정은 1번부터 40번까지 만들 수 있습니다
-            </h3>
-            <h3 className="mb-[12px] text-[0.9rem] font-bold text-gray-400 sm:mb-[16px] sm:text-[1rem]">
-              초기 비밀번호는 12345678이고, 학생이 처음 로그인하면(키오스크 포함) 새 비밀번호를 정합니다
-            </h3>
+          <div className="mb-[12px] text-center sm:mb-[20px]">
+            <h3 className="text-[1.2rem] font-bold sm:text-[1.5rem]">학생 계정 만들기</h3>
+            <p className="mt-1 text-[0.9rem] text-gray-600 sm:text-[1rem]">만들 번호를 눌러 고른 뒤 아래 버튼을 눌러요. (1~40번)</p>
+            <p className="mt-1 text-[0.8rem] text-gray-400 sm:text-[0.9rem]">
+              처음 비밀번호는 {DEFAULT_STUDENT_PASSWORD}이에요. 학생이 처음 로그인하면(키오스크 포함) 새 비밀번호를 정해요.
+            </p>
+            <p className="mt-2 text-[0.8rem] text-gray-500 sm:text-[0.9rem]">😴 아직 없음 · ❤️ 고름 · <span className="opacity-50">❤️</span> 이미 있음</p>
           </div>
 
           <div className="grid grid-cols-5">
@@ -58,7 +59,7 @@ export default function CreateModal() {
             onClick={() => onAccountCreate()}
             disabled={isPending('create')}
           >
-            {isPending('create') ? "생성 중..." : "확인"}
+            {isPending('create') ? "만드는 중..." : "고른 번호 계정 만들기"}
           </button>
         </div>
       )}

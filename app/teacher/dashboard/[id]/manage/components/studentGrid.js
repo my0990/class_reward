@@ -77,14 +77,14 @@ export default function StudentGrid() {
                     <thead>
                         <tr className="text-center text-[1.1rem] lg:text-[1.2rem]">
                             <th><span data-id-head>아이디</span></th>
-                            <th>닉네임</th>
+                            <th>별명</th>
                             <th>
                                 <span className="inline-flex items-center gap-1">
                                     이름
                                     <NameInfo />
                                 </span>
                             </th>
-                            <th>{currencyEmoji} 소지{currencyName}</th>
+                            <th>{currencyEmoji} 가진 {currencyName}</th>
                             <th title="대표는 친구에게 화폐 지급·회수를 신청할 수 있어요 (승인 센터에서 확인)">⭐ 대표</th>
                             <th>계정 관리</th>
                         </tr>

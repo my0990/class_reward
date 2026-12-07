@@ -18,13 +18,13 @@ export async function createStudentAccount({ accountArr, classId }) {
 
     const { created, skipped } = response;
     if (created.length === 0) {
-      return { result: false, message: `이미 만들어진 계정입니다. (${skipped.join(", ")}번)`, data: response };
+      return { result: false, message: `이미 있는 계정이에요. (${skipped.join(", ")}번)`, data: response };
     }
 
     return {
       result: true,
       message:
-        `${created.length}개 계정을 만들었습니다.` +
+        `계정 ${created.length}개를 만들었어요.` +
         (skipped.length ? ` (이미 있어서 건너뛴 번호: ${skipped.join(", ")})` : ""),
       data: response,
     };
@@ -117,7 +117,7 @@ export async function checkUniqueNickname({ uniqueNickname, classId }) {
 
     return {
       result: false,
-      message: error.message || "별명 등록에 실패했습니다.",
+      message: error.message || "아이디 앞부분을 정하지 못했어요.",
     };
   }
 }

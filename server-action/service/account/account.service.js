@@ -32,7 +32,7 @@ export async function createStudentAccountService({ teacher_id, classId, account
 
   const numbers = [...new Set((Array.isArray(accountArr) ? accountArr : []).map(Number))];
   if (numbers.length === 0) {
-    throw new Error("생성할 계정을 선택해주세요.");
+    throw new Error("만들 번호를 골라 주세요.");
   }
   if (numbers.some((n) => !Number.isInteger(n) || n < 1 || n > MAX_CLASS_NUMBER)) {
     throw new Error(`번호는 1~${MAX_CLASS_NUMBER} 사이여야 합니다.`);
@@ -58,7 +58,7 @@ export async function createStudentAccountService({ teacher_id, classId, account
   }
   const nickname = classData.uniqueNickname;
   if (typeof nickname !== "string" || !nickname) {
-    throw new Error("먼저 학급 고유 별명을 등록해주세요.");
+    throw new Error("먼저 학생 아이디 앞부분을 정해 주세요.");
   }
 
   // 비밀번호 해시는 느리므로(약 0.2초) 트랜잭션 밖에서 한 번만 만든다.
@@ -285,10 +285,10 @@ export async function checkUniqueNicknameService({ teacher_id, classId, uniqueNi
   const nickname = String(uniqueNickname ?? "").trim();
 
   if (!nickname) {
-    throw new Error("별명을 입력해주세요.");
+    throw new Error("학생 아이디 앞부분을 입력해 주세요.");
   }
   if (!NICKNAME_RULE.test(nickname)) {
-    throw new Error("별명은 한글 또는 영문 2~10자로 입력해주세요. (숫자·띄어쓰기·특수문자 불가)");
+    throw new Error("한글 또는 영어로 2~10자를 써 주세요. 숫자·띄어쓰기·특수문자는 쓸 수 없어요.");
   }
 
   let scope;
@@ -305,7 +305,7 @@ export async function checkUniqueNicknameService({ teacher_id, classId, uniqueNi
 
   const checkExisting = await db.collection("class_data").findOne({ uniqueNickname: nickname }, { projection: { _id: 1 } });
   if (checkExisting) {
-    throw new Error("이미 가입된 계정이에요!");
+    throw new Error("다른 학급에서 이미 쓰고 있어요. 다른 앞부분을 정해 주세요.");
   }
 
   // 한 번 정한 별명은 바꿀 수 없다 (이미 만든 학생 아이디와 어긋나므로). upsert 금지.
@@ -315,7 +315,7 @@ export async function checkUniqueNicknameService({ teacher_id, classId, uniqueNi
   );
   if (res.matchedCount === 0) {
     const exists = await db.collection("class_data").countDocuments(scope, { limit: 1 });
-    throw new Error(exists ? "이미 고유 별명이 등록된 학급입니다." : "학급 정보를 찾을 수 없습니다.");
+    throw new Error(exists ? "이 학급은 이미 아이디 앞부분을 정했어요." : "학급 정보를 찾을 수 없습니다.");
   }
 
   return { result: true, message: '닉네임 등록 성공' };

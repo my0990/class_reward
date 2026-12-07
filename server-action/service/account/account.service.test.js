@@ -130,12 +130,12 @@ describe("checkUniqueNicknameService (학급 고유 별명 등록)", () => {
   it("다른 학급이 쓰는 별명은 쓸 수 없다", async () => {
     await seedClassData(mongo.db, other, { uniqueNickname: "오렌지" });
     await seedClassData(mongo.db, scope, { uniqueNickname: null });
-    await expect(register("오렌지")).rejects.toThrow("이미 가입된 계정이에요!");
+    await expect(register("오렌지")).rejects.toThrow("다른 학급에서 이미 쓰고 있어요");
   });
 
   it("한 번 정한 별명은 바꿀 수 없다", async () => {
     await seedClassData(mongo.db, scope, { uniqueNickname: "오렌지" });
-    await expect(register("사과")).rejects.toThrow("이미 고유 별명이 등록된 학급입니다.");
+    await expect(register("사과")).rejects.toThrow("이미 아이디 앞부분을 정했어요");
     expect((await classData()).uniqueNickname).toBe("오렌지");
   });
 
