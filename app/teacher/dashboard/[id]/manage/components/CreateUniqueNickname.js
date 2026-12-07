@@ -161,10 +161,8 @@ export default function CreateUniqueNickname({ classId }) {
                 <p className="text-center text-sm text-gray-500">
                     학생 아이디: {preview}1, {preview}2, {preview}3 …
                 </p>
-                {checked && !error && (
-                    <p className={`text-center text-sm font-semibold ${checked.ok ? "text-green-600" : "text-red-500"}`}>
-                        {checked.ok ? `'${checked.value}' ${checked.message}` : checked.message}
-                    </p>
+                {checked && !checked.ok && !error && (
+                    <p className="text-center text-sm font-semibold text-red-500">{checked.message}</p>
                 )}
                 {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
                 <button type="submit" disabled={isLoading || !checked?.ok} className="rounded-xl bg-orange-400 p-3 font-bold text-white hover:bg-orange-500 disabled:opacity-60">
