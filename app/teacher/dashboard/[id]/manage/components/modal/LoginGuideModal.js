@@ -37,18 +37,16 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
         >
             {() => (
                 <div ref={boxRef} className={`relative overflow-y-auto bg-white p-[20px] sm:p-[36px] ${isFull ? "flex h-full flex-col justify-center" : "max-h-[90dvh] rounded-2xl"}`}>
-                    {/* 전체 화면 켜기/끄기: 항상 오른쪽 위 */}
-                    <button
-                        type="button"
-                        onClick={toggleFull}
-                        className={`absolute right-[16px] top-[16px] z-10 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 max-sm:hidden ${isFull ? "sm:right-[28px] sm:top-[24px] sm:text-base" : ""}`}
-                    >
-                        {isFull ? "전체 화면 끄기" : "전체 화면"}
-                    </button>
-
-                    <h2 className={`mb-[20px] text-center font-extrabold text-gray-800 ${isFull ? "text-[2rem] sm:text-[3rem]" : "text-[1.5rem] sm:text-[2rem]"}`}>
-                        🍊 뀰에 로그인하는 방법
-                    </h2>
+                    {/* 전체 화면 끄기: 전체 화면일 때만 오른쪽 위 (평소엔 창의 닫기 버튼과 겹치지 않게 아래에 둔다) */}
+                    {isFull && (
+                        <button
+                            type="button"
+                            onClick={toggleFull}
+                            className="absolute right-[28px] top-[24px] z-10 rounded-lg bg-white px-4 py-2 text-base font-semibold text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50"
+                        >
+                            전체 화면 끄기
+                        </button>
+                    )}
 
                     {/* QR과 안내를 가운데로 모아서 오른쪽이 비지 않게 */}
                     <div className={`mx-auto flex w-fit max-w-full flex-col items-center md:flex-row md:items-center ${isFull ? "gap-[32px] md:gap-[64px]" : "gap-[24px] md:gap-[40px]"}`}>
@@ -95,6 +93,18 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
                             </Step>
                         </ol>
                     </div>
+
+                    {!isFull && (
+                        <div className="mt-[20px] flex justify-end max-sm:hidden">
+                            <button
+                                type="button"
+                                onClick={toggleFull}
+                                className="rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50"
+                            >
+                                전체 화면으로 보기
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </ModalTemplate>
