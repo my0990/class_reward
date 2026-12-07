@@ -12,17 +12,23 @@ import { updateStudentProfileByTeacher } from "@/server-action/actions/account/s
 import { useRealNames } from "@/components/realNames/RealNamesProvider";
 import { cleanName, MAX_NAME } from "@/lib/realNames/realNames";
 
-// 비밀번호 초기화 버튼 (계정 삭제는 실수로 누르지 않게 학생 상세 창 안에 있다)
+// 비밀번호 초기화·계정 삭제 버튼
 // 컴포넌트 안에서 만들면 목록이 새로 그려질 때마다(대표 지정 등) 버튼이 새로 생겨서
 // daisyUI 버튼의 등장 애니메이션 때문에 떨리는 것처럼 보인다 → 밖에 둔다
-function ActionButtons({ student, compact, onResetClick }) {
+function ActionButtons({ student, compact, onResetClick, onDeleteClick }) {
     return (
-        <div data-account-actions={compact ? undefined : ""} className="flex justify-center">
+        <div data-account-actions={compact ? undefined : ""} className={`flex justify-center ${compact ? "gap-[6px]" : "gap-[8px]"}`}>
             <button
                 onClick={() => onResetClick(student)}
                 className={`btn border-0 bg-green-500 text-white ${compact ? "btn-sm text-[0.75rem]" : "text-[0.8rem]"}`}
             >
                 비밀번호<br />초기화
+            </button>
+            <button
+                onClick={() => onDeleteClick(student)}
+                className={`btn border-0 bg-red-500 text-white ${compact ? "btn-sm text-[0.75rem]" : "text-[0.8rem]"}`}
+            >
+                계정<br />삭제
             </button>
         </div>
     );
@@ -45,7 +51,7 @@ function StudentId({ student, onClick, className = "" }) {
 
 // PC·태블릿: 표 / 휴대폰(640px 미만): 학생마다 카드
 export default function StudentGrid() {
-    const { currencyEmoji, currencyName, studentsData, onDetailClick, onResetClick } = useManageContext();
+    const { currencyEmoji, currencyName, studentsData, onDetailClick, onResetClick, onDeleteClick } = useManageContext();
     const { id: classId } = useParams();
     const realNames = useRealNames();
     // 이름 칸: Enter·Tab·↓로 다음 학생, Shift+Tab·↑로 이전 학생 이름 칸을 바로 열기 (t: 같은 줄을 다시 열 때도 바뀌게)
@@ -135,7 +141,7 @@ export default function StudentGrid() {
                                     <RepToggle student={a} />
                                 </td>
                                 <td className="p-[8px]">
-                                    <ActionButtons student={a} onResetClick={onResetClick} />
+                                    <ActionButtons student={a} onResetClick={onResetClick} onDeleteClick={onDeleteClick} />
                                 </td>
                             </tr>
                         ))}
@@ -154,7 +160,7 @@ export default function StudentGrid() {
                             </div>
                             <div className="flex flex-col items-end gap-[8px]">
                                 <RepToggle student={a} compact />
-                                <ActionButtons student={a} compact onResetClick={onResetClick} />
+                                <ActionButtons student={a} compact onResetClick={onResetClick} onDeleteClick={onDeleteClick} />
                             </div>
                         </div>
                         {/* 별명·이름 바로 고치기 */}

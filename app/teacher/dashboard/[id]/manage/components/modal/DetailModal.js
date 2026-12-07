@@ -21,7 +21,7 @@ function getAmountText(type, amount) {
 }
 
 export default function DetailModal() {
-  const { picked, setPicked, startExp, commonDifference, modalId, setModalId, studentsData, onDetailClick, onDeleteClick } = useManageContext();
+  const { picked, setPicked, startExp, commonDifference, modalId, setModalId, studentsData, onDetailClick } = useManageContext();
   const { id: classId } = useParams();
 
   // 별명·자기소개 바로 고치기 → 성공하면 카드와 학생 목록에 반영
@@ -331,19 +331,6 @@ export default function DetailModal() {
               </span>
               <StudentNavButton direction="next" student={nextStudent} onClick={() => goToStudent(nextStudent)} />
             </nav>
-          )}
-
-          {/* 계정 삭제: 표에서 실수로 누르지 않게 여기에만 둔다 */}
-          {picked?.userId && (
-            <div className="mt-[12px] flex justify-end">
-              <button
-                type="button"
-                onClick={() => onDeleteClick(picked)}
-                className="rounded-lg px-3 py-1 text-[0.85rem] font-semibold text-red-500 hover:bg-red-50"
-              >
-                이 학생 계정 삭제
-              </button>
-            </div>
           )}
         </div>
       )}
