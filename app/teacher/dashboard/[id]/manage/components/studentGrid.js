@@ -216,10 +216,10 @@ function InfoTip({ label, children }) {
             {open && (
                 <span
                     role="tooltip"
-                    className="absolute left-1/2 top-full z-30 mt-2 w-[240px] -translate-x-1/2 whitespace-normal break-keep rounded-xl bg-gray-900 px-3 py-2 text-left text-[0.85rem] font-normal leading-relaxed text-white shadow-lg"
+                    className="absolute left-1/2 top-full z-30 mt-2 w-[240px] -translate-x-1/2 whitespace-normal break-keep rounded-xl bg-orange-600 px-3 py-2 text-left text-[0.85rem] font-normal leading-relaxed text-white shadow-lg"
                 >
                     {children}
-                    <span className="absolute bottom-full left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-b-[7px] border-x-transparent border-b-gray-900" />
+                    <span className="absolute bottom-full left-1/2 h-0 w-0 -translate-x-1/2 border-x-[7px] border-b-[7px] border-x-transparent border-b-orange-600" />
                 </span>
             )}
         </span>
