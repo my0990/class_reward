@@ -243,7 +243,7 @@ export default function ManageContainer() {
                                                 학생 로그인 안내
                                             </button>
                                             <button
-                                                className="rounded-lg bg-orange-300 p-[8px] font-bold hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
+                                                className="rounded-lg bg-orange-500 p-[8px] font-bold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
                                                 onClick={onCreateAccountclick}
                                                 disabled={allCreated}
                                             >
