@@ -209,7 +209,7 @@ function InfoTip({ label, children }) {
                 onClick={() => setOpen((v) => !v)}
                 aria-label={label}
                 aria-expanded={open}
-                className="rounded-full text-gray-900 transition hover:scale-110 hover:text-gray-700"
+                className="rounded-full text-orange-500 transition hover:scale-110 hover:text-orange-600"
             >
                 <QuestionMarkCircleIcon className="h-5 w-5" />
             </button>
