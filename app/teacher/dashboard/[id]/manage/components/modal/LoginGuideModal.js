@@ -7,16 +7,15 @@ import { QRCodeSVG } from "qrcode.react";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { DEFAULT_STUDENT_PASSWORD, STUDENT_PASSWORD_MIN } from "@/lib/auth/studentPassword";
 
-const LOGIN_PATH = "/auth/login/student";
+const SITE = "kkyul.kr";
+// QR을 찍으면 첫 화면을 거치지 않고 바로 학생 로그인 화면으로
+const LOGIN_URL = `https://${SITE}/auth/login/student`;
 
 export default function LoginGuideModal({ modalId, setModalId, uniqueNickname }) {
     const boxRef = useRef(null);
-    const [url, setUrl] = useState(`https://kkyul.kr${LOGIN_PATH}`);
     const [isFull, setIsFull] = useState(false);
     const prefix = uniqueNickname || "꿈틀";
 
-    // 지금 접속한 주소 기준 (테스트 서버에서도 맞게)
-    useEffect(() => setUrl(`${window.location.origin}${LOGIN_PATH}`), []);
     useEffect(() => {
         const onChange = () => setIsFull(!!document.fullscreenElement);
         document.addEventListener("fullscreenchange", onChange);
@@ -27,7 +26,6 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
         if (document.fullscreenElement) document.exitFullscreen?.();
         else boxRef.current?.requestFullscreen?.().catch(() => {});
     };
-    const host = url.replace(/^https?:\/\//, "").replace(LOGIN_PATH, "");
 
     return (
         <ModalTemplate
@@ -54,7 +52,7 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
                         {/* QR */}
                         <div className="flex flex-col items-center gap-2">
                             <div className="rounded-2xl bg-white p-3 ring-4 ring-orange-300">
-                                <QRCodeSVG value={url} size={240} level="M" marginSize={1} className="h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]" />
+                                <QRCodeSVG value={LOGIN_URL} size={240} level="M" marginSize={1} className="h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]" />
                             </div>
                             <p className="text-center text-[0.95rem] text-gray-600">
                                 카메라로 찍으면 <b>학생 로그인</b> 화면이 열려요
@@ -64,7 +62,7 @@ export default function LoginGuideModal({ modalId, setModalId, uniqueNickname })
                         {/* 순서 */}
                         <ol className="flex flex-col gap-[14px] text-[1.05rem] leading-relaxed text-gray-700 sm:text-[1.2rem]">
                             <Step n={1} title="학생 로그인 화면 열기">
-                                QR을 찍거나, 주소창에 <b className="text-orange-600">{host}</b>를 쓰고 <b>[학생 로그인]</b>을 눌러요.
+                                QR을 찍거나, 주소창에 <b className="text-orange-600">{SITE}</b>를 쓰고 <b>[학생 로그인]</b>을 눌러요.
                             </Step>
                             <Step n={2} title="아이디 쓰기">
                                 우리 반 앞부분 + 내 번호예요.
