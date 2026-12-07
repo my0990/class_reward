@@ -15,7 +15,7 @@ const RULE = /^[A-Za-z가-힣]{2,10}$/;
 function badCharMessage(v) {
     const t = v.trim();
     if (/\d/.test(t)) return "숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.";
-    if (/\s/.test(t)) return "띄어쓰기는 쓸 수 없어요.";
+    if (/\s/.test(v)) return "띄어쓰기는 쓸 수 없어요."; // 앞뒤 띄어쓰기도 막음
     // 한글 자모(ㄱ, ㅏ)는 입력 중일 수 있으니 허용
     if (/[^A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return "특수문자는 쓸 수 없어요. 한글이나 영어만 써 주세요.";
     return "";
@@ -32,7 +32,7 @@ export default function CreateUniqueNickname({ classId }) {
 
     // 공통 입력 검사: 문제 있으면 안내 문구, 괜찮으면 null
     const validate = (v) => {
-        const bad = badCharMessage(v);
+        const bad = badCharMessage(value); // 다듬기 전 값으로 검사 (앞뒤 띄어쓰기 포함)
         if (bad) return bad;
         if (!v) return "아이디 앞부분을 입력해 주세요.";
         if (/\d/.test(v)) return "숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.";
