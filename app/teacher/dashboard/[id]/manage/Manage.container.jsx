@@ -240,14 +240,14 @@ export default function ManageContainer() {
                                                 className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-600 hover:bg-orange-50"
                                                 onClick={() => setModalId("LOGIN_GUIDE")}
                                             >
-                                                📱 학생 로그인 안내
+                                                학생 로그인 안내
                                             </button>
                                             <button
                                                 className="rounded-lg bg-orange-300 p-[8px] font-bold hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
                                                 onClick={onCreateAccountclick}
                                                 disabled={allCreated}
                                             >
-                                                {allCreated ? "40명 모두 만들었어요" : "+ 학생 계정 만들기"}
+                                                {allCreated ? "40명 모두 만들었어요" : "학생 계정 만들기"}
                                             </button>
                                         </div>
                                         <StudentGrid />
