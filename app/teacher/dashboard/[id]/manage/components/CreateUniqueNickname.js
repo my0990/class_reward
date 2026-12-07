@@ -85,6 +85,7 @@ export default function CreateUniqueNickname({ classId }) {
 
     // 지금 입력값이 중복 확인을 통과했는지
     const passed = !!checked?.ok && checked.value === value.trim();
+    const failed = !!checked && !checked.ok && checked.value === value.trim();
     const preview = RULE.test(value.trim()) ? value.trim() : EXAMPLE;
 
     return (
@@ -150,12 +151,14 @@ export default function CreateUniqueNickname({ classId }) {
                     <button
                         type="button"
                         onClick={onCheck}
-                        disabled={isChecking || !value.trim() || passed}
+                        disabled={isChecking || !value.trim() || passed || failed}
                         className={`shrink-0 rounded-xl border-2 px-4 font-bold ${passed
                             ? "border-green-500 bg-green-500 text-white"
+                            : failed
+                            ? "border-red-500 bg-red-500 text-white"
                             : "border-orange-400 text-orange-500 hover:bg-orange-50 disabled:opacity-50"}`}
                     >
-                        {isChecking ? "확인 중..." : passed ? "✓ 사용 가능" : "중복 확인"}
+                        {isChecking ? "확인 중..." : passed ? "✓ 사용 가능" : failed ? "✕ 사용 불가" : "중복 확인"}
                     </button>
                 </div>
                 <p className="text-center text-sm text-gray-500">
