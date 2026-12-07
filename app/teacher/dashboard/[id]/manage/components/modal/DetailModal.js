@@ -10,6 +10,7 @@ import { useManageContext } from "../ManageContext";
 import { HISTORY_KINDS, getHistoryKind, isDepositType } from "../../utils/historyKind";
 import { formatHistoryDateParts, formatFullDate } from "../../utils/historyDate";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 
 // app/api/fetchHistory의 기본값/최대값과 맞춘다
 const HISTORY_PAGE_SIZE = 50;
@@ -197,20 +198,9 @@ export default function DetailModal() {
                   transform: `rotate(${rotation}deg)`,
                   transition: "transform 0.5s ease-in-out",
                 }}
-                className="shrink-0 cursor-pointer transition-all hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-500 transition-colors hover:bg-orange-200 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <svg
-                  width="26px"
-                  height="26px"
-                  viewBox="0 0 21 21"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="#000000"
-                >
-                  <g fill="none" fillRule="evenodd" stroke="#000000" strokeLinecap="round" strokeLinejoin="round" transform="matrix(0 1 1 0 2.5 2.5)">
-                    <path d="m3.98652376 1.07807068c-2.38377179 1.38514556-3.98652376 3.96636605-3.98652376 6.92192932 0 4.418278 3.581722 8 8 8s8-3.581722 8-8-3.581722-8-8-8" />
-                    <path d="m4 1v4h-4" transform="matrix(1 0 0 -1 0 6)" />
-                  </g>
-                </svg>
+                <ArrowPathIcon className="h-[22px] w-[22px] stroke-[2.2]" aria-hidden="true" />
               </button>
             </div>
 
