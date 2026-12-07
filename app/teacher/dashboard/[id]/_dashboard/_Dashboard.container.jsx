@@ -175,7 +175,7 @@ export default function DashboardContainer({ classId }) {
   const currencyEmoji = classData?.currencyEmoji ?? "💰"
 
   // 처음 가입해 학생이 아직 없을 때: 빈 화면 대신 학생 계정 만들기부터 안내
-  if (studentsData.length === 0) return <FirstStudentsGuide classId={classId} currencyName={currencyName} />;
+  if (studentsData.length === 0) return <FirstStudentsGuide classId={classId} />;
 
   return (
 
@@ -306,11 +306,10 @@ export default function DashboardContainer({ classId }) {
   );
 }
 /** 학생이 없는 학급의 대시보드: 학생 계정 만들기로 안내 */
-function FirstStudentsGuide({ classId, currencyName }) {
+function FirstStudentsGuide({ classId }) {
   const steps = [
     ["학생 계정 만들기", "학생 관리에서 우리 반 학생 수만큼 계정을 한 번에 만들어요."],
     ["학생에게 아이디·비밀번호 알려 주기", "처음 로그인하면 학생이 직접 새 비밀번호를 정해요."],
-    [`${currencyName} 주고받기`, "이 화면에서 학생 카드를 골라 칭찬할 때마다 바로 보내요."],
   ];
   return (
     <div className="page-width flex min-h-[calc(100dvh-200px)] flex-col items-center justify-center py-10">
