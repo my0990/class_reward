@@ -31,7 +31,8 @@ export default function CreateModal() {
             <h3 className="text-[1.2rem] font-bold sm:text-[1.5rem]">학생 계정 만들기</h3>
             <p className="mt-1 text-[0.9rem] text-gray-600 sm:text-[1rem]">만들 번호를 눌러 고른 뒤 아래 버튼을 눌러요. (1~40번)</p>
             <p className="mt-1 text-[0.8rem] text-gray-400 sm:text-[0.9rem]">
-              처음 비밀번호는 {DEFAULT_STUDENT_PASSWORD}이에요. 학생이 처음 로그인하면(키오스크 포함) 새 비밀번호를 정해요.
+              처음 비밀번호는 {DEFAULT_STUDENT_PASSWORD}이에요.<br />
+              학생이 처음 로그인하면(키오스크 포함) 새 비밀번호를 정해요.
             </p>
             <p className="mt-2 text-[0.8rem] text-gray-500 sm:text-[0.9rem]">😴 아직 없음 · ❤️ 고름 · <span className="opacity-50">❤️</span> 이미 있음</p>
           </div>
