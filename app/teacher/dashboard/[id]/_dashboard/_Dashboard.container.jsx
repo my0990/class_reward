@@ -5,6 +5,7 @@ import useStudentSelection from "@/hooks/dashboard/useStudentSelection";
 import useMarqueeSelect from "@/hooks/dashboard/useMarqueeSelect";
 import SeatLayoutView from "./components/SeatLayoutView";
 import { useMemo, useCallback, useState, useEffect } from "react";
+import Link from "next/link";
 import { calculateLevel } from "@/util/level/level.utils";
 import usePointInput from "@/hooks/dashboard/usePointInput";
 import { handlePoint } from "@/server-action/actions/class/handlePoint";
@@ -130,19 +131,21 @@ export default function DashboardContainer({ classId }) {
   const isError =
     isClassError || isStudentsError
 
-  // 보기: 번호순 | 자리 배치 (자리 바꾸기에서 마지막으로 저장한 자리), 방향(앞줄 아래/위) — 이 기기에 기억
+  // 보기: 번호순 | 자리 배치 (자리 바꾸기에서 마지막으로 저장한 자리), 방향(앞줄 아래/위) — 이 기기에 학급마다 기억
+  // 처음(새 학급·이 기기에서 처음)은 번호순. 자리 배치를 골라 두었어도 저장한 자리가 없으면 번호순으로 보인다
+  const layoutKey = `kkyul:dashboard-layout:${classId}`;
   const [layoutMode, setLayoutMode] = useState("number");
   const [seatView, setSeatView] = useState("teacher");
   useEffect(() => {
     try {
-      if (localStorage.getItem("kkyul:dashboard-layout") === "seat") setLayoutMode("seat");
+      setLayoutMode(localStorage.getItem(layoutKey) === "seat" ? "seat" : "number");
       if (localStorage.getItem("kkyul:dashboard-seat-view") === "student") setSeatView("student");
     } catch {}
-  }, []);
+  }, [layoutKey]);
   const changeLayoutMode = (m) => {
     setLayoutMode(m);
     try {
-      localStorage.setItem("kkyul:dashboard-layout", m);
+      localStorage.setItem(layoutKey, m);
     } catch {}
   };
   const flipSeatView = () =>
@@ -170,6 +173,10 @@ export default function DashboardContainer({ classId }) {
 
   const currencyName = classData?.currencyName ?? "원"
   const currencyEmoji = classData?.currencyEmoji ?? "💰"
+
+  // 처음 가입해 학생이 아직 없을 때: 빈 화면 대신 학생 계정 만들기부터 안내
+  if (studentsData.length === 0) return <FirstStudentsGuide classId={classId} currencyName={currencyName} />;
+
   return (
 
     <div className="mb-[24px] flex min-h-[calc(100dvh-160px)] flex-col" {...marquee.rootProps}>
@@ -295,6 +302,41 @@ export default function DashboardContainer({ classId }) {
         display={display}
         actions={actions}
       />
+    </div>
+  );
+}
+/** 학생이 없는 학급의 대시보드: 학생 계정 만들기로 안내 */
+function FirstStudentsGuide({ classId, currencyName }) {
+  const steps = [
+    ["학생 계정 만들기", "학생 관리에서 우리 반 학생 수만큼 계정을 한 번에 만들어요."],
+    ["학생에게 아이디·비밀번호 알려 주기", "처음 로그인하면 학생이 직접 새 비밀번호를 정해요."],
+    [`${currencyName} 주고받기`, "이 화면에서 학생 카드를 골라 칭찬할 때마다 바로 보내요."],
+  ];
+  return (
+    <div className="page-width flex min-h-[calc(100dvh-200px)] flex-col items-center justify-center py-10">
+      <div className="w-full max-w-[560px] rounded-3xl bg-orange-50 p-8 text-center shadow-sm ring-1 ring-orange-100">
+        <div className="text-5xl" aria-hidden="true">🍊</div>
+        <h2 className="mt-3 text-[1.6rem] font-extrabold text-gray-800">먼저 학생 계정을 만들어 주세요</h2>
+        <p className="mt-2 text-gray-600">학생 계정을 만들면 이 화면에 학생 카드가 번호순으로 나타나요.</p>
+        <ol className="mx-auto mt-6 max-w-[420px] space-y-3 text-left">
+          {steps.map(([title, desc], i) => (
+            <li key={title} className="flex gap-3">
+              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${i === 0 ? "bg-orange-500 text-white" : "bg-white text-orange-500 ring-1 ring-orange-200"}`}>{i + 1}</span>
+              <div>
+                <div className="font-bold text-gray-800">{title}</div>
+                <div className="text-sm text-gray-500">{desc}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <Link
+          prefetch={false}
+          href={`/teacher/dashboard/${classId}/manage`}
+          className="mt-8 inline-flex items-center justify-center rounded-full bg-orange-500 px-8 py-3 text-lg font-extrabold text-white transition hover:bg-orange-600"
+        >
+          학생 계정 만들러 가기
+        </Link>
+      </div>
     </div>
   );
 }
