@@ -41,6 +41,7 @@ describe("createStudentAccountService (학생 계정 생성)", () => {
     const cd = await classData();
     expect(cd.studentAccounts).toEqual({ 1: "생성됨", 2: false, 3: "생성됨" });
     expect((await userData().findOne({ userId: "오렌지3" })).classNumber).toBe(3);
+    expect((await userData().findOne({ userId: "오렌지3" })).needsNewPassword).toBe(true); // 첫 로그인 전 표시
   });
 
   it("버튼을 두 번 눌러도(같은 요청 반복) 계정이 두 개 생기지 않는다", async () => {

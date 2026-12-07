@@ -117,6 +117,7 @@ export async function createStudentAccountService({ teacher_id, classId, account
           exp: 0,
           titles: [],
           itemList: [],
+          needsNewPassword: true, // 처음 비밀번호 그대로 (학생이 새 비밀번호를 정하면 false) — 계정 관리의 '첫 로그인 전' 표시용
         })),
         { session }
       );
@@ -272,6 +273,11 @@ export async function resetPwdService({ student, teacher_id, classId }) {
   if (response.matchedCount === 0) {
     throw new Error("해당 학생 계정을 찾을 수 없거나 권한이 없습니다.");
   }
+  // 계정 관리 화면의 '첫 로그인 전' 표시
+  await (await connectDB).db("data").collection("user_data").updateOne(
+    { userId: student, teacher_id: teacherObjectId, classId: classObjectId },
+    { $set: { needsNewPassword: true } }
+  );
 
   return {
     result: true,

@@ -14,6 +14,9 @@ import StudentGrid from "./components/studentGrid";
 import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import { ManageProvider } from "./components/ManageContext";
+import { AccountInfo, EmptyStudents } from "./components/AccountInfo";
+import { printLoginSlips } from "./components/printLoginSlips";
+import { useRealNames } from "@/components/realNames/RealNamesProvider";
 
 import { createStudentAccount, deleteStudentAccount, resetPwd } from "@/server-action/actions/account/account.action";
 export default function ManageContainer() {
@@ -23,6 +26,7 @@ export default function ManageContainer() {
     const [modalId, setModalId] = useState(null);
     const [picked, setPicked] = useState(null);
     const [studentArr, setStudentArr] = useState({});
+    const realNames = useRealNames();
 
     // 1~40 고정 렌더
     const nums = useMemo(() => Array.from({ length: 40 }, (_, i) => i + 1), []);
@@ -96,6 +100,15 @@ export default function ManageContainer() {
         });
     }, []);
 
+    // 여러 번호를 한꺼번에 고르기/해제 (이미 만든 번호는 그대로)
+    const onAccountPickMany = useCallback((list, on) => {
+        setStudentArr((prev) => {
+            const next = { ...prev };
+            for (const n of list) if (next[n] !== "생성됨") next[n] = on;
+            return next;
+        });
+    }, []);
+
     const onAccountCreate = () => {
         const accountArr = nums.filter((n) => studentArr[n] === true);
         if (accountArr.length === 0) return; // 아무것도 선택 안 했으면 중단(원하면 메시지)
@@ -163,7 +176,11 @@ export default function ManageContainer() {
     const onResetClick = (a) => openModal("RESET_ACCOUNT", a);
     const onDetailClick = (a) => openModal("DETAIL_ACCOUNT", a);
     const onDeleteClick = (a) => openModal("DELETE_ACCOUNT", a);
-    const onCreateAccountclick = () => openModal("CREATE_ACCOUNT");
+    // 창을 열 때마다 고른 번호를 비우고 서버 상태로 시작 (취소했다 다시 열면 이전 선택이 남지 않게)
+    const onCreateAccountclick = () => {
+        setStudentArr({ ...(classData?.studentAccounts ?? {}) });
+        openModal("CREATE_ACCOUNT");
+    };
 
 
     const isLoading =
@@ -172,13 +189,14 @@ export default function ManageContainer() {
     const isError =
         isClassError || isStudentsError
 
-    if (isLoading) return <div>불러오는 중...</div>;
+    if (isLoading) return <div className="py-10 text-center text-gray-500">학생 목록을 불러오고 있어요...</div>;
     if (isError) return <LoadError />;
     // ✅ 로딩/에러 둘 다 아니어도 classData 자체가 없을 수 있음(예: 학급이 삭제된 경우) —
     // 방어 없이 바로 destructure하면 여기서 렌더링이 통째로 크래시남
-    if (!classData) return <div>학급 정보를 찾을 수 없습니다.</div>;
+    if (!classData) return <div className="py-10 text-center text-gray-500">학급 정보를 찾을 수 없어요.</div>;
 
     const { currencyEmoji, currencyName, expTable } = classData;
+    const allCreated = nums.every((n) => classData.studentAccounts?.[n] === "생성됨");
     const { startExp, commonDifference } = expTable;
 
     // ✅ manage 트리 전체(StudentGrid + 모달 4개)가 공유하는 상태/액션을 한 곳에 모음.
@@ -198,6 +216,7 @@ export default function ManageContainer() {
         studentsData,
         isPending,
         onAccountToggle,
+        onAccountPickMany,
         onAccountCreate,
         onAccountDelete,
         onPwdReset,
@@ -213,11 +232,30 @@ export default function ManageContainer() {
                     <div>
                         {classData?.uniqueNickname
                             ? <div className="overflow-x-auto">
-                                {/* 오른쪽 끝을 아래 표의 '계정 삭제' 버튼 오른쪽 끝에 맞춤 (표 칸 너비에 따라 달라서 재서 맞춤) */}
-                                <div ref={topBarRef} className="flex justify-end gap-2" style={{ paddingRight: topBarPad }}>
-                                    <button className="border-2 bg-orange-300 rounded-lg p-[8px] cursor-pointer border-none font-bold hover:bg-orange-400" onClick={onCreateAccountclick}>계정 생성</button>
-                                </div>
-                                <StudentGrid />
+                                <AccountInfo uniqueNickname={classData.uniqueNickname} />
+                                {studentsData.length === 0 ? (
+                                    <EmptyStudents onCreate={onCreateAccountclick} />
+                                ) : (
+                                    <>
+                                        {/* 오른쪽 끝을 아래 표의 마지막 버튼 오른쪽 끝에 맞춤 (표 칸 너비에 따라 달라서 재서 맞춤) */}
+                                        <div ref={topBarRef} className="flex flex-wrap justify-end gap-2" style={{ paddingRight: topBarPad }}>
+                                            <button
+                                                className="rounded-lg border-2 border-orange-300 bg-white p-[8px] font-bold text-orange-600 hover:bg-orange-50"
+                                                onClick={() => printLoginSlips({ students: studentsData, names: realNames.names })}
+                                            >
+                                                🖨️ 로그인 안내 쪽지
+                                            </button>
+                                            <button
+                                                className="rounded-lg bg-orange-300 p-[8px] font-bold hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
+                                                onClick={onCreateAccountclick}
+                                                disabled={allCreated}
+                                            >
+                                                {allCreated ? "40명 모두 만들었어요" : "+ 학생 계정 만들기"}
+                                            </button>
+                                        </div>
+                                        <StudentGrid />
+                                    </>
+                                )}
                             </div>
                             : <CreateUniqueNickname classId={classId} />}
                     </div>

@@ -1,9 +1,22 @@
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
+import { useState } from "react";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/studentPassword";
 import { useManageContext } from "../ManageContext";
 
 export default function CreateModal() {
-  const { modalId, setModalId, onAccountToggle, onAccountCreate, isPending, nums, studentArr } = useManageContext();
+  const { modalId, setModalId, onAccountToggle, onAccountPickMany, onAccountCreate, isPending, nums, studentArr } = useManageContext();
+  const [from, setFrom] = useState(1);
+  const [to, setTo] = useState(25);
+  const pickedCount = nums.filter((n) => studentArr[n] === true).length;
+  const busy = isPending('create');
+
+  const pickRange = () => {
+    const a = Math.max(1, Math.min(40, Number(from) || 1));
+    const b = Math.max(1, Math.min(40, Number(to) || 1));
+    const [lo, hi] = a <= b ? [a, b] : [b, a];
+    onAccountPickMany(nums.filter((n) => n >= lo && n <= hi), true);
+  };
+  const numInput = "w-[56px] rounded-lg border border-gray-300 px-2 py-1 text-center";
 
   return (
     <ModalTemplate id="CREATE_ACCOUNT" modalId={modalId} setModalId={setModalId} className="w-[calc(100%-24px)] max-w-[560px]">
@@ -16,6 +29,18 @@ export default function CreateModal() {
               처음 비밀번호는 {DEFAULT_STUDENT_PASSWORD}이에요. 학생이 처음 로그인하면(키오스크 포함) 새 비밀번호를 정해요.
             </p>
             <p className="mt-2 text-[0.8rem] text-gray-500 sm:text-[0.9rem]">😴 아직 없음 · ❤️ 고름 · <span className="opacity-50">❤️</span> 이미 있음</p>
+          </div>
+
+          {/* 여러 번호 한꺼번에 고르기 */}
+          <div className="mb-[12px] flex flex-wrap items-center justify-center gap-2 rounded-xl bg-orange-50 p-[10px] text-[0.9rem]">
+            <input type="number" min={1} max={40} value={from} onChange={(e) => setFrom(e.target.value)} className={numInput} aria-label="시작 번호" />
+            <span>번부터</span>
+            <input type="number" min={1} max={40} value={to} onChange={(e) => setTo(e.target.value)} className={numInput} aria-label="끝 번호" />
+            <span>번까지</span>
+            <button type="button" onClick={pickRange} disabled={busy} className="rounded-lg bg-orange-400 px-3 py-1 font-bold text-white hover:bg-orange-500">고르기</button>
+            <span className="mx-1 text-gray-300">|</span>
+            <button type="button" onClick={() => onAccountPickMany(nums, true)} disabled={busy} className="rounded-lg bg-white px-3 py-1 ring-1 ring-gray-300 hover:bg-gray-50">모두 고르기</button>
+            <button type="button" onClick={() => onAccountPickMany(nums, false)} disabled={busy} className="rounded-lg bg-white px-3 py-1 ring-1 ring-gray-300 hover:bg-gray-50">모두 해제</button>
           </div>
 
           <div className="grid grid-cols-5">
@@ -55,11 +80,11 @@ export default function CreateModal() {
           </div>
 
           <button
-            className="btn sticky bottom-0 mt-[16px] w-full bg-orange-300 hover:bg-orange-400"
+            className="btn sticky bottom-0 mt-[16px] w-full border-0 bg-orange-300 hover:bg-orange-400 disabled:bg-gray-200 disabled:text-gray-500"
             onClick={() => onAccountCreate()}
-            disabled={isPending('create')}
+            disabled={busy || pickedCount === 0}
           >
-            {isPending('create') ? "만드는 중..." : "고른 번호 계정 만들기"}
+            {busy ? "만드는 중..." : pickedCount === 0 ? "만들 번호를 골라 주세요" : `계정 ${pickedCount}개 만들기`}
           </button>
         </div>
       )}

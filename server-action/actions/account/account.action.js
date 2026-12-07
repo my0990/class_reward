@@ -55,7 +55,7 @@ export async function deleteStudentAccount({ student, classNumber, classId }) {
 
     return {
       result: true,
-      message: "삭제 완료",
+      message: "계정을 삭제했어요.",
       data: response,
     };
   } catch (error) {
@@ -85,7 +85,7 @@ export async function resetPwd({ student, classId }) {
 
     return {
       result: true,
-      message: "삭제 완료",
+      message: "계정을 삭제했어요.",
       data: response,
     };
   } catch (error) {

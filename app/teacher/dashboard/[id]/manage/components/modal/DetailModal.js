@@ -21,7 +21,7 @@ function getAmountText(type, amount) {
 }
 
 export default function DetailModal() {
-  const { picked, setPicked, startExp, commonDifference, modalId, setModalId, studentsData, onDetailClick } = useManageContext();
+  const { picked, setPicked, startExp, commonDifference, modalId, setModalId, studentsData, onDetailClick, onDeleteClick } = useManageContext();
   const { id: classId } = useParams();
 
   // 별명·자기소개 바로 고치기 → 성공하면 카드와 학생 목록에 반영
@@ -218,11 +218,11 @@ export default function DetailModal() {
               <div className="py-10 text-center">불러오는 중...</div>
             ) : isHistoryError ? (
               <div className="py-10 text-center text-red-500">
-                기록을 불러오지 못했어요. 창을 닫았다가 다시 열어주세요.
+                기록을 불러오지 못했어요. 창을 닫았다가 다시 열어 주세요.
               </div>
             ) : rows.length === 0 ? (
               <div className="py-10 text-center text-gray-500">
-                사용 기록이 없습니다.
+                아직 사용 기록이 없어요.
               </div>
             ) : (
               <>
@@ -331,6 +331,19 @@ export default function DetailModal() {
               </span>
               <StudentNavButton direction="next" student={nextStudent} onClick={() => goToStudent(nextStudent)} />
             </nav>
+          )}
+
+          {/* 계정 삭제: 표에서 실수로 누르지 않게 여기에만 둔다 */}
+          {picked?.userId && (
+            <div className="mt-[12px] flex justify-end">
+              <button
+                type="button"
+                onClick={() => onDeleteClick(picked)}
+                className="rounded-lg px-3 py-1 text-[0.85rem] font-semibold text-red-500 hover:bg-red-50"
+              >
+                이 학생 계정 삭제
+              </button>
+            </div>
           )}
         </div>
       )}

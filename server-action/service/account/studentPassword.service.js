@@ -32,5 +32,9 @@ export async function changeDefaultStudentPasswordService({ teacher_id, userId, 
   }
 
   await users.updateOne({ _id: user._id }, { $set: { passwordHash: await hash(String(newPassword), 12) }, $unset: { password: "" } });
+  // 계정 관리 화면의 '첫 로그인 전' 표시 끄기 (실패해도 비밀번호 변경은 끝난 것)
+  await (await connectDB).db("data").collection("user_data")
+    .updateOne({ userId: String(userId), teacher_id: teacherOid }, { $set: { needsNewPassword: false } })
+    .catch(() => {});
   return { ok: true };
 }
