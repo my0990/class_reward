@@ -8,6 +8,9 @@ export default function CreateModal() {
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(25);
   const pickedCount = nums.filter((n) => studentArr[n] === true).length;
+  // 아직 안 만든 번호가 모두 골라져 있으면 '모두 해제', 아니면 '모두 고르기' (한 버튼으로 토글)
+  const openNums = nums.filter((n) => studentArr[n] !== "생성됨");
+  const allPicked = openNums.length > 0 && openNums.every((n) => studentArr[n] === true);
   const busy = isPending('create');
 
   const pickRange = () => {
@@ -41,8 +44,14 @@ export default function CreateModal() {
             <span>번까지</span>
             <button type="button" onClick={pickRange} disabled={busy} className="rounded-lg bg-orange-400 px-3 py-1 font-bold text-white hover:bg-orange-500">고르기</button>
             <span className="mx-1 text-gray-300">|</span>
-            <button type="button" onClick={() => onAccountPickMany(nums, true)} disabled={busy} className="rounded-lg bg-white px-3 py-1 ring-1 ring-gray-300 hover:bg-gray-50">모두 고르기</button>
-            <button type="button" onClick={() => onAccountPickMany(nums, false)} disabled={busy} className="rounded-lg bg-white px-3 py-1 ring-1 ring-gray-300 hover:bg-gray-50">모두 해제</button>
+            <button
+              type="button"
+              onClick={() => onAccountPickMany(nums, !allPicked)}
+              disabled={busy || openNums.length === 0}
+              className={`min-w-[84px] rounded-lg px-3 py-1 ring-1 ${allPicked ? "bg-orange-100 text-orange-700 ring-orange-300 hover:bg-orange-200" : "bg-white ring-gray-300 hover:bg-gray-50"}`}
+            >
+              {allPicked ? "모두 해제" : "모두 고르기"}
+            </button>
           </div>
 
           <div className="grid grid-cols-5">
