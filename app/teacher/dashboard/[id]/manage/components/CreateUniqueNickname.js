@@ -11,6 +11,16 @@ const EXAMPLE = "꿈틀";
 // 서버 규칙(account.service NICKNAME_RULE)과 같게
 const RULE = /^[A-Za-z가-힣]{2,10}$/;
 
+// 숫자·띄어쓰기·특수문자 안내 (없으면 "")
+function badCharMessage(v) {
+    const t = v.trim();
+    if (/\d/.test(t)) return "숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.";
+    if (/\s/.test(t)) return "띄어쓰기는 쓸 수 없어요.";
+    // 한글 자모(ㄱ, ㅏ)는 입력 중일 수 있으니 허용
+    if (/[^A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return "특수문자는 쓸 수 없어요. 한글이나 영어만 써 주세요.";
+    return "";
+}
+
 export default function CreateUniqueNickname({ classId }) {
     const [value, setValue] = useState("");
     const [error, setError] = useState("");
@@ -22,6 +32,8 @@ export default function CreateUniqueNickname({ classId }) {
 
     // 공통 입력 검사: 문제 있으면 안내 문구, 괜찮으면 null
     const validate = (v) => {
+        const bad = badCharMessage(v);
+        if (bad) return bad;
         if (!v) return "아이디 앞부분을 입력해 주세요.";
         if (/\d/.test(v)) return "숫자는 쓸 수 없어요. 뒤에 번호가 붙기 때문이에요.";
         if (!RULE.test(v)) return "한글 또는 영어로 2~10자를 써 주세요. 띄어쓰기·특수문자는 쓸 수 없어요.";
@@ -122,8 +134,10 @@ export default function CreateUniqueNickname({ classId }) {
                     <input
                         value={value}
                         onChange={(e) => {
-                            setValue(e.target.value);
-                            setError("");
+                            const next = e.target.value;
+                            setValue(next);
+                            // 쓸 수 없는 글자는 입력하는 즉시 알려 준다 (글자 수는 중복 확인 때 검사)
+                            setError(badCharMessage(next));
                             setChecked(null);
                         }}
                         maxLength={10}
