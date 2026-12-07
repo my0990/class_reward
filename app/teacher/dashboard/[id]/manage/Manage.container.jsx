@@ -127,10 +127,11 @@ export default function ManageContainer() {
             toast.success(data.message || "계정을 만들었어요.");
         })
     }
-    const onAccountDelete = () => {
+    // password: 선생님 비밀번호 (삭제 창에서 입력). 틀리면 창을 닫지 않는다
+    const onAccountDelete = (password) => {
         runAction("delete", async () => {
             const data = await deleteStudentAccount({
-                student: picked.userId, classNumber: picked.classNumber, classId: classId
+                student: picked.userId, classNumber: picked.classNumber, classId: classId, password
             });
 
             if (!data.result) {

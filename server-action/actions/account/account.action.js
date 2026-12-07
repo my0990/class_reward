@@ -1,5 +1,8 @@
 'use server'
 import { logError } from "@/lib/errorLog/errorLog";
+import { connectDB } from "@/lib/mongodb";
+import { ObjectId } from "mongodb";
+import { verifyTeacherPassword } from "@/lib/auth/teacherPassword";
 import { authorizeTeacherClass, getTeacherId } from "@/lib/auth/actionAuth";
 import { createStudentAccountService, deleteStudentAccountService, resetPwdService, checkUniqueNicknameService, isUniqueNicknameAvailableService } from "@/server-action/service/account/account.service";
 import { getServerSession } from "next-auth";
@@ -38,11 +41,16 @@ export async function createStudentAccount({ accountArr, classId }) {
   }
 }
 
-export async function deleteStudentAccount({ student, classNumber, classId }) {
+export async function deleteStudentAccount({ student, classNumber, classId, password }) {
   try {
     const auth = await authorizeTeacherClass(classId);
     if (!auth.ok) return { result: false, message: auth.message };
     const teacher_id = auth.teacher_id;
+
+    // 되돌릴 수 없는 작업이라 선생님 비밀번호를 한 번 더 확인 (5번 틀리면 10분 잠금 — 학급 삭제와 같은 방식)
+    const userDb = (await connectDB).db("user");
+    const pw = await verifyTeacherPassword(userDb, ObjectId.createFromHexString(String(teacher_id)), password);
+    if (!pw.ok) return { result: false, wrongPassword: true, message: pw.message === "비밀번호가 일치하지 않습니다." ? "비밀번호가 맞지 않아요." : pw.message };
 
 
     const response = await deleteStudentAccountService({
@@ -59,11 +67,11 @@ export async function deleteStudentAccount({ student, classNumber, classId }) {
       data: response,
     };
   } catch (error) {
-    logError("createStudentAccountsAction error:", error);
+    logError("deleteStudentAccount error:", error);
 
     return {
       result: false,
-      message: error.message || "계정 삭제 실패",
+      message: error.message || "계정을 삭제하지 못했어요.",
     };
   }
 }
@@ -85,15 +93,15 @@ export async function resetPwd({ student, classId }) {
 
     return {
       result: true,
-      message: "계정을 삭제했어요.",
+      message: "비밀번호를 초기화했어요.",
       data: response,
     };
   } catch (error) {
-    logError("createStudentAccountsAction error:", error);
+    logError("resetPwd error:", error);
 
     return {
       result: false,
-      message: error.message || "계정 삭제 실패",
+      message: error.message || "비밀번호를 초기화하지 못했어요.",
     };
   }
 }
