@@ -150,7 +150,7 @@ export default function CreateUniqueNickname({ classId }) {
                 )}
                 {error && <p className="text-center text-sm font-semibold text-red-500">{error}</p>}
                 <button type="submit" disabled={isLoading || !checked?.ok} className="rounded-xl bg-orange-400 p-3 font-bold text-white hover:bg-orange-500 disabled:opacity-60">
-                    {isLoading ? "정하는 중..." : "이 앞부분으로 정하기"}
+                    {isLoading ? "정하는 중..." : "확인"}
                 </button>
             </form>
         </section>
