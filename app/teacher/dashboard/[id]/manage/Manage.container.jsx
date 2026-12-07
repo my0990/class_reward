@@ -14,7 +14,7 @@ import StudentGrid from "./components/studentGrid";
 import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import { ManageProvider } from "./components/ManageContext";
-import { AccountInfo, EmptyStudents } from "./components/AccountInfo";
+import { EmptyStudents } from "./components/AccountInfo";
 import { printLoginSlips } from "./components/printLoginSlips";
 import { useRealNames } from "@/components/realNames/RealNamesProvider";
 
@@ -232,7 +232,6 @@ export default function ManageContainer() {
                     <div>
                         {classData?.uniqueNickname
                             ? <div className="overflow-x-auto">
-                                <AccountInfo uniqueNickname={classData.uniqueNickname} />
                                 {studentsData.length === 0 ? (
                                     <EmptyStudents onCreate={onCreateAccountclick} />
                                 ) : (
