@@ -2,7 +2,7 @@
 // 비회원 번호 뽑기 (/tools/random)
 // - 학생: 1번~학생 수, 또는 설정에서 이름·번호를 직접 써서 (자리 바꾸기 명단 불러오기도 됨)
 // - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 안내만, 처음부터는 ↻ 버튼)
-// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 가장 먼저/가장 나중에 나올 학생 (뽑기 버튼 오른쪽 클릭 때만) (자리 바꾸기 '자리 고정'과 같은 코드)
+// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 가장 먼저/가장 나중에 나올 학생 (뽑기 버튼 오른쪽 클릭 때만) 
 // 모든 내용은 이 브라우저에만 저장한다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -10,11 +10,13 @@ import { toast } from "react-hot-toast";
 import { ArrowPathIcon, ArrowsPointingInIcon, ArrowsPointingOutIcon, Cog6ToothIcon, MinusIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import KkyulLogo from "@/components/tools/KkyulLogo";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
-import { CodeModal, SEAT_SECRET_CODE } from "@/components/tools/seat/KkyulTab";
+import { CodeModal } from "@/components/tools/seat/KkyulTab";
 import { trackGuest } from "@/lib/stats/trackGuest";
 import { useRandomStore, MAX_COUNT, MAX_LIST, MAX_NAME, newId, numberList, readSeatRoster, sortStudents } from "./useRandomStore";
 
 const SETTINGS_ID = "RANDOM_SETTINGS";
+// 뽑기 정하기(조작)를 여는 코드 (화면에는 안 보임, 입력할 때도 ●로 가려짐). 바꾸려면 여기만 고치면 된다
+export const RANDOM_SECRET_CODE = "0506";
 const SCALE_KEY = "kkyul:guest-random-scale";
 const SCALE_MIN = 0.6;
 const SCALE_MAX = 2;
@@ -303,7 +305,7 @@ function SettingsModal({ modalId, setModalId, store }) {
               onClose={() => setAsking(false)}
               onSubmit={(e) => {
                 e.preventDefault();
-                if (code.trim() === SEAT_SECRET_CODE) {
+                if (code.trim() === RANDOM_SECRET_CODE) {
                   setUnlocked(true);
                   setAsking(false);
                 }
