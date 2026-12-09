@@ -528,7 +528,6 @@ function RigPanel({ store, onBack, onDone }) {
   const { state, activeStudents: students, save } = store;
   const [mode, setMode] = useState("first"); // 지금 누르면 어느 쪽에 넣을지
   const { first, last } = state.rig;
-  const done = new Set(state.picked);
   const total = students.length;
   // 검은 숫자 = 몇 번째로 나오는지 (한 번 정하면 바뀌지 않음): 먼저는 1, 2, 3… / 나중은 맨 끝, 끝에서 2번째…
   const orderOf = (id) => {
@@ -575,7 +574,6 @@ function RigPanel({ store, onBack, onDone }) {
           isOn={(id) => first.includes(id) || last.includes(id)}
           onClassOf={(id) => (first.includes(id) ? "bg-orange-500 text-white" : "bg-gray-700 text-white")}
           badge={orderOf}
-          disabled={(id) => done.has(id)}
           onToggle={toggle}
         />
       </div>
