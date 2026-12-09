@@ -159,18 +159,20 @@ export default function RandomTool() {
       {/* 위 줄과 아래 줄은 같은 높이(64px), 가운데 화면과의 간격도 같게 (gap) */}
       <div className="flex min-h-16 shrink-0 items-center gap-3 sm:gap-5">
         <KkyulLogo size={52} href="/tools/random" label="번호 뽑기 첫 화면" title="뀰 번호 뽑기" />
-        {/* 나온 학생 */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[1.05rem] sm:text-[1.25rem]">
-          <span className="font-bold text-gray-700">나온 번호</span>
-          {pickedSorted.length === 0 ? (
-            <span className="text-gray-400">아직 없어요</span>
-          ) : (
-            pickedSorted.map((s) => (
-              <span key={s.id} className="rounded-full bg-white px-3 py-0.5 font-semibold text-orange-600 shadow-sm">
-                {s.num != null ? s.num : s.name}
-              </span>
-            ))
-          )}
+        {/* 나온 학생: '나온 번호' 글자는 왼쪽에 고정, 번호는 그 오른쪽에서만 줄바꿈 (많아지면 그 안에서 스크롤) */}
+        <div className="flex min-w-0 flex-1 items-start gap-2 text-[1.05rem] sm:gap-3 sm:text-[1.2rem]">
+          <span className="shrink-0 py-0.5 font-bold leading-7 text-gray-700">나온 번호</span>
+          <div className="flex max-h-[4.25rem] min-w-0 flex-1 flex-wrap content-start gap-1 overflow-y-auto py-0.5">
+            {pickedSorted.length === 0 ? (
+              <span className="leading-7 text-gray-400">아직 없어요</span>
+            ) : (
+              pickedSorted.map((s) => (
+                <span key={s.id} className="inline-flex h-7 min-w-[2rem] items-center justify-center rounded-full bg-white px-2 font-semibold tabular-nums text-orange-600 shadow-sm">
+                  {s.num != null ? s.num : s.name}
+                </span>
+              ))
+            )}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button type="button" title="설정" aria-label="설정" className={iconBtn} onClick={() => setModalId(SETTINGS_ID)}>
