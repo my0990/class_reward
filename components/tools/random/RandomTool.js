@@ -307,7 +307,7 @@ function SettingsModal({ modalId, setModalId, store }) {
 
 /**
  * 학생 명단: 번호·이름 칸에 써서 한 명씩 추가 → 아래 목록(번호순)에서 제외·삭제. [확인]을 눌러야 적용
- * - 번호 칸에서 스페이스바 → 이름 칸 / 이름 칸에서 Enter → 추가하고 다음 학생 번호 칸으로
+ * - 번호 칸에서 스페이스바 → 이름 칸 / 이름 칸에서 Enter → 추가하고 다음 번호를 채운 채 이름 칸에 커서
  * - 오른쪽 위 '번호로 한번에 만들기': 1번~N번
  */
 function BasicSettings({ store, onDone }) {
@@ -340,10 +340,8 @@ function BasicSettings({ store, onDone }) {
   const sorted = sortStudents(draft);
   const activeCount = draft.filter((x) => !x.excluded).length;
 
-  const focusNum = () => setTimeout(() => {
-    numRef.current?.focus();
-    numRef.current?.select();
-  }, 0);
+  // 추가한 뒤에는 이름 칸에 커서 (다음 번호는 번호 칸에 미리 채워져 있음)
+  const focusName = () => setTimeout(() => nameRef.current?.focus(), 0);
 
   const add = () => {
     const n = num.trim() === "" ? null : Number(num);
@@ -361,7 +359,7 @@ function BasicSettings({ store, onDone }) {
     setName("");
     setError("");
     setNum(n != null ? String(nextNum(next)) : "");
-    focusNum();
+    focusName();
   };
 
   const addRef = useRef(add);
