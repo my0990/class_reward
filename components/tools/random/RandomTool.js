@@ -600,7 +600,7 @@ function RigPanel({ store, onBack, onDone }) {
 
 function StudentGrid({ students, isOn, onToggle, onClass, onClassOf, badge = () => null, disabled = () => false }) {
   return (
-    <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-8">
+    <div className="mt-2 grid grid-cols-5 gap-2 pr-1 pt-2 sm:grid-cols-8">
       {students.map((s) => {
         const on = isOn(s.id);
         const b = badge(s.id);
@@ -611,11 +611,12 @@ function StudentGrid({ students, isOn, onToggle, onClass, onClassOf, badge = () 
             disabled={disabled(s.id)}
             onClick={() => onToggle(s.id)}
             title={labelOf(s)}
-            className={`relative h-11 truncate rounded-lg px-1 text-sm font-semibold transition disabled:opacity-30 ${on ? (onClassOf ? onClassOf(s.id) : onClass) : "bg-orange-50 text-gray-700 hover:bg-orange-100"}`}
+            className={`relative h-11 min-w-0 rounded-lg px-1 text-sm font-semibold transition disabled:opacity-30 ${on ? (onClassOf ? onClassOf(s.id) : onClass) : "bg-orange-50 text-gray-700 hover:bg-orange-100"}`}
           >
-            {s.num != null ? s.num : s.name}
+            {/* 글자만 줄이고(…) 버튼은 잘라내지 않음 → 순위 숫자가 모서리 밖으로 나와도 보임 */}
+            <span className="block truncate">{s.num != null ? s.num : s.name}</span>
             {b != null && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-900 px-1 text-[0.7rem] text-white">{b}</span>
+              <span className="absolute -right-1.5 -top-2 z-10 flex h-5 min-w-5 items-center justify-center rounded-full bg-gray-900 px-1 text-[0.7rem] text-white">{b}</span>
             )}
           </button>
         );
