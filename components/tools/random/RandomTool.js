@@ -2,7 +2,7 @@
 // 비회원 번호 뽑기 (/tools/random)
 // - 학생: 1번~학생 수, 또는 설정에서 이름·번호를 직접 써서 (자리 바꾸기 명단 불러오기도 됨)
 // - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 안내만, 처음부터는 ↻ 버튼)
-// - 숨은 설정: 설정 창 맨 아래 🍊 → 코드 → 먼저 나올 순서·안 나올 학생 (자리 바꾸기 '자리 고정'과 같은 코드)
+// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 먼저 나올 순서·가장 마지막에 나올 학생 (자리 바꾸기 '자리 고정'과 같은 코드)
 // 모든 내용은 이 브라우저에만 저장한다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -79,8 +79,7 @@ export default function RandomTool() {
     setRolling(null);
   };
 
-  const neverSet = new Set(state?.rig.never ?? []);
-  const leftCount = (state?.remaining ?? []).filter((id) => !neverSet.has(id)).length;
+  const leftCount = (state?.remaining ?? []).length;
 
   const onPick = useCallback(() => {
     if (!state || rolling) return;
@@ -248,7 +247,7 @@ export default function RandomTool() {
   );
 }
 
-/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 먼저 나올 순서·안 나올 학생 */
+/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 먼저 나올 순서·가장 마지막에 나올 학생 */
 function SettingsModal({ modalId, setModalId, store }) {
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -389,17 +388,17 @@ function BasicSettings({ store, onDone }) {
   );
 }
 
-/** 숨은 설정: 먼저 나올 순서 / 안 나올 학생 */
+/** 숨은 설정: 먼저 나올 순서 / 가장 마지막에 나올 학생 */
 function RigPanel({ store, onBack, onDone }) {
   const { state, students, save } = store;
   const [tab, setTab] = useState("queue");
   const queue = state.rig.queue;
-  const never = new Set(state.rig.never);
+  const last = new Set(state.rig.last);
   const done = new Set(state.picked);
   const setRig = (rig) => save({ rig: { ...state.rig, ...rig } });
 
-  const toggleQueue = (id) => setRig({ queue: queue.includes(id) ? queue.filter((x) => x !== id) : [...queue, id], never: state.rig.never.filter((x) => x !== id) });
-  const toggleNever = (id) => setRig({ never: never.has(id) ? state.rig.never.filter((x) => x !== id) : [...state.rig.never, id], queue: queue.filter((x) => x !== id) });
+  const toggleQueue = (id) => setRig({ queue: queue.includes(id) ? queue.filter((x) => x !== id) : [...queue, id], last: state.rig.last.filter((x) => x !== id) });
+  const toggleLast = (id) => setRig({ last: last.has(id) ? state.rig.last.filter((x) => x !== id) : [...state.rig.last, id], queue: queue.filter((x) => x !== id) });
 
   const tabBtn = (key, text) => (
     <button type="button" onClick={() => setTab(key)} className={`flex-1 rounded-lg py-2 font-bold ${tab === key ? "bg-white text-orange-600 shadow-sm" : "text-gray-500"}`}>
@@ -411,7 +410,7 @@ function RigPanel({ store, onBack, onDone }) {
     <div className="flex flex-col gap-4">
       <div className="flex rounded-xl bg-gray-100 p-1">
         {tabBtn("queue", `먼저 나올 순서${queue.length ? ` ${queue.length}` : ""}`)}
-        {tabBtn("never", `안 나올 학생${never.size ? ` ${never.size}` : ""}`)}
+        {tabBtn("last", `마지막에 나올 학생${last.size ? ` ${last.size}` : ""}`)}
       </div>
 
       {tab === "queue" ? (
@@ -428,19 +427,19 @@ function RigPanel({ store, onBack, onDone }) {
         </>
       ) : (
         <>
-          <p className="text-sm text-gray-500">누른 학생은 뽑기에서 나오지 않아요. 남은 학생 수에도 들어가지 않아요.</p>
+          <p className="text-sm text-gray-500">누른 학생은 다른 학생이 모두 나온 뒤에 가장 마지막에 나와요.</p>
           <StudentGrid
             students={students}
-            isOn={(id) => never.has(id)}
+            isOn={(id) => last.has(id)}
             disabled={(id) => done.has(id)}
-            onToggle={toggleNever}
+            onToggle={toggleLast}
             onClass="bg-gray-700 text-white"
           />
         </>
       )}
 
       <div className="flex items-center justify-between">
-        <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={() => setRig(tab === "queue" ? { queue: [] } : { never: [] })}>
+        <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={() => setRig(tab === "queue" ? { queue: [] } : { last: [] })}>
           모두 지우기
         </button>
         <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={onBack}>

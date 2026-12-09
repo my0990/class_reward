@@ -1,7 +1,7 @@
 "use client";
 // 비회원 번호 뽑기 저장소: 이 브라우저(localStorage)에만 저장 (서버로 안 보냄)
 // - 학생: 1번~학생 수, 또는 직접 입력한 이름·번호 목록
-// - 뽑기 상태(남은·나온·지금 보이는 학생)와 숨은 설정(먼저 나올 번호·안 나올 번호)도 같이
+// - 뽑기 상태(남은·나온·지금 보이는 학생)와 숨은 설정(먼저 나올 순서·가장 마지막에 나올 학생)도 같이
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GUEST_SEAT_KEY } from "@/components/tools/seat/useGuestSeatStore";
 
@@ -17,14 +17,20 @@ const DEFAULT = {
   remaining: null, // null이면 아직 안 섞음 → 전체로 시작
   picked: [],
   shown: [],
-  rig: { queue: [], never: [] }, // 숨은 설정: 먼저 나올 순서 / 안 나올 학생
+  rig: { queue: [], last: [] }, // 숨은 설정: 먼저 나올 순서 / 가장 마지막에 나올 학생
 };
 
 function readState() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     if (!v || typeof v !== "object") return DEFAULT;
-    return { ...DEFAULT, ...v, list: Array.isArray(v.list) ? v.list : [], rig: { ...DEFAULT.rig, ...(v.rig ?? {}) } };
+    const rig = v.rig ?? {};
+    return {
+      ...DEFAULT,
+      ...v,
+      list: Array.isArray(v.list) ? v.list : [],
+      rig: { queue: Array.isArray(rig.queue) ? rig.queue : [], last: Array.isArray(rig.last) ? rig.last : [] },
+    };
   } catch {
     return DEFAULT;
   }
@@ -107,7 +113,7 @@ export function useRandomStore() {
   const reset = useCallback(() => save({ remaining: students.map((x) => x.id), picked: [], shown: [] }), [save, students]);
 
   // 학생 바꾸기(학생 수·직접 입력): 뽑기와 숨은 설정을 처음부터 (remaining: null → 아래 effect가 새 명단으로 채움)
-  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], rig: { queue: [], never: [] } }), [save]);
+  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], rig: { queue: [], last: [] } }), [save]);
 
   // 아직 안 섞었거나 학생을 바꿨으면 새 명단으로 시작
   useEffect(() => {
@@ -115,21 +121,25 @@ export function useRandomStore() {
   }, [state, reset]);
 
   /**
-   * k명 뽑기. 숨은 설정: 먼저 나올 순서(queue)에 있는 학생을 먼저, 안 나올 학생(never)은 빼고.
+   * k명 뽑기. 숨은 설정: 먼저 나올 순서(queue)에 있는 학생을 먼저,
+   * 가장 마지막에 나올 학생(last)은 다른 학생이 모두 나온 뒤에.
    * @returns {string[] | null} 뽑힌 id (더 뽑을 학생이 없으면 null)
    */
   const pick = useCallback(
     (k) => {
       const s = latest.current;
-      const never = new Set(s.rig.never);
-      const pool = (s.remaining ?? []).filter((id) => !never.has(id));
-      if (pool.length === 0) return null;
-      const n = Math.min(Math.max(1, k), pool.length);
-      const inPool = new Set(pool);
-      const forced = s.rig.queue.filter((id) => inPool.has(id)).slice(0, n);
+      const remaining = s.remaining ?? [];
+      if (remaining.length === 0) return null;
+      const last = new Set(s.rig.last);
+      const normal = remaining.filter((id) => !last.has(id));
+      const lastLeft = remaining.filter((id) => last.has(id));
+      const n = Math.min(Math.max(1, k), remaining.length);
+      const inNormal = new Set(normal);
+      const forced = s.rig.queue.filter((id) => inNormal.has(id)).slice(0, n);
       const forcedSet = new Set(forced);
-      const rest = shuffle(pool.filter((id) => !forcedSet.has(id))).slice(0, n - forced.length);
-      const selected = shuffle([...forced, ...rest]); // 정해 둔 학생도 자리는 섞어서 (티 나지 않게)
+      const fromNormal = shuffle(normal.filter((id) => !forcedSet.has(id))).slice(0, Math.max(0, n - forced.length));
+      const fromLast = shuffle(lastLeft).slice(0, n - forced.length - fromNormal.length); // 다른 학생이 모자랄 때만
+      const selected = shuffle([...forced, ...fromNormal, ...fromLast]); // 정해 둔 학생도 자리는 섞어서 (티 나지 않게)
       const sel = new Set(selected);
       save({
         remaining: s.remaining.filter((id) => !sel.has(id)),
