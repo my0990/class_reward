@@ -1,7 +1,7 @@
 "use client";
 // 비회원 번호 뽑기 (/tools/random)
-// - 학생: '자리 바꾸기'에 넣어 둔 명단이 있으면 그 명단, 없으면 1번~학생 수 (설정에서 바꾸기)
-// - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 처음부터), 결석 등 빠지는 학생 빼기
+// - 학생: 1번~학생 수, 또는 설정에서 이름·번호를 직접 써서 (자리 바꾸기 명단 불러오기도 됨)
+// - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 처음부터)
 // - 숨은 설정: 설정 창 맨 아래 🍊 → 코드 → 먼저 나올 순서·안 나올 학생 (자리 바꾸기 '자리 고정'과 같은 코드)
 // 모든 내용은 이 브라우저에만 저장한다.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,7 +12,7 @@ import KkyulLogo from "@/components/tools/KkyulLogo";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { CodeModal, SEAT_SECRET_CODE } from "@/components/tools/seat/KkyulTab";
 import { trackGuest } from "@/lib/stats/trackGuest";
-import { useRandomStore, MAX_COUNT } from "./useRandomStore";
+import { useRandomStore, MAX_COUNT, parseList, listToText, readSeatRosterText } from "./useRandomStore";
 
 const SETTINGS_ID = "RANDOM_SETTINGS";
 const SCALE_KEY = "kkyul:guest-random-scale";
@@ -31,6 +31,7 @@ export default function RandomTool() {
   const wrapRef = useRef(null);
   const [modalId, setModalId] = useState(null);
   const [isFull, setIsFull] = useState(false);
+  const [spin, setSpin] = useState(0); // 처음부터 다시 버튼 360도 회전
   const [scale, setScale] = useState(1);
   // 뽑는 중: 아직 안 열린 카드는 숫자가 빠르게 바뀐다 (revealed: 열린 카드 수)
   const [rolling, setRolling] = useState(null); // { ids, revealed } | null
@@ -123,6 +124,7 @@ export default function RandomTool() {
   }, [modalId, onPick]);
 
   const onReset = () => {
+    setSpin((r) => r + 360);
     stopRolling();
     store.reset();
   };
@@ -154,7 +156,7 @@ export default function RandomTool() {
             <Cog6ToothIcon className="h-6 w-6" />
           </button>
           <button type="button" title="처음부터 다시" aria-label="처음부터 다시" className={iconBtn} onClick={onReset}>
-            <ArrowPathIcon className="h-6 w-6" />
+            <ArrowPathIcon className="h-6 w-6" style={{ transform: `rotate(${spin}deg)`, transition: "transform 0.5s ease-in-out" }} />
           </button>
           <button type="button" title={isFull ? "전체 화면 끝내기" : "전체 화면"} aria-label={isFull ? "전체 화면 끝내기" : "전체 화면"} className={`${iconBtn} max-sm:hidden`} onClick={toggleFull}>
             {isFull ? <ArrowsPointingInIcon className="h-6 w-6" /> : <ArrowsPointingOutIcon className="h-6 w-6" />}
@@ -246,7 +248,7 @@ export default function RandomTool() {
   );
 }
 
-/** 설정: 학생(명단/학생 수) · 빠지는 학생 · (숨은) 먼저 나올 순서·안 나올 학생 */
+/** 설정: 학생(번호/직접 쓰기) · (숨은) 먼저 나올 순서·안 나올 학생 */
 function SettingsModal({ modalId, setModalId, store }) {
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -303,60 +305,98 @@ function SettingsModal({ modalId, setModalId, store }) {
 }
 
 function BasicSettings({ store }) {
-  const { state, students, usingRoster, seatRosterCount, changeStudents, toggleAbsent } = store;
+  const { state, changeStudents } = store;
+  const [mode, setMode] = useState(state.mode);
   const [countInput, setCountInput] = useState(String(state.count));
-  useEffect(() => setCountInput(String(state.count)), [state.count]);
+  const [text, setText] = useState(() => listToText(state.list));
+  const [seatText, setSeatText] = useState("");
+  useEffect(() => setSeatText(readSeatRosterText()), []);
+  const parsed = parseList(text);
+
   const applyCount = (n) => {
     const v = Math.max(1, Math.min(MAX_COUNT, Math.round(Number(n) || 0)));
     setCountInput(String(v));
-    if (v !== state.count) changeStudents({ count: v });
+    if (state.mode !== "count" || v !== state.count) changeStudents({ mode: "count", count: v });
   };
-  const absent = new Set(state.absent);
+  const applyList = () => {
+    if (parsed.length === 0) return toast.error("이름이나 번호를 한 명 이상 써 주세요.");
+    changeStudents({ mode: "list", list: parsed });
+    toast.success(`${parsed.length}명으로 바꿨어요.`);
+  };
+  const listChanged = state.mode !== "list" || listToText(parsed) !== listToText(state.list);
+  const tabBtn = (key, label) => (
+    <button
+      type="button"
+      onClick={() => {
+        setMode(key);
+        if (key === "count") applyCount(countInput);
+      }}
+      className={`flex-1 rounded-lg py-2 font-bold ${mode === key ? "bg-white text-orange-600 shadow-sm" : "text-gray-500"}`}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      <section>
-        <h3 className="text-lg font-bold text-gray-800">학생</h3>
-        {seatRosterCount > 0 && (
-          <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-xl bg-orange-50 px-3 py-2">
-            <input type="checkbox" className="checkbox checkbox-sm checkbox-warning" checked={state.useRoster} onChange={(e) => changeStudents({ useRoster: e.target.checked })} />
-            <span>
-              자리 바꾸기 명단 쓰기 <span className="text-gray-500">({seatRosterCount}명, 이름도 보여요)</span>
-            </span>
-          </label>
-        )}
-        {!usingRoster && (
-          <div className="mt-3 flex items-center gap-2">
-            <span>1번부터</span>
-            <button type="button" aria-label="한 명 줄이기" onClick={() => applyCount(state.count - 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
-              <MinusIcon className="h-4 w-4" />
-            </button>
-            <input
-              type="number"
-              min={1}
-              max={MAX_COUNT}
-              value={countInput}
-              onChange={(e) => setCountInput(e.target.value)}
-              onBlur={() => applyCount(countInput)}
-              onKeyDown={(e) => e.key === "Enter" && applyCount(countInput)}
-              className="w-[70px] rounded-lg border border-gray-300 px-2 py-1 text-center text-lg"
-              aria-label="학생 수"
-            />
-            <button type="button" aria-label="한 명 늘리기" onClick={() => applyCount(state.count + 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
-              <PlusIcon className="h-4 w-4" />
-            </button>
-            <span>번까지</span>
-          </div>
-        )}
-        <p className="mt-2 text-sm text-gray-500">학생을 바꾸면 뽑기를 처음부터 다시 해요.</p>
-      </section>
+    <section className="flex flex-col gap-3">
+      <h3 className="text-lg font-bold text-gray-800">학생</h3>
+      <div className="flex rounded-xl bg-gray-100 p-1">
+        {tabBtn("count", "번호로")}
+        {tabBtn("list", "이름·번호 직접 쓰기")}
+      </div>
 
-      <section>
-        <h3 className="text-lg font-bold text-gray-800">빠지는 학생</h3>
-        <p className="mt-1 text-sm text-gray-500">결석한 학생 등을 누르면 뽑기에서 빠져요. 다시 누르면 들어가요.</p>
-        <StudentGrid students={students} isOn={(id) => absent.has(id)} onToggle={toggleAbsent} onClass="bg-gray-400 text-white line-through" />
-      </section>
-    </div>
+      {mode === "count" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>1번부터</span>
+          <button type="button" aria-label="한 명 줄이기" onClick={() => applyCount(Number(countInput) - 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
+            <MinusIcon className="h-4 w-4" />
+          </button>
+          <input
+            type="number"
+            min={1}
+            max={MAX_COUNT}
+            value={countInput}
+            onChange={(e) => setCountInput(e.target.value)}
+            onBlur={() => applyCount(countInput)}
+            onKeyDown={(e) => e.key === "Enter" && applyCount(countInput)}
+            className="w-[70px] rounded-lg border border-gray-300 px-2 py-1 text-center text-lg"
+            aria-label="학생 수"
+          />
+          <button type="button" aria-label="한 명 늘리기" onClick={() => applyCount(Number(countInput) + 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
+            <PlusIcon className="h-4 w-4" />
+          </button>
+          <span>번까지</span>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-gray-500">
+            한 줄에 한 명씩 써요. 번호만(<b>3</b>), 이름만(<b>김하늘</b>), 둘 다(<b>3 김하늘</b>) 모두 돼요.
+          </p>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={8}
+            placeholder={"1 김하늘\n2 이도윤\n3 박서준"}
+            className="w-full rounded-xl border border-gray-300 p-3 text-[1rem] leading-relaxed outline-orange-400"
+            aria-label="학생 이름·번호"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3 text-sm text-gray-500">
+              <span>{parsed.length}명</span>
+              {seatText && (
+                <button type="button" onClick={() => setText(seatText)} className="text-orange-600 underline-offset-2 hover:underline">
+                  자리 바꾸기 명단 불러오기
+                </button>
+              )}
+            </div>
+            <button type="button" disabled={!listChanged || parsed.length === 0} onClick={applyList} className="rounded-lg bg-orange-500 px-4 py-2 font-bold text-white hover:bg-orange-600 disabled:opacity-40">
+              이 명단으로 뽑기
+            </button>
+          </div>
+        </div>
+      )}
+      <p className="text-sm text-gray-500">학생을 바꾸면 뽑기를 처음부터 다시 해요.</p>
+    </section>
   );
 }
 
@@ -367,7 +407,6 @@ function RigPanel({ store, onBack }) {
   const queue = state.rig.queue;
   const never = new Set(state.rig.never);
   const done = new Set(state.picked);
-  const absent = new Set(state.absent);
   const setRig = (rig) => save({ rig: { ...state.rig, ...rig } });
 
   const toggleQueue = (id) => setRig({ queue: queue.includes(id) ? queue.filter((x) => x !== id) : [...queue, id], never: state.rig.never.filter((x) => x !== id) });
@@ -393,7 +432,7 @@ function RigPanel({ store, onBack }) {
             students={students}
             isOn={(id) => queue.includes(id)}
             badge={(id) => (queue.includes(id) ? queue.indexOf(id) + 1 : null)}
-            disabled={(id) => done.has(id) || absent.has(id)}
+            disabled={(id) => done.has(id)}
             onToggle={toggleQueue}
             onClass="bg-orange-500 text-white"
           />
@@ -404,7 +443,7 @@ function RigPanel({ store, onBack }) {
           <StudentGrid
             students={students}
             isOn={(id) => never.has(id)}
-            disabled={(id) => done.has(id) || absent.has(id)}
+            disabled={(id) => done.has(id)}
             onToggle={toggleNever}
             onClass="bg-gray-700 text-white"
           />

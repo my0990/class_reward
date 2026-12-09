@@ -1,17 +1,18 @@
 "use client";
 // 비회원 번호 뽑기 저장소: 이 브라우저(localStorage)에만 저장 (서버로 안 보냄)
-// - 학생: '자리 바꾸기'에 넣어 둔 명단이 있으면 그 명단, 없으면 1번~학생 수
+// - 학생: 1번~학생 수, 또는 직접 입력한 이름·번호 목록
 // - 뽑기 상태(남은·나온·지금 보이는 학생)와 숨은 설정(먼저 나올 번호·안 나올 번호)도 같이
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GUEST_SEAT_KEY } from "@/components/tools/seat/useGuestSeatStore";
 
 const KEY = "kkyul:guest-random:v1";
 export const MAX_COUNT = 60;
+export const MAX_LIST = 100;
 
 const DEFAULT = {
+  mode: "count", // "count": 1번~학생 수 / "list": 직접 입력
   count: 25,
-  useRoster: true, // 자리 바꾸기 명단이 있으면 그걸 쓴다
-  absent: [], // 이번에 빠지는 학생 (결석 등, 화면에 보이는 설정)
+  list: [], // [{ id, num, name }]
   perPick: 1,
   remaining: null, // null이면 아직 안 섞음 → 전체로 시작
   picked: [],
@@ -19,22 +20,45 @@ const DEFAULT = {
   rig: { queue: [], never: [] }, // 숨은 설정: 먼저 나올 순서 / 안 나올 학생
 };
 
-function readSeatRoster() {
-  try {
-    const v = JSON.parse(localStorage.getItem(GUEST_SEAT_KEY) || "null");
-    return Array.isArray(v?.roster) ? v.roster : [];
-  } catch {
-    return [];
-  }
-}
-
 function readState() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     if (!v || typeof v !== "object") return DEFAULT;
-    return { ...DEFAULT, ...v, rig: { ...DEFAULT.rig, ...(v.rig ?? {}) } };
+    return { ...DEFAULT, ...v, list: Array.isArray(v.list) ? v.list : [], rig: { ...DEFAULT.rig, ...(v.rig ?? {}) } };
   } catch {
     return DEFAULT;
+  }
+}
+
+/**
+ * 직접 입력한 글 → 학생 목록. 한 줄(또는 쉼표)에 한 명.
+ * "3" → 3번 / "김하늘" → 이름만 / "3 김하늘", "3. 김하늘", "3번 김하늘" → 3번 김하늘
+ */
+export function parseList(text) {
+  const items = String(text ?? "")
+    .split(/[\n,]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, MAX_LIST);
+  return items.map((t, i) => {
+    const m = t.match(/^(\d{1,3})\s*(?:번|\.|\))?\s*(.*)$/);
+    const num = m ? Number(m[1]) : null;
+    const name = (m ? m[2] : t).trim().slice(0, 20);
+    return { id: `L${i + 1}`, num, name };
+  });
+}
+
+/** 학생 목록 → 입력칸 글 (다시 고칠 때) */
+export const listToText = (list) => list.map((s) => [s.num != null ? s.num : "", s.name].filter((x) => x !== "").join(" ")).join("\n");
+
+/** 비회원 자리 바꾸기에 넣어 둔 명단 (있으면 불러오기 버튼) */
+export function readSeatRosterText() {
+  try {
+    const v = JSON.parse(localStorage.getItem(GUEST_SEAT_KEY) || "null");
+    const roster = Array.isArray(v?.roster) ? v.roster : [];
+    return roster.map((s) => [s.hideNumber ? "" : s.classNumber, s.profileNickname || ""].filter((x) => x !== "" && x != null).join(" ")).join("\n");
+  } catch {
+    return "";
   }
 }
 
@@ -49,13 +73,11 @@ export function shuffle(arr) {
 
 export function useRandomStore() {
   const [state, setState] = useState(null); // null: 아직 못 읽음 (서버 렌더와 맞추려고 마운트 후에 읽는다)
-  const [seatRoster, setSeatRoster] = useState([]);
   const latest = useRef(DEFAULT);
 
   useEffect(() => {
     latest.current = readState();
     setState(latest.current);
-    setSeatRoster(readSeatRoster());
   }, []);
 
   const save = useCallback((patch) => {
@@ -71,70 +93,26 @@ export function useRandomStore() {
   }, []);
 
   // 학생 목록: { id, num, name }
-  const usingRoster = Boolean(state?.useRoster && seatRoster.length > 0);
+  const mode = state?.mode;
   const count = state?.count;
+  const list = state?.list;
   const students = useMemo(() => {
-    if (count == null) return [];
-    if (usingRoster) {
-      return seatRoster.map((s) => ({
-        id: String(s.userId),
-        num: s.hideNumber ? null : s.classNumber,
-        name: s.profileNickname || "",
-      }));
-    }
+    if (!mode) return [];
+    if (mode === "list") return list ?? [];
     return Array.from({ length: count }, (_, i) => ({ id: String(i + 1), num: i + 1, name: "" }));
-  }, [count, usingRoster, seatRoster]);
+  }, [mode, count, list]);
   const byId = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
 
-  // 처음부터 다시: 빠지는 학생 빼고 전부 남은 학생으로
-  const reset = useCallback(() => {
-    const absent = new Set(latest.current.absent);
-    return save({ remaining: students.map((x) => x.id).filter((id) => !absent.has(id)), picked: [], shown: [] });
-  }, [save, students]);
+  // 처음부터 다시: 전부 남은 학생으로
+  const reset = useCallback(() => save({ remaining: students.map((x) => x.id), picked: [], shown: [] }), [save, students]);
 
-  // 학생 수·명단 바꾸기: 뽑기를 처음부터 (remaining: null → 아래 effect가 새 명단으로 다시 채움)
-  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], absent: [], rig: { queue: [], never: [] } }), [save]);
+  // 학생 바꾸기(학생 수·직접 입력): 뽑기와 숨은 설정을 처음부터 (remaining: null → 아래 effect가 새 명단으로 채움)
+  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], rig: { queue: [], never: [] } }), [save]);
 
-  // 빠지는 학생 켜고 끄기: 빠지면 남은 학생에서 빼고, 다시 넣으면 (아직 안 뽑혔으면) 남은 학생에
-  const toggleAbsent = useCallback(
-    (id) => {
-      const s = latest.current;
-      const on = s.absent.includes(id);
-      const absent = on ? s.absent.filter((x) => x !== id) : [...s.absent, id];
-      let remaining = s.remaining ?? [];
-      if (!on) remaining = remaining.filter((x) => x !== id);
-      else if (!s.picked.includes(id) && !remaining.includes(id)) remaining = [...remaining, id];
-      save({ absent, remaining });
-    },
-    [save]
-  );
-
-  // 명단이 바뀌었으면(학생 수·자리 바꾸기 명단) 뽑기 상태를 맞춘다: 없어진 학생은 빼고, 새 학생은 남은 학생에
+  // 아직 안 섞었거나 학생을 바꿨으면 새 명단으로 시작
   useEffect(() => {
-    if (!state || students.length === 0) return;
-    const ids = new Set(students.map((s) => s.id));
-    if (state.remaining === null) return; // 아래 effect가 채운다
-    const known = new Set([...state.remaining, ...state.picked]);
-    const absent = new Set(state.absent);
-    const remaining = state.remaining.filter((id) => ids.has(id) && !absent.has(id));
-    const newcomers = students.map((s) => s.id).filter((id) => !known.has(id) && !absent.has(id));
-    const picked = state.picked.filter((id) => ids.has(id));
-    const shown = state.shown.filter((id) => ids.has(id));
-    const rig = { queue: state.rig.queue.filter((id) => ids.has(id)), never: state.rig.never.filter((id) => ids.has(id)) };
-    const changed =
-      newcomers.length > 0 ||
-      remaining.length !== state.remaining.length ||
-      picked.length !== state.picked.length ||
-      shown.length !== state.shown.length ||
-      rig.queue.length !== state.rig.queue.length ||
-      rig.never.length !== state.rig.never.length;
-    if (changed) save({ remaining: [...remaining, ...newcomers], picked, shown, rig });
-  }, [students]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // 아직 안 섞었거나 학생 수를 바꿨으면 새 명단으로 시작
-  useEffect(() => {
-    if (state && state.remaining === null && students.length > 0) reset();
-  }, [state, students, reset]);
+    if (state && state.remaining === null) reset();
+  }, [state, reset]);
 
   /**
    * k명 뽑기. 숨은 설정: 먼저 나올 순서(queue)에 있는 학생을 먼저, 안 나올 학생(never)은 빼고.
@@ -144,7 +122,7 @@ export function useRandomStore() {
     (k) => {
       const s = latest.current;
       const never = new Set(s.rig.never);
-      const pool = s.remaining.filter((id) => !never.has(id));
+      const pool = (s.remaining ?? []).filter((id) => !never.has(id));
       if (pool.length === 0) return null;
       const n = Math.min(Math.max(1, k), pool.length);
       const inPool = new Set(pool);
@@ -164,5 +142,5 @@ export function useRandomStore() {
     [save]
   );
 
-  return { ready: state !== null, state, save, reset, pick, changeStudents, toggleAbsent, students, byId, usingRoster, seatRosterCount: seatRoster.length };
+  return { ready: state !== null, state, save, reset, pick, changeStudents, students, byId };
 }
