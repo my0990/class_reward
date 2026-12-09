@@ -150,7 +150,7 @@ export default function RandomTool() {
     <div ref={wrapRef} className="flex h-dvh w-full flex-col bg-orange-50 px-4 py-4 sm:px-8 sm:py-6">
       {/* 위: 뀰 로고 · 설정·처음부터·전체 화면 */}
       <div className="flex items-center justify-between gap-3">
-        <KkyulLogo size={isFull ? 56 : 64} />
+        <KkyulLogo size={isFull ? 56 : 64} href="/tools/random" label="번호 뽑기 첫 화면" title="뀰 번호 뽑기" />
         <div className="flex items-center gap-2">
           <button type="button" title="설정" aria-label="설정" className={iconBtn} onClick={() => setModalId(SETTINGS_ID)}>
             <Cog6ToothIcon className="h-6 w-6" />
