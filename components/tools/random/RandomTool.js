@@ -1,7 +1,7 @@
 "use client";
 // 비회원 번호 뽑기 (/tools/random)
 // - 학생: 1번~학생 수, 또는 설정에서 이름·번호를 직접 써서 (자리 바꾸기 명단 불러오기도 됨)
-// - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 처음부터)
+// - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 안내만, 처음부터는 ↻ 버튼)
 // - 숨은 설정: 설정 창 맨 아래 🍊 → 코드 → 먼저 나올 순서·안 나올 학생 (자리 바꾸기 '자리 고정'과 같은 코드)
 // 모든 내용은 이 브라우저에만 저장한다.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -86,8 +86,8 @@ export default function RandomTool() {
     if (!state || rolling) return;
     const selected = store.pick(state.perPick);
     if (!selected) {
-      toast.success("모두 뽑았어요! 처음부터 다시 시작할게요.");
-      store.reset();
+      // 다 뽑았으면 그대로 두고 안내만 (다시 하려면 오른쪽 위 '처음부터 다시')
+      toast("모두 뽑았어요! 다시 뽑으려면 오른쪽 위 ↻ 버튼을 눌러 주세요.", { icon: "🎉", id: "random-all-picked" });
       return;
     }
     trackGuest("guest_random_pick");
