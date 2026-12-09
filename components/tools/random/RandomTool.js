@@ -326,6 +326,17 @@ function BasicSettings({ store, onDone }) {
   const addAfterCompose = useRef(false);
   const pendingAdd = useRef(null);
 
+  const [flash, setFlash] = useState(null);
+  const listRef = useRef(null);
+  // 추가(덮어쓰기)한 학생이 명단에서 안 보이면 거기로 스크롤
+  useEffect(() => {
+    if (!flash) return undefined;
+    const row = listRef.current?.querySelector(`[data-sid="${flash}"]`);
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const t = setTimeout(() => setFlash(null), 1200);
+    return () => clearTimeout(t);
+  }, [flash, draft]);
+
   const sorted = sortStudents(draft);
   const activeCount = draft.filter((x) => !x.excluded).length;
 
@@ -341,9 +352,11 @@ function BasicSettings({ store, onDone }) {
     const same = n != null ? draft.find((x) => x.num === n) : null;
     if (!same && draft.length >= MAX_LIST) return setError(`${MAX_LIST}명까지 넣을 수 있어요.`);
     // 이미 있는 번호면 그 학생을 덮어쓴다 (id는 그대로 → 뽑기도 그대로 이어짐)
+    const added = same ? same.id : newId();
     const next = same
       ? draft.map((x) => (x.id === same.id ? { ...x, name: nm } : x))
-      : [...draft, { id: newId(), num: n, name: nm, excluded: false }];
+      : [...draft, { id: added, num: n, name: nm, excluded: false }];
+    setFlash(added); // 명단에서 그 학생으로 스크롤 + 잠깐 표시
     setDraft(next);
     setName("");
     setError("");
@@ -471,12 +484,12 @@ function BasicSettings({ store, onDone }) {
           </button>
         )}
       </div>
-      <ul className="max-h-[38dvh] divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200">
+      <ul ref={listRef} className="max-h-[38dvh] divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200">
         {sorted.length === 0 ? (
           <li className="px-3 py-6 text-center text-gray-400">아직 학생이 없어요. 위에서 추가해 주세요.</li>
         ) : (
           sorted.map((x) => (
-            <li key={x.id} className={`flex items-center gap-3 px-3 py-2 ${x.excluded ? "bg-gray-50" : ""}`}>
+            <li key={x.id} data-sid={x.id} className={`flex items-center gap-3 px-3 py-2 transition-colors duration-500 ${flash === x.id ? "bg-orange-100" : x.excluded ? "bg-gray-50" : ""}`}>
               <span className={`w-[44px] text-right font-bold tabular-nums ${x.excluded ? "text-gray-300" : "text-orange-600"}`}>{x.num != null ? `${x.num}번` : "–"}</span>
               {/* 이름 바로 고치기 */}
               <input
