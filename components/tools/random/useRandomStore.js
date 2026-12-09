@@ -1,18 +1,25 @@
 "use client";
 // 비회원 번호 뽑기 저장소: 이 브라우저(localStorage)에만 저장 (서버로 안 보냄)
-// - 학생: 1번~학생 수, 또는 직접 입력한 이름·번호 목록
+// - 학생 명단: [{ id, num, name, excluded }] (excluded: 뽑기에서 제외)
 // - 뽑기 상태(남은·나온·지금 보이는 학생)와 숨은 설정(가장 먼저/가장 나중에 나올 학생)도 같이
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GUEST_SEAT_KEY } from "@/components/tools/seat/useGuestSeatStore";
 
 const KEY = "kkyul:guest-random:v1";
-export const MAX_COUNT = 60;
+export const MAX_COUNT = 60; // 번호로 한번에 만들기
 export const MAX_LIST = 100;
+export const MAX_NAME = 20;
+
+export const newId = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+/** 1번~n번 명단 */
+export const numberList = (n) => Array.from({ length: n }, (_, i) => ({ id: newId(), num: i + 1, name: "", excluded: false }));
+
+/** 번호순(번호 없는 학생은 뒤), 같으면 이름순 */
+export const sortStudents = (list) =>
+  [...list].sort((a, b) => (a.num ?? Infinity) - (b.num ?? Infinity) || (a.name || "").localeCompare(b.name || "", "ko"));
 
 const DEFAULT = {
-  mode: "count", // "count": 1번~학생 수 / "list": 직접 입력
-  count: 25,
-  list: [], // [{ id, num, name }]
+  list: null, // 처음엔 1~25번 (마운트 후 만든다)
   perPick: 1,
   remaining: null, // null이면 아직 안 섞음 → 전체로 시작
   picked: [],
@@ -23,48 +30,38 @@ const DEFAULT = {
 function readState() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (!v || typeof v !== "object") return DEFAULT;
+    if (!v || typeof v !== "object") return { ...DEFAULT, list: numberList(25) };
     const rig = v.rig ?? {};
+    let list;
+    if (Array.isArray(v.list) && v.list.length > 0 && v.mode !== "count") {
+      list = v.list.map((s) => ({ id: s.id || newId(), num: s.num ?? null, name: s.name ?? "", excluded: Boolean(s.excluded) }));
+    } else {
+      list = numberList(Math.max(1, Math.min(MAX_COUNT, Number(v.count) || 25))); // 예전 '번호로' 설정
+    }
+    // 예전 형식이면 뽑기 상태의 id가 맞지 않으므로 처음부터
+    const sameIds = Array.isArray(v.list) && v.mode !== "count";
     return {
       ...DEFAULT,
-      ...v,
-      list: Array.isArray(v.list) ? v.list : [],
-      rig: { first: Array.isArray(rig.first) ? rig.first : [], last: Array.isArray(rig.last) ? rig.last : [] },
+      perPick: v.perPick ?? 1,
+      list,
+      remaining: sameIds ? v.remaining ?? null : null,
+      picked: sameIds ? v.picked ?? [] : [],
+      shown: sameIds ? v.shown ?? [] : [],
+      rig: sameIds ? { first: Array.isArray(rig.first) ? rig.first : [], last: Array.isArray(rig.last) ? rig.last : [] } : DEFAULT.rig,
     };
   } catch {
-    return DEFAULT;
+    return { ...DEFAULT, list: numberList(25) };
   }
 }
 
-/**
- * 직접 입력한 글 → 학생 목록. 한 줄(또는 쉼표)에 한 명.
- * "3" → 3번 / "김하늘" → 이름만 / "3 김하늘", "3. 김하늘", "3번 김하늘" → 3번 김하늘
- */
-export function parseList(text) {
-  const items = String(text ?? "")
-    .split(/[\n,]/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .slice(0, MAX_LIST);
-  return items.map((t, i) => {
-    const m = t.match(/^(\d{1,3})\s*(?:번|\.|\))?\s*(.*)$/);
-    const num = m ? Number(m[1]) : null;
-    const name = (m ? m[2] : t).trim().slice(0, 20);
-    return { id: `L${i + 1}`, num, name };
-  });
-}
-
-/** 학생 목록 → 입력칸 글 (다시 고칠 때) */
-export const listToText = (list) => list.map((s) => [s.num != null ? s.num : "", s.name].filter((x) => x !== "").join(" ")).join("\n");
-
-/** 비회원 자리 바꾸기에 넣어 둔 명단 (있으면 불러오기 버튼) */
-export function readSeatRosterText() {
+/** 비회원 자리 바꾸기에 넣어 둔 명단 (있으면 불러오기) */
+export function readSeatRoster() {
   try {
     const v = JSON.parse(localStorage.getItem(GUEST_SEAT_KEY) || "null");
     const roster = Array.isArray(v?.roster) ? v.roster : [];
-    return roster.map((s) => [s.hideNumber ? "" : s.classNumber, s.profileNickname || ""].filter((x) => x !== "" && x != null).join(" ")).join("\n");
+    return roster.map((s) => ({ id: newId(), num: s.hideNumber ? null : s.classNumber ?? null, name: s.profileNickname || "", excluded: false }));
   } catch {
-    return "";
+    return [];
   }
 }
 
@@ -81,11 +78,6 @@ export function useRandomStore() {
   const [state, setState] = useState(null); // null: 아직 못 읽음 (서버 렌더와 맞추려고 마운트 후에 읽는다)
   const latest = useRef(DEFAULT);
 
-  useEffect(() => {
-    latest.current = readState();
-    setState(latest.current);
-  }, []);
-
   const save = useCallback((patch) => {
     const next = { ...latest.current, ...(typeof patch === "function" ? patch(latest.current) : patch) };
     latest.current = next;
@@ -98,27 +90,49 @@ export function useRandomStore() {
     return next;
   }, []);
 
-  // 학생 목록: { id, num, name }
-  const mode = state?.mode;
-  const count = state?.count;
+  useEffect(() => {
+    latest.current = readState();
+    save({});
+  }, [save]);
+
   const list = state?.list;
-  const students = useMemo(() => {
-    if (!mode) return [];
-    if (mode === "list") return list ?? [];
-    return Array.from({ length: count }, (_, i) => ({ id: String(i + 1), num: i + 1, name: "" }));
-  }, [mode, count, list]);
+  const students = useMemo(() => sortStudents(list ?? []), [list]); // 전체 (제외 포함)
+  const activeStudents = useMemo(() => students.filter((s) => !s.excluded), [students]); // 뽑기에 들어가는 학생
   const byId = useMemo(() => new Map(students.map((s) => [s.id, s])), [students]);
 
-  // 처음부터 다시: 전부 남은 학생으로
-  const reset = useCallback(() => save({ remaining: students.map((x) => x.id), picked: [], shown: [] }), [save, students]);
+  // 처음부터 다시: 제외 안 된 학생 전부 남은 학생으로
+  const reset = useCallback(() => save({ remaining: activeStudents.map((x) => x.id), picked: [], shown: [] }), [save, activeStudents]);
 
-  // 학생 바꾸기(학생 수·직접 입력): 뽑기와 숨은 설정을 처음부터 (remaining: null → 아래 effect가 새 명단으로 채움)
-  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], rig: { first: [], last: [] } }), [save]);
-
-  // 아직 안 섞었거나 학생을 바꿨으면 새 명단으로 시작
+  // 아직 안 섞었으면 명단으로 시작
   useEffect(() => {
     if (state && state.remaining === null) reset();
   }, [state, reset]);
+
+  /**
+   * 명단 바꾸기 (설정 창 [확인]). 뽑기는 이어서 한다:
+   * 지운 학생은 빠지고, 새 학생과 제외를 푼 학생(아직 안 나온)은 남은 학생에, 제외한 학생은 남은 학생에서 빠진다.
+   */
+  const setList = useCallback(
+    (nextList) => {
+      const s = latest.current;
+      const all = new Set(nextList.map((x) => x.id));
+      const active = nextList.filter((x) => !x.excluded).map((x) => x.id);
+      const activeSet = new Set(active);
+      const picked = s.picked.filter((id) => all.has(id));
+      const pickedSet = new Set(picked);
+      const remainingOld = (s.remaining ?? []).filter((id) => activeSet.has(id));
+      const remainingSet = new Set(remainingOld);
+      const added = active.filter((id) => !remainingSet.has(id) && !pickedSet.has(id));
+      save({
+        list: nextList,
+        remaining: [...remainingOld, ...added],
+        picked,
+        shown: s.shown.filter((id) => all.has(id)),
+        rig: { first: s.rig.first.filter((id) => activeSet.has(id)), last: s.rig.last.filter((id) => activeSet.has(id)) },
+      });
+    },
+    [save]
+  );
 
   /**
    * k명 뽑기.
@@ -155,5 +169,5 @@ export function useRandomStore() {
     [save]
   );
 
-  return { ready: state !== null, state, save, reset, pick, changeStudents, students, byId };
+  return { ready: state !== null && Array.isArray(state.list), state, save, reset, pick, setList, students, activeStudents, byId };
 }

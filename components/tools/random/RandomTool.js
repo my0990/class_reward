@@ -7,12 +7,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { ArrowPathIcon, ArrowsPointingInIcon, ArrowsPointingOutIcon, Cog6ToothIcon, MinusIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, ArrowsPointingInIcon, ArrowsPointingOutIcon, Cog6ToothIcon, MinusIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import KkyulLogo from "@/components/tools/KkyulLogo";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { CodeModal, SEAT_SECRET_CODE } from "@/components/tools/seat/KkyulTab";
 import { trackGuest } from "@/lib/stats/trackGuest";
-import { useRandomStore, MAX_COUNT, parseList, listToText, readSeatRosterText } from "./useRandomStore";
+import { useRandomStore, MAX_COUNT, MAX_LIST, MAX_NAME, newId, numberList, readSeatRoster, sortStudents } from "./useRandomStore";
 
 const SETTINGS_ID = "RANDOM_SETTINGS";
 const SCALE_KEY = "kkyul:guest-random-scale";
@@ -27,7 +27,7 @@ export const labelOf = (s) => (!s ? "" : s.num != null ? (s.name ? `${s.num}번 
 
 export default function RandomTool() {
   const store = useRandomStore();
-  const { ready, state, students, byId } = store;
+  const { ready, state, activeStudents, byId } = store;
   const wrapRef = useRef(null);
   const [modalId, setModalId] = useState(null);
   const [isFull, setIsFull] = useState(false);
@@ -143,7 +143,7 @@ export default function RandomTool() {
     .map((id) => byId.get(id))
     .filter(Boolean)
     .sort((a, b) => (a.num ?? Infinity) - (b.num ?? Infinity) || a.name.localeCompare(b.name, "ko"));
-  const randomStudent = () => students[Math.floor(Math.random() * students.length)];
+  const randomStudent = () => activeStudents[Math.floor(Math.random() * activeStudents.length)];
   const iconBtn = "flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm hover:bg-orange-50";
 
   return (
@@ -264,7 +264,7 @@ function SettingsModal({ modalId, setModalId, store }) {
   return (
     <ModalTemplate id={SETTINGS_ID} modalId={modalId} setModalId={setModalId} onClose={reset} className="w-[calc(100%-24px)] max-w-[620px]">
       {({ close }) => (
-        <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-7">
+        <div className="relative max-h-[85dvh] overflow-y-auto p-5 sm:p-7">
           {/* 왼쪽 위: 장식처럼 보이는 🍊 (숨은 버튼) + 제목 */}
           <div className="mb-4 flex items-center gap-2">
             <button
@@ -305,87 +305,191 @@ function SettingsModal({ modalId, setModalId, store }) {
   );
 }
 
-/** 학생 명단: 바꾼 내용은 [확인]을 눌러야 적용 */
+/**
+ * 학생 명단: 번호·이름 칸에 써서 한 명씩 추가 → 아래 목록(번호순)에서 제외·삭제. [확인]을 눌러야 적용
+ * - 번호 칸에서 스페이스바 → 이름 칸 / 이름 칸에서 Tab·Enter → 추가하고 다음 학생 번호 칸으로
+ * - 오른쪽 위 '번호로 한번에 만들기': 1번~N번
+ */
 function BasicSettings({ store, onDone }) {
-  const { state, changeStudents } = store;
-  const [mode, setMode] = useState(state.mode);
-  const [countInput, setCountInput] = useState(String(state.count));
-  const [text, setText] = useState(() => listToText(state.list));
-  const [seatText, setSeatText] = useState("");
-  useEffect(() => setSeatText(readSeatRosterText()), []);
-  const parsed = parseList(text);
-  const countValue = Math.max(1, Math.min(MAX_COUNT, Math.round(Number(countInput) || 0)));
-  const stepCount = (d) => setCountInput(String(Math.max(1, Math.min(MAX_COUNT, countValue + d))));
+  const { state, setList } = store;
+  const [draft, setDraft] = useState(() => state.list);
+  const [num, setNum] = useState(() => String(nextNum(state.list)));
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkN, setBulkN] = useState("25");
+  const [seatRoster, setSeatRoster] = useState([]);
+  useEffect(() => setSeatRoster(readSeatRoster()), []);
+  const numRef = useRef(null);
+  const nameRef = useRef(null);
+  const addAfterCompose = useRef(false); // 한글 입력 중 Enter·Tab → 글자가 다 들어간 뒤 추가
+
+  const sorted = sortStudents(draft);
+  const activeCount = draft.filter((x) => !x.excluded).length;
+
+  const focusNum = () => setTimeout(() => {
+    numRef.current?.focus();
+    numRef.current?.select();
+  }, 0);
+
+  const add = () => {
+    const n = num.trim() === "" ? null : Number(num);
+    const nm = name.trim().slice(0, MAX_NAME);
+    if (n == null && !nm) return setError("번호나 이름을 써 주세요.");
+    if (n != null && draft.some((x) => x.num === n)) return setError(`${n}번은 이미 있어요.`);
+    if (draft.length >= MAX_LIST) return setError(`${MAX_LIST}명까지 넣을 수 있어요.`);
+    const next = [...draft, { id: newId(), num: n, name: nm, excluded: false }];
+    setDraft(next);
+    setName("");
+    setError("");
+    setNum(n != null ? String(nextNum(next)) : "");
+    focusNum();
+  };
+
+  const addRef = useRef(add);
+  addRef.current = add;
+
+  const onNumKey = (e) => {
+    if (e.key === " ") {
+      e.preventDefault();
+      nameRef.current?.focus();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      add();
+    }
+  };
+  const onNameKey = (e) => {
+    if ((e.key === "Enter" || (e.key === "Tab" && !e.shiftKey))) {
+      e.preventDefault();
+      if (e.nativeEvent.isComposing) addAfterCompose.current = true;
+      else add();
+    }
+  };
+
+  const toggleExclude = (id) => setDraft((d) => d.map((x) => (x.id === id ? { ...x, excluded: !x.excluded } : x)));
+  const remove = (id) => setDraft((d) => d.filter((x) => x.id !== id));
+  const makeNumbers = () => {
+    const n = Math.max(1, Math.min(MAX_COUNT, Math.round(Number(bulkN) || 0)));
+    const next = numberList(n);
+    setDraft(next);
+    setBulkN(String(n));
+    setBulkOpen(false);
+    setNum(String(nextNum(next)));
+    setError("");
+  };
 
   const onConfirm = () => {
-    if (mode === "count") {
-      if (state.mode !== "count" || countValue !== state.count) changeStudents({ mode: "count", count: countValue });
-    } else {
-      if (parsed.length === 0) return toast.error("이름이나 번호를 한 명 이상 써 주세요.");
-      if (state.mode !== "list" || listToText(parsed) !== listToText(state.list)) changeStudents({ mode: "list", list: parsed });
-    }
+    if (activeCount === 0) return setError("뽑을 학생이 한 명 이상 있어야 해요.");
+    setList(draft);
     onDone();
   };
 
-  const tabBtn = (key, label) => (
-    <button type="button" onClick={() => setMode(key)} className={`flex-1 rounded-lg py-2 font-bold ${mode === key ? "bg-white text-orange-600 shadow-sm" : "text-gray-500"}`}>
-      {label}
-    </button>
-  );
-
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex rounded-xl bg-gray-100 p-1">
-        {tabBtn("count", "번호로")}
-        {tabBtn("list", "이름·번호 직접 쓰기")}
+      {/* 오른쪽 위: 번호로 한번에 만들기 (설정 창 제목 줄 오른쪽) */}
+      <div className="absolute right-5 top-6 sm:right-7 sm:top-8">
+        <div className="relative">
+          <button type="button" onClick={() => setBulkOpen((v) => !v)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-orange-600 ring-1 ring-orange-200 hover:bg-orange-50">
+            번호로 한번에 만들기
+          </button>
+          {bulkOpen && (
+            <div className="absolute right-0 top-full z-10 mt-2 w-[260px] rounded-xl bg-white p-3 shadow-lg ring-1 ring-gray-200">
+              <div className="flex items-center gap-2">
+                <span>1번부터</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={MAX_COUNT}
+                  value={bulkN}
+                  autoFocus
+                  onChange={(e) => setBulkN(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && makeNumbers()}
+                  className="w-[64px] rounded-lg border border-gray-300 px-2 py-1 text-center"
+                  aria-label="마지막 번호"
+                />
+                <span>번까지</span>
+              </div>
+              <p className="mt-2 text-xs text-gray-500">지금 명단 대신 새로 만들어요.</p>
+              <button type="button" onClick={makeNumbers} className="mt-2 w-full rounded-lg bg-orange-500 py-1.5 font-bold text-white hover:bg-orange-600">
+                만들기
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      {mode === "count" ? (
-        <div className="flex flex-wrap items-center gap-2 py-2">
-          <span>1번부터</span>
-          <button type="button" aria-label="한 명 줄이기" onClick={() => stepCount(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
-            <MinusIcon className="h-4 w-4" />
-          </button>
-          <input
-            type="number"
-            min={1}
-            max={MAX_COUNT}
-            value={countInput}
-            onChange={(e) => setCountInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && onConfirm()}
-            className="w-[70px] rounded-lg border border-gray-300 px-2 py-1 text-center text-lg"
-            aria-label="학생 수"
-          />
-          <button type="button" aria-label="한 명 늘리기" onClick={() => stepCount(1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
-            <PlusIcon className="h-4 w-4" />
-          </button>
-          <span>번까지</span>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-gray-500">
-            한 줄에 한 명씩 써요. 번호만(<b>3</b>), 이름만(<b>김하늘</b>), 둘 다(<b>3 김하늘</b>) 모두 돼요.
-          </p>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={8}
-            placeholder={"1 김하늘\n2 이도윤\n3 박서준"}
-            className="w-full rounded-xl border border-gray-300 p-3 text-[1rem] leading-relaxed outline-orange-400"
-            aria-label="학생 이름·번호"
-          />
-          <div className="flex items-center gap-3 text-sm text-gray-500">
-            <span>{parsed.length}명</span>
-            {seatText && (
-              <button type="button" onClick={() => setText(seatText)} className="text-orange-600 underline-offset-2 hover:underline">
-                자리 바꾸기 명단 불러오기
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {/* 입력: 번호 | 이름 | 추가 */}
+      <div className="flex items-stretch gap-2">
+        <input
+          ref={numRef}
+          value={num}
+          onChange={(e) => {
+            setNum(e.target.value.replace(/\D/g, "").slice(0, 3));
+            setError("");
+          }}
+          onKeyDown={onNumKey}
+          inputMode="numeric"
+          placeholder="번호"
+          aria-label="번호"
+          className="w-[76px] rounded-xl border-2 border-gray-300 px-2 py-2 text-center text-lg outline-orange-400"
+        />
+        <input
+          ref={nameRef}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError("");
+          }}
+          onKeyDown={onNameKey}
+          onCompositionEnd={() => {
+            if (!addAfterCompose.current) return;
+            addAfterCompose.current = false;
+            setTimeout(() => addRef.current(), 0); // 마지막 글자가 들어간 다음 화면 기준으로
+          }}
+          maxLength={MAX_NAME}
+          placeholder="이름 (안 써도 돼요)"
+          aria-label="이름"
+          className="min-w-0 flex-1 rounded-xl border-2 border-gray-300 px-3 py-2 text-lg outline-orange-400"
+        />
+        <button type="button" onClick={add} className="shrink-0 rounded-xl bg-orange-100 px-4 font-bold text-orange-700 hover:bg-orange-200">
+          추가
+        </button>
+      </div>
+      <p className="-mt-1 text-xs text-gray-400">번호 → 스페이스바 → 이름 → Enter(또는 Tab)로 다음 학생</p>
+      {error && <p className="-mt-1 text-sm font-semibold text-red-500">{error}</p>}
 
-      <p className="text-sm text-gray-500">명단을 바꾸면 뽑기를 처음부터 다시 해요.</p>
+      {/* 명단 (번호순) */}
+      <div className="flex items-center justify-between text-sm text-gray-500">
+        <span>
+          전체 {draft.length}명{draft.length !== activeCount && ` · 뽑기 ${activeCount}명`}
+        </span>
+        {seatRoster.length > 0 && (
+          <button type="button" onClick={() => setDraft(seatRoster.map((x) => ({ ...x, id: newId() })))} className="text-orange-600 hover:underline">
+            자리 바꾸기 명단 불러오기
+          </button>
+        )}
+      </div>
+      <ul className="max-h-[38dvh] divide-y divide-gray-100 overflow-y-auto rounded-xl border border-gray-200">
+        {sorted.length === 0 ? (
+          <li className="px-3 py-6 text-center text-gray-400">아직 학생이 없어요. 위에서 추가해 주세요.</li>
+        ) : (
+          sorted.map((x) => (
+            <li key={x.id} className={`flex items-center gap-3 px-3 py-2 ${x.excluded ? "bg-gray-50" : ""}`}>
+              <span className={`w-[44px] text-right font-bold tabular-nums ${x.excluded ? "text-gray-300" : "text-orange-600"}`}>{x.num != null ? `${x.num}번` : "–"}</span>
+              <span className={`min-w-0 flex-1 truncate ${x.excluded ? "text-gray-400 line-through" : "text-gray-800"}`}>{x.name || <span className="text-gray-300">이름 없음</span>}</span>
+              {x.excluded && <span className="rounded-full bg-gray-200 px-2 text-xs text-gray-500">제외됨</span>}
+              <button type="button" onClick={() => toggleExclude(x.id)} className="rounded-lg px-2 py-1 text-sm text-gray-600 ring-1 ring-gray-200 hover:bg-gray-100">
+                {x.excluded ? "다시 넣기" : "제외"}
+              </button>
+              <button type="button" onClick={() => remove(x.id)} aria-label={`${x.num != null ? `${x.num}번 ` : ""}${x.name} 삭제`} className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-500">
+                <TrashIcon className="h-5 w-5" />
+              </button>
+            </li>
+          ))
+        )}
+      </ul>
+      <p className="text-xs text-gray-400">제외한 학생은 뽑기에서 빠지고, 다시 넣으면 들어가요. 뽑기는 이어서 해요.</p>
+
       <button type="button" onClick={onConfirm} className="mt-1 h-12 w-full rounded-xl bg-orange-500 text-lg font-bold text-white hover:bg-orange-600">
         확인
       </button>
@@ -393,9 +497,15 @@ function BasicSettings({ store, onDone }) {
   );
 }
 
+/** 다음에 쓸 번호 (가장 큰 번호 + 1) */
+function nextNum(list) {
+  const nums = (list ?? []).map((x) => x.num).filter((n) => n != null);
+  return nums.length ? Math.max(...nums) + 1 : 1;
+}
+
 /** 숨은 설정: 가장 먼저 / 가장 나중에 나올 학생 (뽑기 버튼을 오른쪽 클릭할 때만) */
 function RigPanel({ store, onBack, onDone }) {
-  const { state, students, save } = store;
+  const { state, activeStudents: students, save } = store;
   const [mode, setMode] = useState("first"); // 지금 누르면 어느 쪽에 넣을지
   const { first, last } = state.rig;
   const done = new Set(state.picked);
