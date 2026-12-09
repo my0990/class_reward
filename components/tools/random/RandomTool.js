@@ -415,16 +415,24 @@ function RigPanel({ store, onBack, onDone }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2">
-        {modeBtn("first", "가장 먼저 나올 학생", "고른 순서대로 먼저 나와요")}
-        {modeBtn("last", "가장 나중에 나올 학생", "다른 학생이 다 나온 뒤 고른 순서대로")}
+        {modeBtn("first", "가장 먼저 나오게 하기", "고른 학생이 맨 앞에 나와요")}
+        {modeBtn("last", "가장 나중에 나오게 하기", "마지막에 고른 학생이 맨 끝에 나와요")}
       </div>
 
       <div>
-        <p className="text-sm text-gray-500">학생을 누른 순서가 나오는 순서예요. 다시 누르면 빠져요.</p>
+        <p className="text-sm text-gray-500">
+          검은 숫자는 그 학생이 몇 번째로 나오는지예요.{" "}
+          {mode === "last" ? `새로 누른 학생이 맨 마지막(${students.length}번째)이 돼요.` : "누른 순서대로 1번째, 2번째…가 돼요."} 다시 누르면 빠져요.
+        </p>
         <StudentGrid
           students={students}
           isOn={(id) => list.includes(id)}
-          badge={(id) => (list.includes(id) ? list.indexOf(id) + 1 : null)}
+          badge={(id) => {
+            const i = list.indexOf(id);
+            if (i < 0) return null;
+            // 나오는 순서: 먼저면 1, 2, 3… / 나중이면 마지막에 누른 학생이 맨 끝(전체 학생 수)
+            return mode === "last" ? students.length - (list.length - 1 - i) : i + 1;
+          }}
           disabled={(id) => done.has(id)}
           onToggle={toggle}
           onClass="bg-orange-500 text-white"
