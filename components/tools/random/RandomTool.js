@@ -449,7 +449,7 @@ function BasicSettings({ store, onDone }) {
       {/* 명단 (번호순) */}
       <div className="flex items-center justify-between text-sm text-gray-500">
         <span>
-          전체 {draft.length}명{draft.length !== activeCount && ` · 뽑기 ${activeCount}명`}
+          전체 학생 {draft.length}명 (후보 {activeCount}명, 제외 {draft.length - activeCount}명)
         </span>
         {seatRoster.length > 0 && (
           <button type="button" onClick={() => setDraft(seatRoster.map((x) => ({ ...x, id: newId() })))} className="text-orange-600 hover:underline">
