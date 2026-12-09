@@ -154,9 +154,10 @@ export default function RandomTool() {
   const iconBtn = "flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm hover:bg-orange-50";
 
   return (
-    <div ref={wrapRef} className="flex h-dvh w-full flex-col bg-orange-50 px-4 py-3 sm:px-8 sm:py-4">
+    <div ref={wrapRef} className="flex h-dvh w-full flex-col gap-4 bg-orange-50 p-4 sm:gap-5 sm:px-8 sm:py-5">
       {/* 위 한 줄: 뀰 로고 · 나온 번호 · 설정·처음부터·전체 화면 (위아래 여백을 아래 버튼 줄과 비슷하게) */}
-      <div className="flex items-center gap-3 sm:gap-5">
+      {/* 위 줄과 아래 줄은 같은 높이(64px), 가운데 화면과의 간격도 같게 (gap) */}
+      <div className="flex min-h-16 shrink-0 items-center gap-3 sm:gap-5">
         <KkyulLogo size={52} href="/tools/random" label="번호 뽑기 첫 화면" title="뀰 번호 뽑기" />
         {/* 나온 학생 */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[1.05rem] sm:text-[1.25rem]">
@@ -185,7 +186,7 @@ export default function RandomTool() {
       </div>
 
       {/* 뽑힌 카드 */}
-      <div className="relative mt-3 flex min-h-0 flex-1 flex-wrap content-center items-center justify-center gap-4 overflow-y-auto rounded-3xl bg-orange-300 p-4">
+      <div className="relative flex min-h-0 flex-1 flex-wrap content-center items-center justify-center gap-4 overflow-y-auto rounded-3xl bg-orange-300 p-4">
         {activeStudents.length === 0 ? (
           <div className="flex flex-col items-center gap-4 text-center">
             <div className="text-[1.6rem] font-bold text-orange-900/70 sm:text-[2.2rem]">먼저 학생 명단을 만들어 주세요</div>
@@ -221,7 +222,7 @@ export default function RandomTool() {
       </div>
 
       {/* 아래: 카드 크기 · 뽑기 · 남은 학생 */}
-      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <div className="grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3">
         <div className="flex items-center gap-1 justify-self-start rounded-full bg-white px-1 py-0.5 shadow-sm max-sm:hidden">
           <button type="button" aria-label="카드 작게" disabled={scale <= SCALE_MIN} onClick={() => changeScale(-0.1)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-orange-100 disabled:opacity-30">
             <MinusIcon className="h-4 w-4" />
@@ -246,7 +247,7 @@ export default function RandomTool() {
               onPick(true);
             }}
             disabled={Boolean(rolling)}
-            className="min-w-[160px] rounded-full bg-orange-500 px-8 py-4 text-[1.4rem] font-extrabold text-white shadow-md transition hover:bg-orange-600 active:scale-95 disabled:opacity-70"
+            className="h-14 min-w-[160px] rounded-full bg-orange-500 px-8 text-[1.4rem] font-extrabold text-white shadow-md transition hover:bg-orange-600 active:scale-95 disabled:opacity-70"
           >
             {state.perPick}명 뽑기
           </button>
