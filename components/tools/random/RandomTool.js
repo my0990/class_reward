@@ -154,11 +154,24 @@ export default function RandomTool() {
   const iconBtn = "flex h-10 w-10 items-center justify-center rounded-xl bg-white text-gray-600 shadow-sm hover:bg-orange-50";
 
   return (
-    <div ref={wrapRef} className="flex h-dvh w-full flex-col bg-orange-50 px-4 py-4 sm:px-8 sm:py-6">
-      {/* 위: 뀰 로고 · 설정·처음부터·전체 화면 */}
-      <div className="flex items-center justify-between gap-3">
-        <KkyulLogo size={isFull ? 56 : 64} href="/tools/random" label="번호 뽑기 첫 화면" title="뀰 번호 뽑기" />
-        <div className="flex items-center gap-2">
+    <div ref={wrapRef} className="flex h-dvh w-full flex-col bg-orange-50 px-4 py-3 sm:px-8 sm:py-4">
+      {/* 위 한 줄: 뀰 로고 · 나온 번호 · 설정·처음부터·전체 화면 (위아래 여백을 아래 버튼 줄과 비슷하게) */}
+      <div className="flex items-center gap-3 sm:gap-5">
+        <KkyulLogo size={52} href="/tools/random" label="번호 뽑기 첫 화면" title="뀰 번호 뽑기" />
+        {/* 나온 학생 */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[1.05rem] sm:text-[1.25rem]">
+          <span className="font-bold text-gray-700">나온 번호</span>
+          {pickedSorted.length === 0 ? (
+            <span className="text-gray-400">아직 없어요</span>
+          ) : (
+            pickedSorted.map((s) => (
+              <span key={s.id} className="rounded-full bg-white px-3 py-0.5 font-semibold text-orange-600 shadow-sm">
+                {s.num != null ? s.num : s.name}
+              </span>
+            ))
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
           <button type="button" title="설정" aria-label="설정" className={iconBtn} onClick={() => setModalId(SETTINGS_ID)}>
             <Cog6ToothIcon className="h-6 w-6" />
           </button>
@@ -169,20 +182,6 @@ export default function RandomTool() {
             {isFull ? <ArrowsPointingInIcon className="h-6 w-6" /> : <ArrowsPointingOutIcon className="h-6 w-6" />}
           </button>
         </div>
-      </div>
-
-      {/* 나온 학생 */}
-      <div className="mt-3 flex min-h-[40px] flex-wrap items-center gap-x-2 gap-y-1 text-[1.1rem] sm:text-[1.3rem]">
-        <span className="font-bold text-gray-700">나온 번호</span>
-        {pickedSorted.length === 0 ? (
-          <span className="text-gray-400">아직 없어요</span>
-        ) : (
-          pickedSorted.map((s) => (
-            <span key={s.id} className="rounded-full bg-white px-3 py-0.5 font-semibold text-orange-600 shadow-sm">
-              {s.num != null ? s.num : s.name}
-            </span>
-          ))
-        )}
       </div>
 
       {/* 뽑힌 카드 */}
@@ -222,7 +221,7 @@ export default function RandomTool() {
       </div>
 
       {/* 아래: 카드 크기 · 뽑기 · 남은 학생 */}
-      <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <div className="flex items-center gap-1 justify-self-start rounded-full bg-white px-1 py-0.5 shadow-sm max-sm:hidden">
           <button type="button" aria-label="카드 작게" disabled={scale <= SCALE_MIN} onClick={() => changeScale(-0.1)} className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-orange-100 disabled:opacity-30">
             <MinusIcon className="h-4 w-4" />
