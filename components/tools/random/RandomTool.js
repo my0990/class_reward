@@ -248,55 +248,52 @@ export default function RandomTool() {
   );
 }
 
-/** 설정: 학생(번호/직접 쓰기) · (숨은) 먼저 나올 순서·안 나올 학생 */
+/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 먼저 나올 순서·안 나올 학생 */
 function SettingsModal({ modalId, setModalId, store }) {
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
   const [code, setCode] = useState("");
-  const close = () => {
+  const reset = () => {
     setUnlocked(false);
     setAsking(false);
   };
   return (
-    <ModalTemplate id={SETTINGS_ID} modalId={modalId} setModalId={setModalId} onClose={close} className="w-[calc(100%-24px)] max-w-[620px]">
-      {() => (
+    <ModalTemplate id={SETTINGS_ID} modalId={modalId} setModalId={setModalId} onClose={reset} className="w-[calc(100%-24px)] max-w-[620px]">
+      {({ close }) => (
         <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-7">
-          {unlocked ? (
-            <RigPanel store={store} onBack={() => setUnlocked(false)} />
-          ) : (
-            <>
-              <BasicSettings store={store} />
-              {/* 숨은 버튼: 장식처럼 보이는 🍊 → 코드 (자리 바꾸기와 같은 코드) */}
-              <div className="mt-4 flex justify-center">
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  onClick={() => {
-                    setAsking((v) => !v);
-                    setCode("");
-                  }}
-                  className="flex h-14 w-14 cursor-default select-none items-center justify-center text-4xl"
-                >
-                  🍊
-                </button>
-              </div>
-              {asking && (
-                <CodeModal
-                  code={code}
-                  setCode={setCode}
-                  onClose={() => setAsking(false)}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (code.trim() === SEAT_SECRET_CODE) {
-                      setUnlocked(true);
-                      setAsking(false);
-                    }
-                    setCode(""); // 틀려도 아무 안내 없이
-                  }}
-                />
-              )}
-            </>
+          {/* 왼쪽 위: 장식처럼 보이는 🍊 (숨은 버튼) + 제목 */}
+          <div className="mb-4 flex items-center gap-2">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={() => {
+                setAsking((v) => !v);
+                setCode("");
+              }}
+              className="-ml-1 flex h-10 w-10 cursor-default select-none items-center justify-center text-[1.8rem]"
+            >
+              🍊
+            </button>
+            <h3 className="text-xl font-bold text-gray-800">{unlocked ? "뽑기 정하기" : "학생 명단"}</h3>
+          </div>
+
+          {unlocked ? <RigPanel store={store} onBack={() => setUnlocked(false)} onDone={close} /> : <BasicSettings store={store} onDone={close} />}
+
+          {asking && (
+            <CodeModal
+              code={code}
+              setCode={setCode}
+              onClose={() => setAsking(false)}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (code.trim() === SEAT_SECRET_CODE) {
+                  setUnlocked(true);
+                  setAsking(false);
+                }
+                setCode(""); // 틀려도 아무 안내 없이
+              }}
+            />
           )}
         </div>
       )}
@@ -304,7 +301,8 @@ function SettingsModal({ modalId, setModalId, store }) {
   );
 }
 
-function BasicSettings({ store }) {
+/** 학생 명단: 바꾼 내용은 [확인]을 눌러야 적용 */
+function BasicSettings({ store, onDone }) {
   const { state, changeStudents } = store;
   const [mode, setMode] = useState(state.mode);
   const [countInput, setCountInput] = useState(String(state.count));
@@ -312,43 +310,36 @@ function BasicSettings({ store }) {
   const [seatText, setSeatText] = useState("");
   useEffect(() => setSeatText(readSeatRosterText()), []);
   const parsed = parseList(text);
+  const countValue = Math.max(1, Math.min(MAX_COUNT, Math.round(Number(countInput) || 0)));
+  const stepCount = (d) => setCountInput(String(Math.max(1, Math.min(MAX_COUNT, countValue + d))));
 
-  const applyCount = (n) => {
-    const v = Math.max(1, Math.min(MAX_COUNT, Math.round(Number(n) || 0)));
-    setCountInput(String(v));
-    if (state.mode !== "count" || v !== state.count) changeStudents({ mode: "count", count: v });
+  const onConfirm = () => {
+    if (mode === "count") {
+      if (state.mode !== "count" || countValue !== state.count) changeStudents({ mode: "count", count: countValue });
+    } else {
+      if (parsed.length === 0) return toast.error("이름이나 번호를 한 명 이상 써 주세요.");
+      if (state.mode !== "list" || listToText(parsed) !== listToText(state.list)) changeStudents({ mode: "list", list: parsed });
+    }
+    onDone();
   };
-  const applyList = () => {
-    if (parsed.length === 0) return toast.error("이름이나 번호를 한 명 이상 써 주세요.");
-    changeStudents({ mode: "list", list: parsed });
-    toast.success(`${parsed.length}명으로 바꿨어요.`);
-  };
-  const listChanged = state.mode !== "list" || listToText(parsed) !== listToText(state.list);
+
   const tabBtn = (key, label) => (
-    <button
-      type="button"
-      onClick={() => {
-        setMode(key);
-        if (key === "count") applyCount(countInput);
-      }}
-      className={`flex-1 rounded-lg py-2 font-bold ${mode === key ? "bg-white text-orange-600 shadow-sm" : "text-gray-500"}`}
-    >
+    <button type="button" onClick={() => setMode(key)} className={`flex-1 rounded-lg py-2 font-bold ${mode === key ? "bg-white text-orange-600 shadow-sm" : "text-gray-500"}`}>
       {label}
     </button>
   );
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-lg font-bold text-gray-800">학생</h3>
       <div className="flex rounded-xl bg-gray-100 p-1">
         {tabBtn("count", "번호로")}
         {tabBtn("list", "이름·번호 직접 쓰기")}
       </div>
 
       {mode === "count" ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 py-2">
           <span>1번부터</span>
-          <button type="button" aria-label="한 명 줄이기" onClick={() => applyCount(Number(countInput) - 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
+          <button type="button" aria-label="한 명 줄이기" onClick={() => stepCount(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
             <MinusIcon className="h-4 w-4" />
           </button>
           <input
@@ -357,12 +348,11 @@ function BasicSettings({ store }) {
             max={MAX_COUNT}
             value={countInput}
             onChange={(e) => setCountInput(e.target.value)}
-            onBlur={() => applyCount(countInput)}
-            onKeyDown={(e) => e.key === "Enter" && applyCount(countInput)}
+            onKeyDown={(e) => e.key === "Enter" && onConfirm()}
             className="w-[70px] rounded-lg border border-gray-300 px-2 py-1 text-center text-lg"
             aria-label="학생 수"
           />
-          <button type="button" aria-label="한 명 늘리기" onClick={() => applyCount(Number(countInput) + 1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
+          <button type="button" aria-label="한 명 늘리기" onClick={() => stepCount(1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200">
             <PlusIcon className="h-4 w-4" />
           </button>
           <span>번까지</span>
@@ -380,28 +370,27 @@ function BasicSettings({ store }) {
             className="w-full rounded-xl border border-gray-300 p-3 text-[1rem] leading-relaxed outline-orange-400"
             aria-label="학생 이름·번호"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-3 text-sm text-gray-500">
-              <span>{parsed.length}명</span>
-              {seatText && (
-                <button type="button" onClick={() => setText(seatText)} className="text-orange-600 underline-offset-2 hover:underline">
-                  자리 바꾸기 명단 불러오기
-                </button>
-              )}
-            </div>
-            <button type="button" disabled={!listChanged || parsed.length === 0} onClick={applyList} className="rounded-lg bg-orange-500 px-4 py-2 font-bold text-white hover:bg-orange-600 disabled:opacity-40">
-              이 명단으로 뽑기
-            </button>
+          <div className="flex items-center gap-3 text-sm text-gray-500">
+            <span>{parsed.length}명</span>
+            {seatText && (
+              <button type="button" onClick={() => setText(seatText)} className="text-orange-600 underline-offset-2 hover:underline">
+                자리 바꾸기 명단 불러오기
+              </button>
+            )}
           </div>
         </div>
       )}
-      <p className="text-sm text-gray-500">학생을 바꾸면 뽑기를 처음부터 다시 해요.</p>
+
+      <p className="text-sm text-gray-500">명단을 바꾸면 뽑기를 처음부터 다시 해요.</p>
+      <button type="button" onClick={onConfirm} className="mt-1 h-12 w-full rounded-xl bg-orange-500 text-lg font-bold text-white hover:bg-orange-600">
+        확인
+      </button>
     </section>
   );
 }
 
 /** 숨은 설정: 먼저 나올 순서 / 안 나올 학생 */
-function RigPanel({ store, onBack }) {
+function RigPanel({ store, onBack, onDone }) {
   const { state, students, save } = store;
   const [tab, setTab] = useState("queue");
   const queue = state.rig.queue;
@@ -458,6 +447,9 @@ function RigPanel({ store, onBack }) {
           돌아가기
         </button>
       </div>
+      <button type="button" onClick={onDone} className="h-12 w-full rounded-xl bg-orange-500 text-lg font-bold text-white hover:bg-orange-600">
+        확인
+      </button>
     </div>
   );
 }
