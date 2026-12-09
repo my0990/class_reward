@@ -2,7 +2,7 @@
 // 비회원 번호 뽑기 (/tools/random)
 // - 학생: 1번~학생 수, 또는 설정에서 이름·번호를 직접 써서 (자리 바꾸기 명단 불러오기도 됨)
 // - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 안내만, 처음부터는 ↻ 버튼)
-// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 먼저 나올 순서·가장 마지막에 나올 학생 (자리 바꾸기 '자리 고정'과 같은 코드)
+// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 정한 학생을 가장 먼저/가장 나중에 (뽑기 버튼 오른쪽 클릭 때만) (자리 바꾸기 '자리 고정'과 같은 코드)
 // 모든 내용은 이 브라우저에만 저장한다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -81,9 +81,10 @@ export default function RandomTool() {
 
   const leftCount = (state?.remaining ?? []).length;
 
-  const onPick = useCallback(() => {
+  // rigged: 뽑기 버튼을 마우스 오른쪽으로 누르면 숨은 설정대로 (보통 클릭·스페이스바는 무작위)
+  const onPick = useCallback((rigged = false) => {
     if (!state || rolling) return;
-    const selected = store.pick(state.perPick);
+    const selected = store.pick(state.perPick, rigged);
     if (!selected) {
       // 다 뽑았으면 그대로 두고 안내만 (다시 하려면 오른쪽 위 '처음부터 다시')
       toast("모두 뽑았어요! 다시 뽑으려면 오른쪽 위 ↻ 버튼을 눌러 주세요.", { icon: "🎉", id: "random-all-picked" });
@@ -226,7 +227,11 @@ export default function RandomTool() {
           </button>
           <button
             type="button"
-            onClick={onPick}
+            onClick={() => onPick(false)}
+            onContextMenu={(e) => {
+              e.preventDefault(); // 오른쪽 클릭 메뉴 대신 숨은 설정대로 뽑기
+              onPick(true);
+            }}
             disabled={Boolean(rolling)}
             className="min-w-[160px] rounded-full bg-orange-500 px-8 py-4 text-[1.4rem] font-extrabold text-white shadow-md transition hover:bg-orange-600 active:scale-95 disabled:opacity-70"
           >
@@ -247,7 +252,7 @@ export default function RandomTool() {
   );
 }
 
-/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 먼저 나올 순서·가장 마지막에 나올 학생 */
+/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 정한 학생을 가장 먼저/가장 나중에 */
 function SettingsModal({ modalId, setModalId, store }) {
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -388,58 +393,51 @@ function BasicSettings({ store, onDone }) {
   );
 }
 
-/** 숨은 설정: 먼저 나올 순서 / 가장 마지막에 나올 학생 */
+/** 숨은 설정: 정한 학생을 가장 먼저 / 가장 나중에 (뽑기 버튼을 오른쪽 클릭할 때만) */
 function RigPanel({ store, onBack, onDone }) {
   const { state, students, save } = store;
-  const [tab, setTab] = useState("queue");
-  const queue = state.rig.queue;
-  const last = new Set(state.rig.last);
+  const { mode, list } = state.rig;
   const done = new Set(state.picked);
   const setRig = (rig) => save({ rig: { ...state.rig, ...rig } });
+  const toggle = (id) => setRig({ list: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
 
-  const toggleQueue = (id) => setRig({ queue: queue.includes(id) ? queue.filter((x) => x !== id) : [...queue, id], last: state.rig.last.filter((x) => x !== id) });
-  const toggleLast = (id) => setRig({ last: last.has(id) ? state.rig.last.filter((x) => x !== id) : [...state.rig.last, id], queue: queue.filter((x) => x !== id) });
-
-  const tabBtn = (key, text) => (
-    <button type="button" onClick={() => setTab(key)} className={`flex-1 rounded-lg py-2 font-bold ${tab === key ? "bg-white text-orange-600 shadow-sm" : "text-gray-500"}`}>
-      {text}
+  const modeBtn = (key, title, desc) => (
+    <button
+      type="button"
+      onClick={() => setRig({ mode: key })}
+      className={`flex-1 rounded-xl border-2 p-3 text-left transition ${mode === key ? "border-orange-500 bg-orange-50" : "border-gray-200 hover:bg-gray-50"}`}
+    >
+      <div className={`font-bold ${mode === key ? "text-orange-600" : "text-gray-700"}`}>{title}</div>
+      <div className="mt-0.5 text-sm text-gray-500">{desc}</div>
     </button>
   );
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex rounded-xl bg-gray-100 p-1">
-        {tabBtn("queue", `먼저 나올 순서${queue.length ? ` ${queue.length}` : ""}`)}
-        {tabBtn("last", `마지막에 나올 학생${last.size ? ` ${last.size}` : ""}`)}
+      <div className="flex gap-2">
+        {modeBtn("first", "가장 먼저 나올 학생", "고른 순서대로 먼저 나와요")}
+        {modeBtn("last", "가장 나중에 나올 학생", "다른 학생이 다 나온 뒤 고른 순서대로")}
       </div>
 
-      {tab === "queue" ? (
-        <>
-          <p className="text-sm text-gray-500">누른 순서대로 먼저 나와요. 다 나오면 다시 아무나 나와요.</p>
-          <StudentGrid
-            students={students}
-            isOn={(id) => queue.includes(id)}
-            badge={(id) => (queue.includes(id) ? queue.indexOf(id) + 1 : null)}
-            disabled={(id) => done.has(id)}
-            onToggle={toggleQueue}
-            onClass="bg-orange-500 text-white"
-          />
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-gray-500">누른 학생은 다른 학생이 모두 나온 뒤에 가장 마지막에 나와요.</p>
-          <StudentGrid
-            students={students}
-            isOn={(id) => last.has(id)}
-            disabled={(id) => done.has(id)}
-            onToggle={toggleLast}
-            onClass="bg-gray-700 text-white"
-          />
-        </>
-      )}
+      <div>
+        <p className="text-sm text-gray-500">학생을 누른 순서가 나오는 순서예요. 다시 누르면 빠져요.</p>
+        <StudentGrid
+          students={students}
+          isOn={(id) => list.includes(id)}
+          badge={(id) => (list.includes(id) ? list.indexOf(id) + 1 : null)}
+          disabled={(id) => done.has(id)}
+          onToggle={toggle}
+          onClass="bg-orange-500 text-white"
+        />
+      </div>
+
+      <p className="rounded-xl bg-gray-50 px-3 py-2 text-sm leading-relaxed text-gray-600">
+        뽑기 버튼을 <b>마우스 오른쪽</b>으로 누를 때만 이대로 나와요. 왼쪽으로 누르거나 스페이스바를 누르면 평소처럼 무작위예요.
+        중간부터 오른쪽으로 눌러도 그때 남아 있는 학생 중에서 순서대로 나와요.
+      </p>
 
       <div className="flex items-center justify-between">
-        <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={() => setRig(tab === "queue" ? { queue: [] } : { last: [] })}>
+        <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={() => setRig({ list: [] })}>
           모두 지우기
         </button>
         <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={onBack}>
