@@ -316,7 +316,6 @@ function BasicSettings({ store, onDone }) {
   const [num, setNum] = useState(() => String(nextNum(state.list)));
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkN, setBulkN] = useState("25");
   const [seatRoster, setSeatRoster] = useState([]);
   useEffect(() => setSeatRoster(readSeatRoster()), []);
@@ -336,9 +335,12 @@ function BasicSettings({ store, onDone }) {
     const n = num.trim() === "" ? null : Number(num);
     const nm = name.trim().slice(0, MAX_NAME);
     if (n == null && !nm) return setError("번호나 이름을 써 주세요.");
-    if (n != null && draft.some((x) => x.num === n)) return setError(`${n}번은 이미 있어요.`);
-    if (draft.length >= MAX_LIST) return setError(`${MAX_LIST}명까지 넣을 수 있어요.`);
-    const next = [...draft, { id: newId(), num: n, name: nm, excluded: false }];
+    const same = n != null ? draft.find((x) => x.num === n) : null;
+    if (!same && draft.length >= MAX_LIST) return setError(`${MAX_LIST}명까지 넣을 수 있어요.`);
+    // 이미 있는 번호면 그 학생을 덮어쓴다 (id는 그대로 → 뽑기도 그대로 이어짐)
+    const next = same
+      ? draft.map((x) => (x.id === same.id ? { ...x, name: nm } : x))
+      : [...draft, { id: newId(), num: n, name: nm, excluded: false }];
     setDraft(next);
     setName("");
     setError("");
@@ -368,54 +370,41 @@ function BasicSettings({ store, onDone }) {
 
   const toggleExclude = (id) => setDraft((d) => d.map((x) => (x.id === id ? { ...x, excluded: !x.excluded } : x)));
   const remove = (id) => setDraft((d) => d.filter((x) => x.id !== id));
+  const rename = (id, v) => setDraft((d) => d.map((x) => (x.id === id ? { ...x, name: v.slice(0, MAX_NAME) } : x)));
   const makeNumbers = () => {
     const n = Math.max(1, Math.min(MAX_COUNT, Math.round(Number(bulkN) || 0)));
     const next = numberList(n);
     setDraft(next);
     setBulkN(String(n));
-    setBulkOpen(false);
     setNum(String(nextNum(next)));
     setError("");
   };
 
   const onConfirm = () => {
     if (activeCount === 0) return setError("뽑을 학생이 한 명 이상 있어야 해요.");
-    setList(draft);
+    setList(draft.map((x) => ({ ...x, name: x.name.trim() })));
     onDone();
   };
 
   return (
     <section className="flex flex-col gap-3">
-      {/* 오른쪽 위: 번호로 한번에 만들기 (설정 창 제목 줄 오른쪽) */}
-      <div className="absolute right-5 top-6 sm:right-7 sm:top-8">
-        <div className="relative">
-          <button type="button" onClick={() => setBulkOpen((v) => !v)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-orange-600 ring-1 ring-orange-200 hover:bg-orange-50">
-            번호로 한번에 만들기
-          </button>
-          {bulkOpen && (
-            <div className="absolute right-0 top-full z-10 mt-2 w-[260px] rounded-xl bg-white p-3 shadow-lg ring-1 ring-gray-200">
-              <div className="flex items-center gap-2">
-                <span>1번부터</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={MAX_COUNT}
-                  value={bulkN}
-                  autoFocus
-                  onChange={(e) => setBulkN(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && makeNumbers()}
-                  className="w-[64px] rounded-lg border border-gray-300 px-2 py-1 text-center"
-                  aria-label="마지막 번호"
-                />
-                <span>번까지</span>
-              </div>
-              <p className="mt-2 text-xs text-gray-500">지금 명단 대신 새로 만들어요.</p>
-              <button type="button" onClick={makeNumbers} className="mt-2 w-full rounded-lg bg-orange-500 py-1.5 font-bold text-white hover:bg-orange-600">
-                만들기
-              </button>
-            </div>
-          )}
-        </div>
+      {/* 오른쪽 위: 번호로 한번에 만들기 (설정 창 제목 줄 오른쪽, 지금 명단 대신 1번~N번) */}
+      <div className="-mt-1 mb-1 flex items-center justify-end gap-1.5 text-sm text-gray-600 sm:absolute sm:right-7 sm:top-[34px] sm:m-0">
+        <span>1~</span>
+        <input
+          type="number"
+          min={1}
+          max={MAX_COUNT}
+          value={bulkN}
+          onChange={(e) => setBulkN(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && makeNumbers()}
+          className="w-[52px] rounded-lg border border-gray-300 px-1 py-1 text-center"
+          aria-label="마지막 번호"
+        />
+        <span>번</span>
+        <button type="button" onClick={makeNumbers} className="rounded-lg px-2.5 py-1 font-semibold text-orange-600 ring-1 ring-orange-200 hover:bg-orange-50">
+          번호로 한번에 만들기
+        </button>
       </div>
 
       {/* 입력: 번호 | 이름 | 추가 */}
@@ -476,10 +465,18 @@ function BasicSettings({ store, onDone }) {
           sorted.map((x) => (
             <li key={x.id} className={`flex items-center gap-3 px-3 py-2 ${x.excluded ? "bg-gray-50" : ""}`}>
               <span className={`w-[44px] text-right font-bold tabular-nums ${x.excluded ? "text-gray-300" : "text-orange-600"}`}>{x.num != null ? `${x.num}번` : "–"}</span>
-              <span className={`min-w-0 flex-1 truncate ${x.excluded ? "text-gray-400 line-through" : "text-gray-800"}`}>{x.name || <span className="text-gray-300">이름 없음</span>}</span>
-              {x.excluded && <span className="rounded-full bg-gray-200 px-2 text-xs text-gray-500">제외됨</span>}
-              <button type="button" onClick={() => toggleExclude(x.id)} className="rounded-lg px-2 py-1 text-sm text-gray-600 ring-1 ring-gray-200 hover:bg-gray-100">
-                {x.excluded ? "다시 넣기" : "제외"}
+              {/* 이름 바로 고치기 */}
+              <input
+                value={x.name}
+                onChange={(e) => rename(x.id, e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+                maxLength={MAX_NAME}
+                placeholder="이름 없음"
+                aria-label={`${x.num != null ? `${x.num}번 ` : ""}이름`}
+                className={`min-w-0 flex-1 rounded-md bg-transparent px-2 py-1 outline-none placeholder:text-gray-300 hover:bg-gray-100 focus:bg-white focus:ring-2 focus:ring-orange-300 ${x.excluded ? "text-gray-400 line-through" : "text-gray-800"}`}
+              />
+              <button type="button" onClick={() => toggleExclude(x.id)} className="w-[52px] rounded-lg py-1 text-sm text-gray-600 ring-1 ring-gray-200 hover:bg-gray-100">
+                {x.excluded ? "복원" : "제외"}
               </button>
               <button type="button" onClick={() => remove(x.id)} aria-label={`${x.num != null ? `${x.num}번 ` : ""}${x.name} 삭제`} className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-500">
                 <TrashIcon className="h-5 w-5" />
@@ -488,7 +485,7 @@ function BasicSettings({ store, onDone }) {
           ))
         )}
       </ul>
-      <p className="text-xs text-gray-400">제외한 학생은 뽑기에서 빠지고, 다시 넣으면 들어가요. 뽑기는 이어서 해요.</p>
+      <p className="text-xs text-gray-400">이름은 목록에서 바로 고칠 수 있어요. 제외한 학생은 뽑기에서 빠지고, 복원하면 다시 들어가요.</p>
 
       <button type="button" onClick={onConfirm} className="mt-1 h-12 w-full rounded-xl bg-orange-500 text-lg font-bold text-white hover:bg-orange-600">
         확인
