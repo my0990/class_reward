@@ -1,7 +1,7 @@
 "use client";
 // 비회원 번호 뽑기 저장소: 이 브라우저(localStorage)에만 저장 (서버로 안 보냄)
 // - 학생: 1번~학생 수, 또는 직접 입력한 이름·번호 목록
-// - 뽑기 상태(남은·나온·지금 보이는 학생)와 숨은 설정(정한 학생을 가장 먼저/가장 나중에)도 같이
+// - 뽑기 상태(남은·나온·지금 보이는 학생)와 숨은 설정(가장 먼저/가장 나중에 나올 학생)도 같이
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GUEST_SEAT_KEY } from "@/components/tools/seat/useGuestSeatStore";
 
@@ -17,7 +17,7 @@ const DEFAULT = {
   remaining: null, // null이면 아직 안 섞음 → 전체로 시작
   picked: [],
   shown: [],
-  rig: { mode: "first", list: [] }, // 숨은 설정: 정한 학생(list, 순위 순)이 가장 먼저(first)/가장 나중(last)에. 오른쪽 클릭 뽑기에만 적용
+  rig: { first: [], last: [] }, // 숨은 설정(오른쪽 클릭 뽑기에만): first 누른 순서대로 맨 앞 1·2·3번째, last 누른 순서대로 맨 끝·끝에서 2번째…
 };
 
 function readState() {
@@ -29,7 +29,7 @@ function readState() {
       ...DEFAULT,
       ...v,
       list: Array.isArray(v.list) ? v.list : [],
-      rig: { mode: rig.mode === "last" ? "last" : "first", list: Array.isArray(rig.list) ? rig.list : [] },
+      rig: { first: Array.isArray(rig.first) ? rig.first : [], last: Array.isArray(rig.last) ? rig.last : [] },
     };
   } catch {
     return DEFAULT;
@@ -113,7 +113,7 @@ export function useRandomStore() {
   const reset = useCallback(() => save({ remaining: students.map((x) => x.id), picked: [], shown: [] }), [save, students]);
 
   // 학생 바꾸기(학생 수·직접 입력): 뽑기와 숨은 설정을 처음부터 (remaining: null → 아래 effect가 새 명단으로 채움)
-  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], rig: { ...latest.current.rig, list: [] } }), [save]);
+  const changeStudents = useCallback((patch) => save({ ...patch, remaining: null, picked: [], shown: [], rig: { first: [], last: [] } }), [save]);
 
   // 아직 안 섞었거나 학생을 바꿨으면 새 명단으로 시작
   useEffect(() => {
@@ -123,9 +123,8 @@ export function useRandomStore() {
   /**
    * k명 뽑기.
    * - rigged=false (보통 클릭): 남은 학생 중 무작위
-   * - rigged=true (오른쪽 클릭): 숨은 설정대로. 그 시점에 남아 있는 정한 학생을 순위대로
-   *   first: 정한 학생을 순위대로 먼저 → 다 나오면 무작위
-   *   last: 다른 학생을 무작위로 먼저 → 다른 학생이 모자랄 때만 정한 학생을 순위대로
+   * - rigged=true (오른쪽 클릭): 숨은 설정대로. 그 시점에 남아 있는 학생 기준으로
+   *   [먼저 학생(누른 순서)] → [나머지 무작위] → [나중 학생(나중에 누른 학생부터, 처음 누른 학생이 맨 끝)]
    * @returns {string[] | null} 뽑힌 id, 나오는 순서대로 (더 뽑을 학생이 없으면 null)
    */
   const pick = useCallback(
@@ -135,20 +134,15 @@ export function useRandomStore() {
       if (remaining.length === 0) return null;
       const n = Math.min(Math.max(1, k), remaining.length);
       let selected;
-      const inRemaining = new Set(remaining);
-      const ranked = rigged ? s.rig.list.filter((id) => inRemaining.has(id)) : [];
-      if (ranked.length === 0) {
+      if (!rigged) {
         selected = shuffle(remaining).slice(0, n);
       } else {
-        const rankedSet = new Set(ranked);
-        const others = shuffle(remaining.filter((id) => !rankedSet.has(id)));
-        if (s.rig.mode === "last") {
-          const fromOthers = others.slice(0, n);
-          selected = [...fromOthers, ...ranked.slice(0, n - fromOthers.length)];
-        } else {
-          const fromRanked = ranked.slice(0, n);
-          selected = [...fromRanked, ...others.slice(0, n - fromRanked.length)];
-        }
+        const inRemaining = new Set(remaining);
+        const first = s.rig.first.filter((id) => inRemaining.has(id));
+        const last = s.rig.last.filter((id) => inRemaining.has(id) && !first.includes(id)).reverse();
+        const fixed = new Set([...first, ...last]);
+        const others = shuffle(remaining.filter((id) => !fixed.has(id)));
+        selected = [...first, ...others, ...last].slice(0, n);
       }
       const sel = new Set(selected);
       save({

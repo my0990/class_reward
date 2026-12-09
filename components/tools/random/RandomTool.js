@@ -2,7 +2,7 @@
 // 비회원 번호 뽑기 (/tools/random)
 // - 학생: 1번~학생 수, 또는 설정에서 이름·번호를 직접 써서 (자리 바꾸기 명단 불러오기도 됨)
 // - 한 번 나온 학생은 다시 안 나옴 (다 뽑으면 안내만, 처음부터는 ↻ 버튼)
-// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 정한 학생을 가장 먼저/가장 나중에 (뽑기 버튼 오른쪽 클릭 때만) (자리 바꾸기 '자리 고정'과 같은 코드)
+// - 숨은 설정: 설정 창 왼쪽 위 🍊 → 코드 → 가장 먼저/가장 나중에 나올 학생 (뽑기 버튼 오른쪽 클릭 때만) (자리 바꾸기 '자리 고정'과 같은 코드)
 // 모든 내용은 이 브라우저에만 저장한다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -252,7 +252,7 @@ export default function RandomTool() {
   );
 }
 
-/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 정한 학생을 가장 먼저/가장 나중에 */
+/** 설정: 학생 명단(번호/직접 쓰기) · (숨은) 가장 먼저/가장 나중에 나올 학생 */
 function SettingsModal({ modalId, setModalId, store }) {
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -393,21 +393,40 @@ function BasicSettings({ store, onDone }) {
   );
 }
 
-/** 숨은 설정: 정한 학생을 가장 먼저 / 가장 나중에 (뽑기 버튼을 오른쪽 클릭할 때만) */
+/** 숨은 설정: 가장 먼저 / 가장 나중에 나올 학생 (뽑기 버튼을 오른쪽 클릭할 때만) */
 function RigPanel({ store, onBack, onDone }) {
   const { state, students, save } = store;
-  const { mode, list } = state.rig;
+  const [mode, setMode] = useState("first"); // 지금 누르면 어느 쪽에 넣을지
+  const { first, last } = state.rig;
   const done = new Set(state.picked);
-  const setRig = (rig) => save({ rig: { ...state.rig, ...rig } });
-  const toggle = (id) => setRig({ list: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
+  const total = students.length;
+  // 검은 숫자 = 몇 번째로 나오는지 (한 번 정하면 바뀌지 않음): 먼저는 1, 2, 3… / 나중은 맨 끝, 끝에서 2번째…
+  const orderOf = (id) => {
+    const f = first.indexOf(id);
+    if (f >= 0) return f + 1;
+    const l = last.indexOf(id);
+    return l >= 0 ? total - l : null;
+  };
+  const toggle = (id) => {
+    const list = mode === "first" ? first : last;
+    if (list.includes(id)) {
+      save({ rig: { ...state.rig, [mode]: list.filter((x) => x !== id) } });
+    } else {
+      // 다른 쪽에 있었으면 옮긴다
+      save({ rig: { first: mode === "first" ? [...first, id] : first.filter((x) => x !== id), last: mode === "last" ? [...last, id] : last.filter((x) => x !== id) } });
+    }
+  };
 
-  const modeBtn = (key, title, desc) => (
+  const modeBtn = (key, title, desc, count) => (
     <button
       type="button"
-      onClick={() => setRig({ mode: key })}
+      onClick={() => setMode(key)}
       className={`flex-1 rounded-xl border-2 p-3 text-left transition ${mode === key ? "border-orange-500 bg-orange-50" : "border-gray-200 hover:bg-gray-50"}`}
     >
-      <div className={`font-bold ${mode === key ? "text-orange-600" : "text-gray-700"}`}>{title}</div>
+      <div className={`font-bold ${mode === key ? "text-orange-600" : "text-gray-700"}`}>
+        {title}
+        {count > 0 && <span className="ml-1 text-sm">({count})</span>}
+      </div>
       <div className="mt-0.5 text-sm text-gray-500">{desc}</div>
     </button>
   );
@@ -415,37 +434,29 @@ function RigPanel({ store, onBack, onDone }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2">
-        {modeBtn("first", "가장 먼저 나오게 하기", "고른 학생이 맨 앞에 나와요")}
-        {modeBtn("last", "가장 나중에 나오게 하기", "마지막에 고른 학생이 맨 끝에 나와요")}
+        {modeBtn("first", "가장 먼저 나오게 하기", "누른 순서대로 1번째, 2번째…", first.length)}
+        {modeBtn("last", "가장 나중에 나오게 하기", `누른 순서대로 맨 끝(${total}번째), 그 앞…`, last.length)}
       </div>
 
       <div>
-        <p className="text-sm text-gray-500">
-          검은 숫자는 그 학생이 몇 번째로 나오는지예요.{" "}
-          {mode === "last" ? `새로 누른 학생이 맨 마지막(${students.length}번째)이 돼요.` : "누른 순서대로 1번째, 2번째…가 돼요."} 다시 누르면 빠져요.
-        </p>
+        <p className="text-sm text-gray-500">검은 숫자는 그 학생이 몇 번째로 나오는지예요. 다시 누르면 빠져요.</p>
         <StudentGrid
           students={students}
-          isOn={(id) => list.includes(id)}
-          badge={(id) => {
-            const i = list.indexOf(id);
-            if (i < 0) return null;
-            // 나오는 순서: 먼저면 1, 2, 3… / 나중이면 마지막에 누른 학생이 맨 끝(전체 학생 수)
-            return mode === "last" ? students.length - (list.length - 1 - i) : i + 1;
-          }}
+          isOn={(id) => first.includes(id) || last.includes(id)}
+          onClassOf={(id) => (first.includes(id) ? "bg-orange-500 text-white" : "bg-gray-700 text-white")}
+          badge={orderOf}
           disabled={(id) => done.has(id)}
           onToggle={toggle}
-          onClass="bg-orange-500 text-white"
         />
       </div>
 
       <p className="rounded-xl bg-gray-50 px-3 py-2 text-sm leading-relaxed text-gray-600">
         뽑기 버튼을 <b>마우스 오른쪽</b>으로 누를 때만 이대로 나와요. 왼쪽으로 누르거나 스페이스바를 누르면 평소처럼 무작위예요.
-        중간부터 오른쪽으로 눌러도 그때 남아 있는 학생 중에서 순서대로 나와요.
+        중간부터 오른쪽으로 눌러도 그때 남아 있는 학생 중에서 이 순서대로 나와요.
       </p>
 
       <div className="flex items-center justify-between">
-        <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={() => setRig({ list: [] })}>
+        <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={() => save({ rig: { first: [], last: [] } })}>
           모두 지우기
         </button>
         <button type="button" className="text-sm text-gray-400 hover:text-gray-600" onClick={onBack}>
@@ -459,7 +470,7 @@ function RigPanel({ store, onBack, onDone }) {
   );
 }
 
-function StudentGrid({ students, isOn, onToggle, onClass, badge = () => null, disabled = () => false }) {
+function StudentGrid({ students, isOn, onToggle, onClass, onClassOf, badge = () => null, disabled = () => false }) {
   return (
     <div className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-8">
       {students.map((s) => {
@@ -472,7 +483,7 @@ function StudentGrid({ students, isOn, onToggle, onClass, badge = () => null, di
             disabled={disabled(s.id)}
             onClick={() => onToggle(s.id)}
             title={labelOf(s)}
-            className={`relative h-11 truncate rounded-lg px-1 text-sm font-semibold transition disabled:opacity-30 ${on ? onClass : "bg-orange-50 text-gray-700 hover:bg-orange-100"}`}
+            className={`relative h-11 truncate rounded-lg px-1 text-sm font-semibold transition disabled:opacity-30 ${on ? (onClassOf ? onClassOf(s.id) : onClass) : "bg-orange-50 text-gray-700 hover:bg-orange-100"}`}
           >
             {s.num != null ? s.num : s.name}
             {b != null && (
