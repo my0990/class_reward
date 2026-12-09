@@ -313,7 +313,7 @@ function SettingsModal({ modalId, setModalId, store }) {
 function BasicSettings({ store, onDone }) {
   const { state, setList } = store;
   const [draft, setDraft] = useState(() => state.list);
-  const [num, setNum] = useState(() => String(nextNum(state.list)));
+  const [num, setNum] = useState("");
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [bulkN, setBulkN] = useState("25");
@@ -344,7 +344,7 @@ function BasicSettings({ store, onDone }) {
     setDraft(next);
     setName("");
     setError("");
-    setNum(n != null ? String(nextNum(next)) : "");
+    setNum(""); // 다음 번호를 미리 채우지 않음
     focusNum();
   };
 
@@ -376,7 +376,7 @@ function BasicSettings({ store, onDone }) {
     const next = numberList(n);
     setDraft(next);
     setBulkN(String(n));
-    setNum(String(nextNum(next)));
+    setNum("");
     setError("");
   };
 
@@ -490,12 +490,6 @@ function BasicSettings({ store, onDone }) {
       </button>
     </section>
   );
-}
-
-/** 다음에 쓸 번호 (가장 큰 번호 + 1) */
-function nextNum(list) {
-  const nums = (list ?? []).map((x) => x.num).filter((n) => n != null);
-  return nums.length ? Math.max(...nums) + 1 : 1;
 }
 
 /** 숨은 설정: 가장 먼저 / 가장 나중에 나올 학생 (뽑기 버튼을 오른쪽 클릭할 때만) */
