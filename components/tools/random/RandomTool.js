@@ -307,7 +307,7 @@ function SettingsModal({ modalId, setModalId, store }) {
 
 /**
  * 학생 명단: 번호·이름 칸에 써서 한 명씩 추가 → 아래 목록(번호순)에서 제외·삭제. [확인]을 눌러야 적용
- * - 번호 칸에서 스페이스바 → 이름 칸 / 이름 칸에서 Tab·Enter → 추가하고 다음 학생 번호 칸으로
+ * - 번호 칸에서 스페이스바 → 이름 칸 / 이름 칸에서 Enter → 추가하고 다음 학생 번호 칸으로
  * - 오른쪽 위 '번호로 한번에 만들기': 1번~N번
  */
 function BasicSettings({ store, onDone }) {
@@ -321,7 +321,7 @@ function BasicSettings({ store, onDone }) {
   useEffect(() => setSeatRoster(readSeatRoster()), []);
   const numRef = useRef(null);
   const nameRef = useRef(null);
-  // 한글 입력 중 Enter·Tab: 글자가 다 들어간 뒤 한 번만 추가한다.
+  // 한글 입력 중 Enter: 글자가 다 들어간 뒤 한 번만 추가한다.
   // 브라우저에 따라(맥 크롬 등) 조합 중 Enter 다음에 Enter가 한 번 더 오므로, 그게 오면 그걸로 추가하고 예약은 취소
   const addAfterCompose = useRef(false);
   const pendingAdd = useRef(null);
@@ -364,7 +364,7 @@ function BasicSettings({ store, onDone }) {
     }
   };
   const onNameKey = (e) => {
-    if ((e.key === "Enter" || (e.key === "Tab" && !e.shiftKey))) {
+    if (e.key === "Enter") { // Tab은 추가하지 않음 (평소처럼 다음 칸으로)
       e.preventDefault();
       if (e.nativeEvent.isComposing) {
         addAfterCompose.current = true;
