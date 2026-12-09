@@ -84,6 +84,11 @@ export default function RandomTool() {
   // rigged: 뽑기 버튼을 마우스 오른쪽으로 누르면 숨은 설정대로 (보통 클릭·스페이스바는 무작위)
   const onPick = useCallback((rigged = false) => {
     if (!state || rolling) return;
+    if (activeStudents.length === 0) {
+      toast("먼저 학생 명단을 만들어 주세요.", { icon: "📝", id: "random-no-students" });
+      setModalId(SETTINGS_ID);
+      return;
+    }
     const selected = store.pick(state.perPick, rigged);
     if (!selected) {
       // 다 뽑았으면 그대로 두고 안내만 (다시 하려면 오른쪽 위 '처음부터 다시')
@@ -107,7 +112,7 @@ export default function RandomTool() {
         }, 650 + i * 330)
       );
     });
-  }, [state, rolling, store]);
+  }, [state, rolling, store, activeStudents.length]);
 
   // 스페이스바·Enter로 뽑기 (창이 열려 있거나 입력 중이면 아님)
   useEffect(() => {
@@ -180,7 +185,14 @@ export default function RandomTool() {
 
       {/* 뽑힌 카드 */}
       <div className="relative mt-3 flex min-h-0 flex-1 flex-wrap content-center items-center justify-center gap-4 overflow-y-auto rounded-3xl bg-orange-300 p-4">
-        {shownIds.length === 0 ? (
+        {activeStudents.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="text-[1.6rem] font-bold text-orange-900/70 sm:text-[2.2rem]">먼저 학생 명단을 만들어 주세요</div>
+            <button type="button" onClick={() => setModalId(SETTINGS_ID)} className="rounded-full bg-white px-6 py-3 text-lg font-bold text-orange-600 shadow-sm hover:bg-orange-50">
+              학생 명단 만들기
+            </button>
+          </div>
+        ) : shownIds.length === 0 ? (
           <div className="text-center text-[1.6rem] font-bold text-orange-900/70 sm:text-[2.2rem]">
             아래 버튼(또는 스페이스바)을 눌러 뽑아요
           </div>

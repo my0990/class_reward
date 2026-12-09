@@ -19,7 +19,7 @@ export const sortStudents = (list) =>
   [...list].sort((a, b) => (a.num ?? Infinity) - (b.num ?? Infinity) || (a.name || "").localeCompare(b.name || "", "ko"));
 
 const DEFAULT = {
-  list: null, // 처음엔 1~25번 (마운트 후 만든다)
+  list: [], // 처음엔 학생 없음 (설정에서 만든다)
   perPick: 1,
   remaining: null, // null이면 아직 안 섞음 → 전체로 시작
   picked: [],
@@ -30,13 +30,13 @@ const DEFAULT = {
 function readState() {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (!v || typeof v !== "object") return { ...DEFAULT, list: numberList(25) };
+    if (!v || typeof v !== "object") return DEFAULT;
     const rig = v.rig ?? {};
     let list;
-    if (Array.isArray(v.list) && v.list.length > 0 && v.mode !== "count") {
+    if (Array.isArray(v.list) && v.mode !== "count") {
       list = v.list.map((s) => ({ id: s.id || newId(), num: s.num ?? null, name: s.name ?? "", excluded: Boolean(s.excluded) }));
     } else {
-      list = numberList(Math.max(1, Math.min(MAX_COUNT, Number(v.count) || 25))); // 예전 '번호로' 설정
+      list = v.mode === "count" ? numberList(Math.max(1, Math.min(MAX_COUNT, Number(v.count) || 25))) : []; // 예전 '번호로' 설정
     }
     // 예전 형식이면 뽑기 상태의 id가 맞지 않으므로 처음부터
     const sameIds = Array.isArray(v.list) && v.mode !== "count";
@@ -50,7 +50,7 @@ function readState() {
       rig: sameIds ? { first: Array.isArray(rig.first) ? rig.first : [], last: Array.isArray(rig.last) ? rig.last : [] } : DEFAULT.rig,
     };
   } catch {
-    return { ...DEFAULT, list: numberList(25) };
+    return DEFAULT;
   }
 }
 
