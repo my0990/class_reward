@@ -167,7 +167,7 @@ export default function RandomTool() {
               <span className="leading-7 text-gray-400">아직 없어요</span>
             ) : (
               pickedSorted.map((s) => (
-                <span key={s.id} className="inline-flex h-7 min-w-[2rem] items-center justify-center rounded-full bg-white px-2 font-semibold tabular-nums text-orange-600 shadow-sm">
+                <span key={s.id} className={`inline-flex h-7 items-center justify-center rounded-full bg-white font-semibold tabular-nums text-orange-600 shadow-sm ${s.num != null ? "w-[2.6rem]" : "px-2"}`}>
                   {s.num != null ? s.num : s.name}
                 </span>
               ))
