@@ -321,7 +321,10 @@ function BasicSettings({ store, onDone }) {
   useEffect(() => setSeatRoster(readSeatRoster()), []);
   const numRef = useRef(null);
   const nameRef = useRef(null);
-  const addAfterCompose = useRef(false); // 한글 입력 중 Enter·Tab → 글자가 다 들어간 뒤 추가
+  // 한글 입력 중 Enter·Tab: 글자가 다 들어간 뒤 한 번만 추가한다.
+  // 브라우저에 따라(맥 크롬 등) 조합 중 Enter 다음에 Enter가 한 번 더 오므로, 그게 오면 그걸로 추가하고 예약은 취소
+  const addAfterCompose = useRef(false);
+  const pendingAdd = useRef(null);
 
   const sorted = sortStudents(draft);
   const activeCount = draft.filter((x) => !x.excluded).length;
@@ -363,8 +366,15 @@ function BasicSettings({ store, onDone }) {
   const onNameKey = (e) => {
     if ((e.key === "Enter" || (e.key === "Tab" && !e.shiftKey))) {
       e.preventDefault();
-      if (e.nativeEvent.isComposing) addAfterCompose.current = true;
-      else add();
+      if (e.nativeEvent.isComposing) {
+        addAfterCompose.current = true;
+        return;
+      }
+      if (pendingAdd.current) {
+        clearTimeout(pendingAdd.current);
+        pendingAdd.current = null;
+      }
+      add();
     }
   };
 
@@ -433,7 +443,11 @@ function BasicSettings({ store, onDone }) {
           onCompositionEnd={() => {
             if (!addAfterCompose.current) return;
             addAfterCompose.current = false;
-            setTimeout(() => addRef.current(), 0); // 마지막 글자가 들어간 다음 화면 기준으로
+            // 두 번째 Enter가 안 오는 브라우저를 위해 예약 (오면 위에서 취소)
+            pendingAdd.current = setTimeout(() => {
+              pendingAdd.current = null;
+              addRef.current();
+            }, 80);
           }}
           maxLength={MAX_NAME}
           placeholder="이름 (안 써도 돼요)"
