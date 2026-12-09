@@ -389,8 +389,8 @@ function BasicSettings({ store, onDone }) {
   return (
     <section className="flex flex-col gap-3">
       {/* 오른쪽 위: 번호로 한번에 만들기 (설정 창 제목 줄 오른쪽, 지금 명단 대신 1번~N번) */}
-      <div className="-mt-1 mb-1 flex items-center justify-end gap-1.5 text-sm text-gray-600 sm:absolute sm:right-7 sm:top-[34px] sm:m-0">
-        <span>1~</span>
+      <div className="-mt-1 mb-1 flex items-center justify-end gap-2 text-sm text-gray-600 sm:absolute sm:right-7 sm:top-[34px] sm:m-0">
+        <span className="whitespace-pre">1  ~</span>
         <input
           type="number"
           min={1}
@@ -444,7 +444,6 @@ function BasicSettings({ store, onDone }) {
           추가
         </button>
       </div>
-      <p className="-mt-1 text-xs text-gray-400">번호 → 스페이스바 → 이름 → Enter(또는 Tab)로 다음 학생</p>
       {error && <p className="-mt-1 text-sm font-semibold text-red-500">{error}</p>}
 
       {/* 명단 (번호순) */}
@@ -485,7 +484,6 @@ function BasicSettings({ store, onDone }) {
           ))
         )}
       </ul>
-      <p className="text-xs text-gray-400">이름은 목록에서 바로 고칠 수 있어요. 제외한 학생은 뽑기에서 빠지고, 복원하면 다시 들어가요.</p>
 
       <button type="button" onClick={onConfirm} className="mt-1 h-12 w-full rounded-xl bg-orange-500 text-lg font-bold text-white hover:bg-orange-600">
         확인
