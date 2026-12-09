@@ -118,7 +118,7 @@ export default function KkyulTab({ guest, rules, setRules, students, layout }) {
  * 코드 입력 창 (설정 창 위에 하나 더). 설정 창 안은 움직임(transform) 때문에 fixed가 창 안에 갇혀서
  * 화면(전체 화면이면 그 요소)에 바로 붙인다. 여기서 누르거나 Esc를 눌러도 아래 설정 창은 닫히지 않게 막는다.
  */
-function CodeModal({ code, setCode, onSubmit, onClose }) {
+export function CodeModal({ code, setCode, onSubmit, onClose }) {
   if (typeof document === "undefined") return null;
   const stop = (e) => e.stopPropagation();
   return createPortal(

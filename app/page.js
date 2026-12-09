@@ -74,6 +74,9 @@ export default function Home() {
             <Link href="/tools/seat" className="font-bold hover:underline">
               🪑 자리 바꾸기
             </Link>
+            <Link href="/tools/random" className="font-bold hover:underline">
+              🎲 번호 뽑기
+            </Link>
             <Link href="/guide" className="text-orange-900/70 hover:underline">
               사용법
             </Link>

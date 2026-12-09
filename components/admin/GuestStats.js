@@ -66,6 +66,7 @@ export default function GuestStats({ guest }) {
         <ToolCard icon="⏱️" title="타이머" path="/tools/timer" data={guest.timer} />
         <ToolCard icon="🪑" title="자리 바꾸기" path="/tools/seat" data={guest.seat} />
         {guest.sudoku && <ToolCard icon="🧩" title="스도쿠" path="/tools/sudoku" data={guest.sudoku} />}
+        {guest.random && <ToolCard icon="🎲" title="번호 뽑기" path="/tools/random" data={guest.random} />}
         {guest.demo && <ToolCard icon="🎁" title="체험하기" path="/demo" data={guest.demo} />}
       </div>
       <p className="mt-1 text-xs text-slate-500">

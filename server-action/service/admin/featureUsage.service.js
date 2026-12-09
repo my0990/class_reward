@@ -96,6 +96,7 @@ export async function getFeatureUsageService({ client, now = new Date() } = {}) 
     timer: guestTool("timer", [["guest_timer_start", "시작"]]),
     seat: guestTool("seat", [["guest_seat_shuffle", "섞기"], ["guest_seat_save", "저장"], ["guest_seat_print", "인쇄"]]),
     sudoku: guestTool("sudoku", [["guest_sudoku_clear", "완성"]]),
+    random: guestTool("random", [["guest_random_pick", "뽑기"]]),
     demo: guestTool("demo", [["guest_demo_send", "보내기"], ["guest_demo_take", "빼앗기"], ["guest_demo_signup", "가입 클릭"]]),
     signups: {
       today: sumOf("guest_signup_click", (d) => d === today),
