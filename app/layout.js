@@ -5,6 +5,7 @@ import ClientErrorReporter from "@/components/common/ClientErrorReporter";
 import { SITE } from "@/config/siteInfo";
 import { Toaster } from "react-hot-toast";
 import SeasonLayer from "@/components/season/SeasonLayer";
+import { SEASON_INIT_SCRIPT } from "@/lib/season/season";
 
 // import Head from "next/head";
 const inter = Inter({ subsets: ["latin"] });
@@ -66,8 +67,11 @@ export default async function RootLayout({ children }) {
   return (
     // lang="ko" + translate="no": 영어 페이지로 알고 브라우저가 자동 번역하면 화면 글자가 바뀌어
     // React가 관리하던 부분이 사라지고 'removeChild' 오류로 멈춘다 (특히 아이패드 사파리)
-    <html lang="ko" translate="no" className="notranslate w-full" data-theme="light" style={{ colorScheme: "only light" }}>
+    // suppressHydrationWarning: 아래 시즌 스크립트가 그리기 전에 data-season을 붙여서 서버 HTML과 달라짐
+    <html lang="ko" translate="no" className="notranslate w-full" data-theme="light" style={{ colorScheme: "only light" }} suppressHydrationWarning>
       <head>
+        {/* 시즌 테마(크리스마스) 색을 첫 화면부터 (깜빡임 없이) */}
+        <script dangerouslySetInnerHTML={{ __html: SEASON_INIT_SCRIPT }} />
         <link rel="icon" href="/favicon.ico" />
       </head>
       <body className={inter.className}>

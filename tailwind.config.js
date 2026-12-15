@@ -13,6 +13,12 @@ module.exports = {
   ],
   theme: {
     extend: {
+      // 주황(orange)은 CSS 변수로: 시즌 테마(크리스마스 등)에서 app/globals.css의 변수만 바꿔 사이트 전체 주황을 다른 색으로
+      colors: {
+        orange: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((n) => [n, `rgb(var(--orange-${n}) / <alpha-value>)`])
+        ),
+      },
       height: {
         'real-screen': 'calc(var(--vh) * 100)',
       },
