@@ -9,6 +9,7 @@ import KkyulLogo from "@/components/tools/KkyulLogo";
 const W = 800; // 게임 판 (논리 크기, 화면에 맞춰 늘고 줄어듦)
 const H = 560;
 const PLAYER_R = 13;
+const HIT_R = 7; // 맞는 범위: 보이는 귤(반지름 13)보다 훨씬 좁게 → 스쳐도 살아남아 오래 버틸 수 있게
 const PLAYER_SPEED = 260; // px/초 (키보드)
 const BEST_KEY = "kkyul:dodge-best";
 // 날아오는 공: 모두 같은 크기·색
@@ -23,7 +24,7 @@ function spawnBullet(px, py, t) {
   const x = side === 0 ? -10 : side === 1 ? W + 10 : rand(0, W);
   const y = side === 2 ? -10 : side === 3 ? H + 10 : rand(0, H);
   const aim = Math.atan2(py + rand(-60, 60) - y, px + rand(-60, 60) - x);
-  const speed = rand(110, 170) + t * 3; // 시간이 갈수록 빨라짐
+  const speed = rand(80, 125) + t * 2; // 시간이 갈수록 조금씩 빨라짐
   return { x, y, vx: Math.cos(aim) * speed, vy: Math.sin(aim) * speed, r: BULLET_R };
 }
 
@@ -130,7 +131,7 @@ export default function DodgeGame() {
       g.bullets = g.bullets.filter((b) => {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        if (Math.hypot(b.x - g.px, b.y - g.py) < b.r + PLAYER_R - 3) hit = true; // 살짝 너그럽게
+        if (Math.hypot(b.x - g.px, b.y - g.py) < b.r + HIT_R) hit = true;
         return b.x > -30 && b.x < W + 30 && b.y > -30 && b.y < H + 30;
       });
 
