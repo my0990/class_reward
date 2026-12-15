@@ -107,10 +107,10 @@ export default function HeaderContainer({ classId }) {
                         <button
                             type="button"
                             onClick={() => realNames.setShow(!realNames.show)}
-                            title="학생 이름을 실명/별명으로 바꿔 보기 (실명은 이 컴퓨터에만 저장)"
+                            title="학생 이름/별명으로 바꿔 보기 (이름은 이 컴퓨터에만 저장)"
                             className="rounded-full border border-orange-200 px-3 py-1 text-sm font-semibold text-orange-700 hover:bg-orange-50"
                         >
-                            {realNames.show ? "실명" : "별명"}
+                            {realNames.show ? "이름" : "별명"}
                         </button>
                     )}
                     <UserIcon {...{ toggleUserInfo, profileIconRef, profileUrl, toggleHamburger, }} hasBadge={hasNewNotice || pendingCount > 0}
