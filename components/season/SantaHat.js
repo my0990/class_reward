@@ -24,7 +24,7 @@ export default function SantaHat({ size, style }) {
   return (
     <SantaHatSvg
       className="pointer-events-none absolute z-10 drop-shadow-sm"
-      style={{ width: size * 0.44, left: size * 0.19, top: size * 0.14, transform: "rotate(-15deg)", ...style }}
+      style={{ width: size * 0.46, left: size * 0.22, top: size * 0.09, transform: "rotate(-10deg)", ...style }}
     />
   );
 }
