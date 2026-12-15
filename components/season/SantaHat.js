@@ -1,7 +1,9 @@
 "use client";
-// 크리스마스(12/24~25)에만 귤 로고 위에 얹는 산타 모자
+// 크리스마스이브(12/24)에만 귤 로고 위에 얹는 산타 모자
 // 부모(로고 틀)는 position: relative 여야 한다. size: 로고 틀 크기(px) — 모자 크기·위치를 그 비율로
+import { useEffect, useState } from "react";
 import { useSeason } from "./useSeason";
+import { isSantaHatDay } from "@/lib/season/season";
 
 export function SantaHatSvg({ className = "", style }) {
   return (
@@ -19,8 +21,10 @@ export function SantaHatSvg({ className = "", style }) {
 
 /** 크리스마스에만 보이는 모자. 로고 틀(정사각형, 귤 로티를 5/3 크기로 가운데만 보이게 한 틀) 안 귤 머리 왼쪽에 비스듬히 — 잎은 가리지 않음 */
 export default function SantaHat({ size, style }) {
-  const season = useSeason();
-  if (season !== "christmas") return null;
+  const season = useSeason(); // 미리 보기 주소(?season=)를 먼저 읽게
+  const [eve, setEve] = useState(false);
+  useEffect(() => setEve(isSantaHatDay()), [season]);
+  if (season !== "christmas" || !eve) return null;
   return (
     <SantaHatSvg
       className="pointer-events-none absolute z-10 drop-shadow-sm"

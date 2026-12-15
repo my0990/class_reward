@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SantaHat from "@/components/season/SantaHat";
 import { useSeason } from "@/components/season/useSeason";
+import { isSantaHatDay } from "@/lib/season/season";
 
 const Lottie = dynamic(() => import("react-lottie-player"), { ssr: false });
 
@@ -29,8 +30,11 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
 
   // 로티 그림(500×500)에서 귤이 보이는 곳은 가운데 지름 300 → 로고 크기의 5/3로 그려 가운데만 보이게 (로그인 화면의 둥근 틀과 같은 비율)
   const inner = Math.round((size * 5) / 3);
-  // 크리스마스에는 산타 모자가 귤에서 떨어져 보이지 않게 귤을 움직이지 않고, 마우스를 올리면 모자와 함께 커지기만
-  const xmas = useSeason() === "christmas";
+  // 산타 모자를 쓰는 날(12/24)에는 모자가 귤에서 떨어져 보이지 않게 귤을 움직이지 않고, 마우스를 올리면 모자와 함께 커지기만
+  const season = useSeason();
+  const [hatDay, setHatDay] = useState(false);
+  useEffect(() => setHatDay(isSantaHatDay()), [season]);
+  const xmas = season === "christmas" && hatDay;
   return (
     <a
       href={href}
@@ -56,7 +60,7 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
             <img src="/icons/icon-128x128.png" alt="" width={size} height={size} className="h-full w-full rounded-2xl object-cover" />
           )}
         </span>
-        {/* 크리스마스(12/24~25)에만 산타 모자 */}
+        {/* 크리스마스이브(12/24)에만 산타 모자 */}
         <SantaHat size={size} />
         {badge}
       </span>
