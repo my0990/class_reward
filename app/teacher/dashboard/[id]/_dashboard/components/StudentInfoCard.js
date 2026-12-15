@@ -13,7 +13,7 @@ export default function StudentInfoCard({
     ...rest
 }) {
   const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
-  const xmas = useSeason() === "christmas"; // 크리스마스(12/24~25)에는 빨간 카드
+  const xmas = useSeason() === "christmas"; // 크리스마스(12/24~25)에는 크리스마스 빨강 카드 (고른 카드는 더 진하게 + 금색 테두리)
 
     const handleKeyDown = (e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -31,7 +31,7 @@ export default function StudentInfoCard({
             onKeyDown={handleKeyDown}
             className={`w-[160px] p-[16px] rounded-xl cursor-pointer transition hover:-translate-y-[2px] hover:shadow-lg
                         ${xmas
-                            ? isActive ? "bg-red-600 text-white" : "bg-red-200 hover:bg-red-300"
+                            ? isActive ? "bg-[#7f0a1c] text-white ring-4 ring-yellow-300" : "bg-[#c8102e] text-white hover:bg-[#b00d27]"
                             : isActive ? "bg-orange-500" : "bg-orange-200 hover:bg-orange-300"}
                         ${rest.className ?? ""}`}
         >
@@ -40,7 +40,7 @@ export default function StudentInfoCard({
                 {/* 잔액이 마이너스면 빨간색 (선택된 진한 주황 바탕에서는 더 진한 빨강) */}
                 <TruncText
                     className={`w-[80px] text-right ${
-                        Number(data.money) < 0 ? `font-bold ${xmas ? (isActive ? "text-yellow-200" : "text-red-900") : isActive ? "text-red-800" : "text-red-600"}` : ""
+                        Number(data.money) < 0 ? `font-bold ${xmas ? "text-yellow-200" : isActive ? "text-red-800" : "text-red-600"}` : ""
                     }`}
                 >
                     {currencyemoji} {data.money}

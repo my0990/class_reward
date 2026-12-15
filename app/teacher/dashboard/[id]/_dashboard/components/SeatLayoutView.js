@@ -11,7 +11,7 @@ import { useSeason } from "@/components/season/useSeason";
 
 function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
   const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
-  const xmas = useSeason() === "christmas"; // 크리스마스(12/24~25)에는 빨간 카드
+  const xmas = useSeason() === "christmas"; // 크리스마스(12/24~25)에는 크리스마스 빨강 카드 (고른 카드는 더 진하게 + 금색 테두리)
   const onKeyDown = (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -28,8 +28,8 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
       className={`flex aspect-[3/4] w-full cursor-pointer select-none flex-col items-center rounded-xl px-[7%] py-[9%] transition [container-type:inline-size] hover:-translate-y-[2px] hover:shadow-lg ${
         xmas
           ? isActive
-            ? "bg-red-600 text-white"
-            : "bg-red-200 text-gray-800 hover:bg-red-300"
+            ? "bg-[#7f0a1c] text-white ring-4 ring-yellow-300"
+            : "bg-[#c8102e] text-white hover:bg-[#b00d27]"
           : isActive
             ? "bg-orange-500 text-white"
             : "bg-orange-200 text-gray-800 hover:bg-orange-300"
@@ -39,7 +39,7 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
       <div className="mb-[8%] flex w-full items-center justify-between gap-[4%] text-[clamp(10px,10.5cqw,16px)] leading-tight">
         <span className="shrink-0 font-semibold">LV. {level}</span>
         <TruncText
-          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${xmas ? (isActive ? "text-yellow-200" : "text-red-900") : isActive ? "text-red-800" : "text-red-600"}` : ""}`}
+          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${xmas ? "text-yellow-200" : isActive ? "text-red-800" : "text-red-600"}` : ""}`}
         >
           {currencyEmoji} {student.money}
         </TruncText>
