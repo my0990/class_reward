@@ -7,9 +7,11 @@ import { profileImgProps } from "@/util/image/profileImage";
 import { seatId } from "@/util/seat/seatAlgorithm";
 import TruncText from "@/components/ui/common/TruncText";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
+import { useSeason } from "@/components/season/useSeason";
 
 function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
   const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
+  const xmas = useSeason() === "christmas"; // 크리스마스(12/24~25)에는 빨간 카드
   const onKeyDown = (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -24,14 +26,20 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={`flex aspect-[3/4] w-full cursor-pointer select-none flex-col items-center rounded-xl px-[7%] py-[9%] transition [container-type:inline-size] hover:-translate-y-[2px] hover:shadow-lg ${
-        isActive ? "bg-orange-500 text-white" : "bg-orange-200 text-gray-800 hover:bg-orange-300"
+        xmas
+          ? isActive
+            ? "bg-red-600 text-white"
+            : "bg-red-200 text-gray-800 hover:bg-red-300"
+          : isActive
+            ? "bg-orange-500 text-white"
+            : "bg-orange-200 text-gray-800 hover:bg-orange-300"
       }`}
     >
       {/* 위 줄: 왼쪽 레벨, 오른쪽 화폐 (번호순 카드와 같은 배치) */}
       <div className="mb-[8%] flex w-full items-center justify-between gap-[4%] text-[clamp(10px,10.5cqw,16px)] leading-tight">
         <span className="shrink-0 font-semibold">LV. {level}</span>
         <TruncText
-          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${isActive ? "text-red-800" : "text-red-600"}` : ""}`}
+          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${xmas ? (isActive ? "text-yellow-200" : "text-red-900") : isActive ? "text-red-800" : "text-red-600"}` : ""}`}
         >
           {currencyEmoji} {student.money}
         </TruncText>

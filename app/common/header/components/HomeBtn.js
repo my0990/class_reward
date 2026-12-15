@@ -1,7 +1,8 @@
 import Link from "next/link"
+import SantaHat from "@/components/season/SantaHat"
 export default function HomeBtn({homeHref, className}) {
     return (
-        <div>
+        <div className="relative">
             <Link prefetch={false} href={homeHref} replace>
                 <div
                     className="
@@ -16,6 +17,10 @@ export default function HomeBtn({homeHref, className}) {
                     {className}
                 </div>
             </Link>
+            {/* 크리스마스: 학급 이름 첫 글자 위에 산타 모자 */}
+            <span className="pointer-events-none absolute left-0 top-0">
+                <SantaHat size={0} style={{ width: 22, left: -8, top: 3, transform: "rotate(-20deg)" }} />
+            </span>
         </div>
     )
 }
