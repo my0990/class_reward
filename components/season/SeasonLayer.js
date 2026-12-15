@@ -1,26 +1,40 @@
 "use client";
 // 시즌 테마 (사이트 전체, 루트 레이아웃에 하나): 크리스마스(12/24~25)에 눈 내리기
-// - <html data-season="christmas"> (학생 카드 등 다른 곳에서 쓸 수 있게)
 // - 눈: 누르기를 막지 않음, '움직임 줄이기' 설정이면 안 내림, 인쇄에는 안 나옴
+// - 설정 화면에서 끌 수 있음 (이 브라우저에만), 게임 화면(귤 피하기)에서는 안 내림 (공과 헷갈리지 않게)
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useSeason } from "./useSeason";
+import { isSnowOff, SNOW_CHANGE_EVENT } from "@/lib/season/season";
+
+const NO_SNOW_PATHS = ["/tools/dodge"];
 
 export default function SeasonLayer() {
   const season = useSeason();
+  const pathname = usePathname();
   const [reduced, setReduced] = useState(true);
+  const [off, setOff] = useState(true);
 
   useEffect(() => {
     if (!season) return undefined;
     document.documentElement.dataset.season = season;
     setReduced(Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
+    const sync = () => setOff(isSnowOff());
+    sync();
+    window.addEventListener(SNOW_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync); // 다른 탭에서 바꿔도
     return () => {
       delete document.documentElement.dataset.season;
+      window.removeEventListener(SNOW_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
     };
   }, [season]);
 
-  if (season !== "christmas" || reduced) return null;
+  if (season !== "christmas" || reduced || off) return null;
+  if (NO_SNOW_PATHS.some((p) => pathname?.startsWith(p))) return null;
   return <Snow />;
 }
+
 /** 눈송이 (CSS 애니메이션만, 화면 위를 덮지만 누르기는 통과) */
 function Snow() {
   const flakes = useMemo(
