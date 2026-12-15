@@ -8,7 +8,7 @@ import { seatId } from "@/util/seat/seatAlgorithm";
 import TruncText from "@/components/ui/common/TruncText";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 
-function SeatCard({ student, level, isActive, onClick, currencyEmoji, xmas = false }) {
+function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
   const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
   const onKeyDown = (e) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -24,20 +24,14 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji, xmas = fal
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={`flex aspect-[3/4] w-full cursor-pointer select-none flex-col items-center rounded-xl px-[7%] py-[9%] transition [container-type:inline-size] hover:-translate-y-[2px] hover:shadow-lg ${
-        xmas
-          ? isActive
-            ? "bg-green-500 text-black ring-4 ring-yellow-300"
-            : "bg-green-300 text-black hover:bg-green-400"
-          : isActive
-            ? "bg-orange-500 text-white"
-            : "bg-orange-200 text-gray-800 hover:bg-orange-300"
+        isActive ? "bg-orange-500 text-white" : "bg-orange-200 text-gray-800 hover:bg-orange-300"
       }`}
     >
       {/* 위 줄: 왼쪽 레벨, 오른쪽 화폐 (번호순 카드와 같은 배치) */}
       <div className="mb-[8%] flex w-full items-center justify-between gap-[4%] text-[clamp(10px,10.5cqw,16px)] leading-tight">
         <span className="shrink-0 font-semibold">LV. {level}</span>
         <TruncText
-          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${xmas ? "text-red-700" : isActive ? "text-red-800" : "text-red-600"}` : ""}`}
+          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${isActive ? "text-red-800" : "text-red-600"}` : ""}`}
         >
           {currencyEmoji} {student.money}
         </TruncText>
@@ -62,7 +56,7 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji, xmas = fal
   );
 }
 
-export default function SeatLayoutView({ layout, assignment = {}, students = [], view = "teacher", isActive, onToggle, currencyEmoji, levelOf = () => 1, xmas = false }) {
+export default function SeatLayoutView({ layout, assignment = {}, students = [], view = "teacher", isActive, onToggle, currencyEmoji, levelOf = () => 1 }) {
   const byId = new Map(students.map((s) => [String(s.userId), s]));
   const teacher = view === "teacher";
   const rows = [...Array(layout.rows).keys()];
@@ -89,18 +83,18 @@ export default function SeatLayoutView({ layout, assignment = {}, students = [],
             const key = `${r}-${c}`;
             if (!layout.desks?.[r]?.[c]) return <div key={key} aria-hidden="true" />; // 통로
             const s = byId.get(String(assignment[seatId(r, c)] ?? ""));
-            if (!s) return <div key={key} aria-hidden="true" className={`min-h-[60px] rounded-xl border-2 border-dashed ${xmas ? "border-white/40" : "border-orange-200"}`} />; // 빈 책상
-            return <SeatCard key={key} student={s} level={levelOf(s)} isActive={isActive(s)} onClick={() => onToggle(s)} currencyEmoji={currencyEmoji} xmas={xmas} />;
+            if (!s) return <div key={key} aria-hidden="true" className="min-h-[60px] rounded-xl border-2 border-dashed border-orange-200" />; // 빈 책상
+            return <SeatCard key={key} student={s} level={levelOf(s)} isActive={isActive(s)} onClick={() => onToggle(s)} currencyEmoji={currencyEmoji} />;
           })
         )}
       </div>
 
       {unseated.length > 0 && (
         <div className="mt-[8px]">
-          <div className={`mb-[8px] text-[0.95rem] font-semibold ${xmas ? "text-white/80" : "text-gray-600"}`}>자리 없음 ({unseated.length}명)</div>
+          <div className="mb-[8px] text-[0.95rem] font-semibold text-gray-600">자리 없음 ({unseated.length}명)</div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,120px))] gap-[10px]">
             {unseated.map((s) => (
-              <SeatCard key={s.userId} student={s} level={levelOf(s)} isActive={isActive(s)} onClick={() => onToggle(s)} currencyEmoji={currencyEmoji} xmas={xmas} />
+              <SeatCard key={s.userId} student={s} level={levelOf(s)} isActive={isActive(s)} onClick={() => onToggle(s)} currencyEmoji={currencyEmoji} />
             ))}
           </div>
         </div>

@@ -14,8 +14,6 @@ import { toast } from "react-hot-toast";
 import { useFetchData } from "@/hooks/useFetchData";
 import { useLiveStudents } from "@/hooks/useLiveStudents";
 import StudentInfoCard from "./components/StudentInfoCard";
-import { useDashboardXmas } from "@/hooks/dashboard/useDashboardXmas";
-
 
 
 export default function DashboardContainer({ classId }) {
@@ -158,9 +156,6 @@ export default function DashboardContainer({ classId }) {
       } catch {}
       return next;
     });
-  // 크리스마스 꾸미기 (켜고 끄기, 이 기기에 기억): 배경 빨강·학생 카드 초록·글자 흰색
-  const [xmas, toggleXmas] = useDashboardXmas(); // 헤더도 같이 바뀜
-
   const { data: seatPlan, isLoading: isSeatLoading } = useFetchData(layoutMode === "seat" && classId ? `/api/seat/${classId}` : null);
   const seatLayout = seatPlan?.current?.layout ?? seatPlan?.layout ?? null;
   const seatAssignment = seatPlan?.current?.assignment ?? null;
@@ -184,14 +179,14 @@ export default function DashboardContainer({ classId }) {
 
   return (
 
-    <div className={`flex min-h-[calc(100dvh-160px)] flex-col ${xmas ? "bg-[#b3261e] pb-[24px] text-white" : "mb-[24px]"}`} {...marquee.rootProps}>
+    <div className="mb-[24px] flex min-h-[calc(100dvh-160px)] flex-col" {...marquee.rootProps}>
       {marquee.boxElement}
       {/* 헤더·버튼 줄·카드·푸터가 같은 폭(.page-width)이라 좌우 끝이 맞는다 */}
       <div className="page-width flex-1">
         <div className="flex flex-wrap gap-2 py-[16px] justify-between">
           <div className="flex items-center gap-[12px]">
             <button
-              className={`btn text-white ${xmas ? "border-0 bg-green-700 hover:bg-green-800" : "bg-orange-500"}`}
+              className="btn bg-orange-500 text-white"
               onClick={handleToggleAll}
               disabled={studentsData.length === 0}
             >
@@ -238,7 +233,6 @@ export default function DashboardContainer({ classId }) {
             onToggle={toggleStudent}
             currencyEmoji={currencyEmoji}
             levelOf={(s) => levelMap?.[String(s.userId)] ?? 1}
-            xmas={xmas}
           />
         ) : (
           <>
@@ -259,7 +253,6 @@ export default function DashboardContainer({ classId }) {
                   isActive={isStudentActive(student)}
                   onClick={() => toggleStudent(student)}
                   data-select-id={student.userId}
-                  xmas={xmas}
                 />
               )
             })}
@@ -270,18 +263,6 @@ export default function DashboardContainer({ classId }) {
       </div>
       {/* 오른쪽 아래(푸터 바로 위): 보기 전환 (번호순 | 자리 배치) + 자리 배치일 때 방향 */}
       <div data-no-marquee className="page-width mt-[32px] flex flex-row-reverse items-center gap-[8px]">
-          {/* 크리스마스 꾸미기 켜기/끄기 */}
-          <button
-            type="button"
-            onClick={toggleXmas}
-            aria-pressed={xmas}
-            title={xmas ? "크리스마스 꾸미기 끄기" : "크리스마스 꾸미기 켜기"}
-            className={`rounded-full px-[14px] py-[8px] text-[0.9rem] font-semibold shadow-md ring-1 ring-black/10 ${
-              xmas ? "bg-green-700 text-white hover:bg-green-800" : "bg-white text-gray-700 hover:bg-gray-50"
-            }`}
-          >
-            🎄 {xmas ? "크리스마스 끄기" : "크리스마스"}
-          </button>
           <div className="inline-flex rounded-full bg-white p-[3px] shadow-md ring-1 ring-black/10" role="tablist" aria-label="학생 카드 보기">
             {[
               ["number", "번호순"],

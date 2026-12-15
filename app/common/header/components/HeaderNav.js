@@ -112,7 +112,7 @@ export default function HeaderNav({ navItems, pathname, classId, badges = {} }) 
                 href={itemHref}
                 newTab={item.newTab}
                 className={`
-                  xh-text ${isActive ? "xh-active" : ""} flex items-center gap-1 cursor-pointer
+                  flex items-center gap-1 cursor-pointer
                   transition-colors duration-200 hover:text-orange-500
                   ${highlight ? "text-orange-500" : ""}
                   ${isActive ? "border-b-8 border-orange-400" : "border-b-8 border-white"}
@@ -128,7 +128,7 @@ export default function HeaderNav({ navItems, pathname, classId, badges = {} }) 
                 aria-expanded={hasSubmenu ? isOpen : undefined}
                 onClick={() => hasSubmenu && onParentClick(item.key)}
                 className={`
-                  xh-text ${isActive ? "xh-active" : ""} flex items-center gap-1 cursor-pointer
+                  flex items-center gap-1 cursor-pointer
                   transition-colors duration-200
                   ${highlight ? "text-orange-500" : ""}
                   ${isActive ? "border-b-8 border-orange-400" : ""}
