@@ -10,7 +10,6 @@ import usePendingAction from "@/hooks/usePendingAction";
 import { toast } from "react-hot-toast";
 import PwdSection from "./components/PwdSection";
 import { updateProfile, updatePassword } from "@/server-action/actions/setting/setting.action";
-import SnowToggle from "@/components/season/SnowToggle";
 
 export default function SettingContainer() {
     const params = useParams();
@@ -138,8 +137,6 @@ export default function SettingContainer() {
                     <h1 className={`text-[1.5rem] font-bold`}>설정</h1>
                     <h2 onClick={() => setTab("profile")} id="profile" className={`cursor-pointer text-[1.1rem] mt-[32px]`}><span className={`${tab === "profile" ? "border-b-4 border-orange-500" : null}`}>프로필 관리</span></h2>
                     <h2 onClick={() => setTab("pwd")} id="pwd" className={`cursor-pointer text-[1.1rem] mt-[16px] max-[600px]:mb-[40px] `}><span className={`${tab === "pwd" ? "border-b-4 border-orange-500" : null}`}>계정 관리</span></h2>
-                    {/* 크리스마스(12/24~25)에만 보임 */}
-                    <SnowToggle className="mt-[24px] max-[600px]:mb-[24px]" />
 
                 </div>
                 <div className="max-[600px]:w-[100%] flex justify-center">

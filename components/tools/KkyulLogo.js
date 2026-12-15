@@ -4,9 +4,7 @@
 // 애니메이션을 불러오기 전·움직임 줄이기 설정에서는 앱 아이콘 그대로
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import SantaHat from "@/components/season/SantaHat";
-import { useSeason } from "@/components/season/useSeason";
-import { isSantaHatDay } from "@/lib/season/season";
+import SnowToggleKkyul from "@/components/season/SnowToggleKkyul";
 
 const Lottie = dynamic(() => import("react-lottie-player"), { ssr: false });
 
@@ -30,17 +28,14 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
 
   // 로티 그림(500×500)에서 귤이 보이는 곳은 가운데 지름 300 → 로고 크기의 5/3로 그려 가운데만 보이게 (로그인 화면의 둥근 틀과 같은 비율)
   const inner = Math.round((size * 5) / 3);
-  // 산타 모자를 쓰는 날(12/24)에는 모자가 귤에서 떨어져 보이지 않게 귤을 움직이지 않고, 마우스를 올리면 모자와 함께 커지기만
-  const season = useSeason();
-  const [hatDay, setHatDay] = useState(false);
-  useEffect(() => setHatDay(isSantaHatDay()), [season]);
-  const xmas = season === "christmas" && hatDay;
   return (
+    // 크리스마스(12/24~25): 로고 옆에 산타 모자 쓴 뀰 (누르면 눈 켜기/끄기)
+    <span className="inline-flex shrink-0 items-center gap-2">
     <a
       href={href}
       title={title}
       aria-label={label}
-      className={`relative inline-flex shrink-0 items-center gap-2 transition ${xmas ? "hover:scale-110" : "hover:scale-105"}`}
+      className="relative inline-flex shrink-0 items-center gap-2 transition hover:scale-105"
       onMouseEnter={() => {
         hover.current = true;
         setPlaying(true);
@@ -53,18 +48,18 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
         <span className="absolute inset-0 block overflow-hidden">
           {json ? (
             <span className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ width: inner, height: inner }}>
-              <Lottie loop play={playing && !xmas} onLoopComplete={() => !hover.current && setPlaying(false)} animationData={json} style={{ width: inner, height: inner }} />
+              <Lottie loop play={playing} onLoopComplete={() => !hover.current && setPlaying(false)} animationData={json} style={{ width: inner, height: inner }} />
             </span>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src="/icons/icon-128x128.png" alt="" width={size} height={size} className="h-full w-full rounded-2xl object-cover" />
           )}
         </span>
-        {/* 크리스마스이브(12/24)에만 산타 모자 */}
-        <SantaHat size={size} />
         {badge}
       </span>
       {children}
     </a>
+    <SnowToggleKkyul size={Math.round(size * 0.62)} />
+    </span>
   );
 }

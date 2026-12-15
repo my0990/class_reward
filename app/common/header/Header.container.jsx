@@ -15,6 +15,7 @@ import UserIcon from "./components/UserIcon";
 import { useNoticeBadge } from "@/hooks/useNoticeBadge";
 import { usePendingApprovals } from "@/hooks/usePendingApprovals";
 import { useRealNames } from "@/components/realNames/RealNamesProvider";
+import SnowToggleKkyul from "@/components/season/SnowToggleKkyul";
 export default function HeaderContainer({ classId }) {
     const pathname = usePathname();
     // kiosk route면 헤더 숨김 (기존 로직 유지)
@@ -93,9 +94,13 @@ export default function HeaderContainer({ classId }) {
 
 
                     {/* 교사: 학급 이름(대시보드) + ▾ 다른 학급 선택 / 학생: 학급 이름만 */}
+                    {/* 크리스마스(12/24~25): 학급 이름 옆에 산타 모자 쓴 뀰 (누르면 눈 켜기/끄기) */}
+                    <div className="flex items-center gap-2">
                     {role === "teacher"
                         ? <ClassSwitcher classId={classId} className={className} homeHref={homeHref} />
                         : <HomeBtn {...{ homeHref, className }} />}
+                        <SnowToggleKkyul size={40} />
+                    </div>
 
                     {/* Desktop Nav */}
                     <HeaderNav navItems={navItems} pathname={pathname} classId={classId} badges={badges} />

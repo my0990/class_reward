@@ -1,13 +1,11 @@
 "use client";
 // 시즌 테마 (사이트 전체, 루트 레이아웃에 하나): 크리스마스(12/24~25)에 눈 내리기
 // - 눈: 누르기를 막지 않음, '움직임 줄이기' 설정이면 안 내림, 인쇄에는 안 나옴
-// - 설정 화면에서 끌 수 있음 (이 브라우저에만), 게임 화면(귤 피하기)에서는 안 내림 (공과 헷갈리지 않게)
+// - 왼쪽 위 산타 모자 뀰(SnowToggleKkyul)을 눌러 끌 수 있음 (이 브라우저에만), 게임 화면(귤 피하기)에서는 안 내림 (공과 헷갈리지 않게)
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSeason } from "./useSeason";
-import { isSnowOff, SNOW_CHANGE_EVENT } from "@/lib/season/season";
-
-const NO_SNOW_PATHS = ["/tools/dodge"];
+import { isSnowOff, SNOW_CHANGE_EVENT, NO_SNOW_PATHS } from "@/lib/season/season";
 
 export default function SeasonLayer() {
   const season = useSeason();
