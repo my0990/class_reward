@@ -119,7 +119,7 @@ export default function DodgeGame() {
 
       // 공 더하기: 시간이 갈수록 자주
       g.spawnAcc += dt;
-      const every = Math.max(0.12, 0.55 - g.t * 0.012);
+      const every = Math.max(0.09, 0.55 - g.t * 0.018); // 공이 나오는 간격 (초): 시간이 갈수록 짧아짐
       while (g.spawnAcc > every) {
         g.spawnAcc -= every;
         g.bullets.push(spawnBullet(g.px, g.py, g.t));
