@@ -15,8 +15,10 @@ import UserIcon from "./components/UserIcon";
 import { useNoticeBadge } from "@/hooks/useNoticeBadge";
 import { usePendingApprovals } from "@/hooks/usePendingApprovals";
 import { useRealNames } from "@/components/realNames/RealNamesProvider";
+import { useDashboardXmas } from "@/hooks/dashboard/useDashboardXmas";
 export default function HeaderContainer({ classId }) {
     const pathname = usePathname();
+    const [xmasOn] = useDashboardXmas();
     // kiosk route면 헤더 숨김 (기존 로직 유지)
 
     const {
@@ -84,11 +86,13 @@ export default function HeaderContainer({ classId }) {
     const repNav = { ...studentRepNav, label: `⭐ ${currencyName || "화폐"} 관리` };
     const navItems = userData.role === "teacher" ? teacherNav : userData.representative ? [...studentNav, repNav] : studentNav
     const homeHref = `/${role}/dashboard/${classId}`
+    const xmasHeader = role === "teacher" && xmasOn && pathname === homeHref
     const settingHref = `/${role}/dashboard/${classId}/setting`
 
     return (
         <>
-            <div className="border-b-2">
+            {/* 대시보드에서 크리스마스 꾸미기를 켰으면 헤더도 빨강 바탕·흰 글자 (xh-text 표시한 곳만 흰색, 펼침 메뉴는 그대로) */}
+            <div className={xmasHeader ? "xmas-header" : "border-b-2"}>
                 <div className="page-width py-[16px] items-center flex text-[1.2rem] justify-between text-gray-500 font-semibold">
 
 

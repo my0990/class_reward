@@ -14,8 +14,8 @@ import { toast } from "react-hot-toast";
 import { useFetchData } from "@/hooks/useFetchData";
 import { useLiveStudents } from "@/hooks/useLiveStudents";
 import StudentInfoCard from "./components/StudentInfoCard";
+import { useDashboardXmas } from "@/hooks/dashboard/useDashboardXmas";
 
-const XMAS_KEY = "kkyul:dashboard-xmas";
 
 
 export default function DashboardContainer({ classId }) {
@@ -159,20 +159,7 @@ export default function DashboardContainer({ classId }) {
       return next;
     });
   // 크리스마스 꾸미기 (켜고 끄기, 이 기기에 기억): 배경 빨강·학생 카드 초록·글자 흰색
-  const [xmas, setXmas] = useState(false);
-  useEffect(() => {
-    try {
-      setXmas(localStorage.getItem(XMAS_KEY) === "1");
-    } catch {}
-  }, []);
-  const toggleXmas = () =>
-    setXmas((v) => {
-      try {
-        if (v) localStorage.removeItem(XMAS_KEY);
-        else localStorage.setItem(XMAS_KEY, "1");
-      } catch {}
-      return !v;
-    });
+  const [xmas, toggleXmas] = useDashboardXmas(); // 헤더도 같이 바뀜
 
   const { data: seatPlan, isLoading: isSeatLoading } = useFetchData(layoutMode === "seat" && classId ? `/api/seat/${classId}` : null);
   const seatLayout = seatPlan?.current?.layout ?? seatPlan?.layout ?? null;

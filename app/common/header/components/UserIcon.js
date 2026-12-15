@@ -7,7 +7,7 @@ export default function UserIcon({toggleUserInfo, profileIconRef, profileUrl, to
             {pendingCount > 0 && approvalsHref && (
                 <Link prefetch={false}
                     href={approvalsHref}
-                    className="relative flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition hover:bg-orange-50 hover:text-orange-500"
+                    className="xh-text relative flex h-10 w-10 items-center justify-center rounded-full text-gray-500 transition hover:bg-orange-50 hover:text-orange-500"
                     title={`승인 대기 ${pendingCount}건`}
                     aria-label={`승인 대기 ${pendingCount}건`}
                 >

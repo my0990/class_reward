@@ -253,3 +253,19 @@ body {
     overflow: visible;
   }
 }
+
+/* 선생님 대시보드 크리스마스 꾸미기: 헤더 빨강 바탕·흰 글자 (hooks/dashboard/useDashboardXmas) */
+.xmas-header {
+  background: #b3261e;
+}
+.xmas-header .xh-text {
+  color: #fff !important;
+  border-color: transparent !important;
+}
+.xmas-header .xh-text:hover {
+  opacity: 0.8;
+  background-color: transparent;
+}
+.xmas-header .xh-text.xh-active {
+  border-color: #fff !important;
+}

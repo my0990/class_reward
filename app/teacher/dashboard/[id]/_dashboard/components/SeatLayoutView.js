@@ -26,8 +26,8 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji, xmas = fal
       className={`flex aspect-[3/4] w-full cursor-pointer select-none flex-col items-center rounded-xl px-[7%] py-[9%] transition [container-type:inline-size] hover:-translate-y-[2px] hover:shadow-lg ${
         xmas
           ? isActive
-            ? "bg-green-900 text-white ring-4 ring-yellow-300"
-            : "bg-green-700 text-white hover:bg-green-600"
+            ? "bg-green-500 text-black ring-4 ring-yellow-300"
+            : "bg-green-300 text-black hover:bg-green-400"
           : isActive
             ? "bg-orange-500 text-white"
             : "bg-orange-200 text-gray-800 hover:bg-orange-300"
@@ -37,7 +37,7 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji, xmas = fal
       <div className="mb-[8%] flex w-full items-center justify-between gap-[4%] text-[clamp(10px,10.5cqw,16px)] leading-tight">
         <span className="shrink-0 font-semibold">LV. {level}</span>
         <TruncText
-          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${xmas ? "text-red-300" : isActive ? "text-red-800" : "text-red-600"}` : ""}`}
+          className={`min-w-0 text-right ${Number(student.money) < 0 ? `font-bold ${xmas ? "text-red-700" : isActive ? "text-red-800" : "text-red-600"}` : ""}`}
         >
           {currencyEmoji} {student.money}
         </TruncText>

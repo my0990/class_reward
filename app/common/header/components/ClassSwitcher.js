@@ -47,7 +47,7 @@ export default function ClassSwitcher({ classId, className, homeHref }) {
         replace
         className="
           max-w-[200px] h-[56px] flex items-center
-          text-[24px] font-extrabold text-orange-500
+          xh-text text-[24px] font-extrabold text-orange-500
           hover:scale-105 transition-all duration-300
           overflow-hidden whitespace-nowrap text-ellipsis
         "
@@ -62,7 +62,7 @@ export default function ClassSwitcher({ classId, className, homeHref }) {
         aria-label="다른 학급 선택"
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="ml-[4px] rounded-full p-[4px] text-orange-500 hover:bg-orange-100"
+        className="xh-text ml-[4px] rounded-full p-[4px] text-orange-500 hover:bg-orange-100"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
