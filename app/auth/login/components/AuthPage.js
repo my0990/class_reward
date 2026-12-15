@@ -9,7 +9,6 @@ import { signIn, getSession } from "next-auth/react";
 
 import AuthInput from "../../components/authInput";
 import AuthBtn from "../../components/authBtn";
-import SantaHat from "@/components/season/SantaHat";
 
 export default function AuthPage({ role }) {
   const router = useRouter();
@@ -147,14 +146,10 @@ export default function AuthPage({ role }) {
             />
           </div>
 
-          {/* 바깥 틀(잘라내지 않음)에 크리스마스 산타 모자 */}
-          <div className="relative mx-auto w-[80vw] h-[80vw] min-[400px]:w-[300px] min-[400px]:h-[300px]">
-            <SantaHat size={300} />
-          <div className="relative h-full w-full overflow-hidden border-orange-400 rounded-full flex items-center justify-center">
+          <div className="relative w-[80vw] h-[80vw] min-[400px]:w-[300px] min-[400px]:h-[300px] overflow-hidden border-orange-400 mx-auto rounded-full flex items-center justify-center">
             <div className="absolute min-[500px]:w-[500px] min-[500px]:h-[500px] w-[400px]">
               {lottieJson && <Lottie loop animationData={lottieJson} play />}
             </div>
-          </div>
           </div>
 
           <div>

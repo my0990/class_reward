@@ -5,33 +5,6 @@
 /* 뀰은 항상 밝은 화면 (기기 다크 모드를 따라가지 않음) */
 :root {
   color-scheme: only light;
-  /* 주황 (tailwind 기본 orange와 같은 값, tailwind.config.js의 colors.orange가 이 변수를 씀) */
-  --orange-50: 255 247 237;
-  --orange-100: 255 237 213;
-  --orange-200: 254 215 170;
-  --orange-300: 253 186 116;
-  --orange-400: 251 146 60;
-  --orange-500: 249 115 22;
-  --orange-600: 234 88 12;
-  --orange-700: 194 65 12;
-  --orange-800: 154 52 18;
-  --orange-900: 124 45 18;
-  --orange-950: 67 20 7;
-}
-
-/* 크리스마스(12/24~25): 사이트 전체 주황 → 바탕·넓은 판은 초록, 버튼·글자는 크리스마스 빨강 (components/season, <html data-season>) */
-[data-season="christmas"] {
-  --orange-50: 246 250 244;
-  --orange-100: 232 242 228;
-  --orange-200: 206 228 200;
-  --orange-300: 134 186 136; /* 넓은 판(뽑기 화면 등)은 트리 초록 */
-  --orange-400: 226 103 92;
-  --orange-500: 214 58 48;
-  --orange-600: 185 39 31;
-  --orange-700: 153 31 25;
-  --orange-800: 125 29 24;
-  --orange-900: 104 28 24;
-  --orange-950: 56 10 8;
 }
 
 /* 아주 오래된 브라우저(oklch 미지원)에서 daisyUI가 쓰는 대체 색도 다크로 바뀌지 않게 밝은 값으로 고정 */
@@ -279,46 +252,4 @@ body {
     container-type: size;     /* 종이 너비·높이에 맞춰 자리표 크기 (SeatGrid size="fit") */
     overflow: visible;
   }
-}
-
-/* ── 시즌 테마: 크리스마스 (12/24~25, components/season) ── */
-.season-flake {
-  position: absolute;
-  top: -12px;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 0 4px rgba(148, 163, 184, 0.9);
-  animation-name: season-fall, season-sway;
-  animation-timing-function: linear, ease-in-out;
-  animation-iteration-count: infinite, infinite;
-  animation-direction: normal, alternate;
-}
-@keyframes season-fall {
-  to { transform: translateY(110vh); }
-}
-@keyframes season-sway {
-  from { margin-left: calc(var(--sway) * -1); }
-  to { margin-left: var(--sway); }
-}
-.season-greet { animation: season-greet-in 0.5s ease-out; }
-@keyframes season-greet-in {
-  from { transform: translateY(-120%); opacity: 0; }
-}
-/* 헤더 아래 줄: 빨강·흰·초록 줄무늬 */
-[data-season="christmas"] .season-header {
-  border-bottom: 0;
-  position: relative;
-}
-[data-season="christmas"] .season-header::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: repeating-linear-gradient(135deg, #dc2626 0 12px, #fff 12px 18px, #15803d 18px 30px, #fff 30px 36px);
-}
-/* 학급 이름 등 주황 포인트 → 크리스마스 빨강 */
-[data-season="christmas"] .season-accent {
-  color: #dc2626;
 }
