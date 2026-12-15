@@ -4,7 +4,6 @@ import Analytics from "@/components/common/Analytics";
 import ClientErrorReporter from "@/components/common/ClientErrorReporter";
 import { SITE } from "@/config/siteInfo";
 import { Toaster } from "react-hot-toast";
-import SeasonLayer from "@/components/season/SeasonLayer";
 
 // import Head from "next/head";
 const inter = Inter({ subsets: ["latin"] });
@@ -77,8 +76,6 @@ export default async function RootLayout({ children }) {
         <ClientErrorReporter />
         {/* 알림(토스트)은 여기 하나로: 페이지를 옮겨도 메시지가 남는다 */}
         <Toaster position="top-center" toastOptions={{ style: { fontSize: "1.05rem" } }} />
-        {/* 크리스마스(12/24~25): 눈 내리기 (components/season) */}
-        <SeasonLayer />
         {children}
       </body>
     </html>

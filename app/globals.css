@@ -253,23 +253,3 @@ body {
     overflow: visible;
   }
 }
-
-/* ── 크리스마스 (12/24~25, components/season): 눈송이 ── */
-.season-flake {
-  position: absolute;
-  top: -12px;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 0 4px rgba(148, 163, 184, 0.9);
-  animation-name: season-fall, season-sway;
-  animation-timing-function: linear, ease-in-out;
-  animation-iteration-count: infinite, infinite;
-  animation-direction: normal, alternate;
-}
-@keyframes season-fall {
-  to { transform: translateY(110vh); }
-}
-@keyframes season-sway {
-  from { margin-left: calc(var(--sway) * -1); }
-  to { margin-left: var(--sway); }
-}
