@@ -28,8 +28,8 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
       className={`flex aspect-[3/4] w-full cursor-pointer select-none flex-col items-center rounded-xl px-[7%] py-[9%] transition [container-type:inline-size] hover:-translate-y-[2px] hover:shadow-lg ${
         xmas
           ? isActive
-            ? "bg-[#7f0a1c] text-white ring-4 ring-yellow-300"
-            : "bg-[#c8102e] text-white hover:bg-[#b00d27]"
+            ? "bg-[#7f0a1c] text-green-200 ring-4 ring-yellow-300"
+            : "bg-[#c8102e] text-green-100 hover:bg-[#b00d27]"
           : isActive
             ? "bg-orange-500 text-white"
             : "bg-orange-200 text-gray-800 hover:bg-orange-300"
@@ -52,7 +52,7 @@ function SeatCard({ student, level, isActive, onClick, currencyEmoji }) {
       </TruncText>
       {/* 칭호가 없어도 같은 자리를 비워 둬서 카드 높이가 같게 */}
       {student.profileTitle ? (
-        <TruncText className="mt-[8%] w-full rounded-md bg-white px-[4%] py-[3%] text-center text-[clamp(12px,12.5cqw,19px)] font-medium leading-tight text-gray-800">
+        <TruncText className={`mt-[8%] w-full rounded-md bg-white px-[4%] py-[3%] text-center text-[clamp(12px,12.5cqw,19px)] font-medium leading-tight ${xmas ? "font-semibold text-green-800" : "text-gray-800"}`}>
           {student.profileTitle}
         </TruncText>
       ) : (

@@ -31,7 +31,7 @@ export default function StudentInfoCard({
             onKeyDown={handleKeyDown}
             className={`w-[160px] p-[16px] rounded-xl cursor-pointer transition hover:-translate-y-[2px] hover:shadow-lg
                         ${xmas
-                            ? isActive ? "bg-[#7f0a1c] text-white ring-4 ring-yellow-300" : "bg-[#c8102e] text-white hover:bg-[#b00d27]"
+                            ? isActive ? "bg-[#7f0a1c] text-green-200 ring-4 ring-yellow-300" : "bg-[#c8102e] text-green-100 hover:bg-[#b00d27]"
                             : isActive ? "bg-orange-500" : "bg-orange-200 hover:bg-orange-300"}
                         ${rest.className ?? ""}`}
         >
@@ -68,7 +68,7 @@ export default function StudentInfoCard({
                 {data.classNumber}. {nick(data)}
             </TruncText>
 
-            <TruncText className="bg-white rounded-lg px-[6px] text-center text-gray-800">
+            <TruncText className={`bg-white rounded-lg px-[6px] text-center ${xmas ? "font-semibold text-green-800" : "text-gray-800"}`}>
                 {data.profileTitle}
             </TruncText>
         </div>
