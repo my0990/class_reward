@@ -253,3 +253,45 @@ body {
     overflow: visible;
   }
 }
+
+/* ── 시즌 테마: 크리스마스 (12/24~25, components/season) ── */
+.season-flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(148, 163, 184, 0.9);
+  animation-name: season-fall, season-sway;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: normal, alternate;
+}
+@keyframes season-fall {
+  to { transform: translateY(110vh); }
+}
+@keyframes season-sway {
+  from { margin-left: calc(var(--sway) * -1); }
+  to { margin-left: var(--sway); }
+}
+.season-greet { animation: season-greet-in 0.5s ease-out; }
+@keyframes season-greet-in {
+  from { transform: translateY(-120%); opacity: 0; }
+}
+/* 헤더 아래 줄: 빨강·흰·초록 줄무늬 */
+[data-season="christmas"] .season-header {
+  border-bottom: 0;
+  position: relative;
+}
+[data-season="christmas"] .season-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: repeating-linear-gradient(135deg, #dc2626 0 12px, #fff 12px 18px, #15803d 18px 30px, #fff 30px 36px);
+}
+/* 학급 이름 등 주황 포인트 → 크리스마스 빨강 */
+[data-season="christmas"] .season-accent {
+  color: #dc2626;
+}

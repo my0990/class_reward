@@ -88,7 +88,7 @@ export default function HeaderContainer({ classId }) {
 
     return (
         <>
-            <div className="border-b-2">
+            <div className="season-header border-b-2">
                 <div className="page-width py-[16px] items-center flex text-[1.2rem] justify-between text-gray-500 font-semibold">
 
 

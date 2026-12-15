@@ -4,6 +4,7 @@
 // 애니메이션을 불러오기 전·움직임 줄이기 설정에서는 앱 아이콘 그대로
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import SantaHat from "@/components/season/SantaHat";
 
 const Lottie = dynamic(() => import("react-lottie-player"), { ssr: false });
 
@@ -52,6 +53,8 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
             <img src="/icons/icon-128x128.png" alt="" width={size} height={size} className="h-full w-full rounded-2xl object-cover" />
           )}
         </span>
+        {/* 크리스마스(12/24~25)에만 산타 모자 */}
+        <SantaHat size={size} />
         {badge}
       </span>
       {children}
