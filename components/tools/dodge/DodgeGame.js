@@ -1,7 +1,7 @@
 "use client";
 // 미니게임 데모: 귤 피하기 (옛날 곰플레이어 닷지처럼)
 // - 화면 가장자리에서 공이 귤을 향해 날아온다 → 피하면서 오래 버티기 (점수 = 버틴 시간)
-// - 조작: 방향키·WASD, 또는 마우스·손가락으로 끌기 (귤이 따라옴)
+// - 조작: 방향키·WASD, 마우스(귤이 커서를 따라옴), 손가락(판 아무 곳이나 대고 끌면 끈 만큼 움직임)
 // - 시간이 갈수록 공이 많아지고 빨라짐. 최고 기록은 이 브라우저에만
 import { useCallback, useEffect, useRef, useState } from "react";
 import KkyulLogo from "@/components/tools/KkyulLogo";
@@ -32,7 +32,8 @@ export default function DodgeGame() {
   const [newBest, setNewBest] = useState(false);
   const game = useRef(null);
   const keys = useRef(new Set());
-  const pointer = useRef(null); // 끄는 중인 곳 (게임 판 좌표)
+  const pointer = useRef(null); // 마우스: 귤이 따라갈 곳 (게임 판 좌표)
+  const lastTouch = useRef(null); // 손가락: 지난 위치 (손가락이 움직인 만큼 귤도 움직임 → 손가락에 귤이 가려지지 않음)
 
   useEffect(() => {
     try {
@@ -162,18 +163,32 @@ export default function DodgeGame() {
     const r = canvasRef.current.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   };
+  // 마우스: 누르지 않아도 커서를 따라옴 / 손가락(태블릿·휴대폰): 판 아무 곳이나 대고 끌면, 끈 만큼 귤이 움직임
   const onPointerDown = (e) => {
     if (phase !== "playing") return;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-    pointer.current = toBoard(e);
+    if (e.pointerType === "mouse") {
+      pointer.current = toBoard(e);
+      return;
+    }
+    lastTouch.current = toBoard(e);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId); // 판 밖으로 손가락이 나가도 계속 따라오게
+    } catch {}
   };
   const onPointerMove = (e) => {
     if (phase !== "playing") return;
-    // 마우스는 누르지 않아도 따라오게, 손가락은 대고 있을 때만
-    if (e.pointerType === "mouse" || pointer.current) pointer.current = toBoard(e);
+    if (e.pointerType === "mouse") {
+      pointer.current = toBoard(e);
+      return;
+    }
+    if (!lastTouch.current || !game.current) return;
+    const p = toBoard(e);
+    game.current.px += p.x - lastTouch.current.x; // 판 밖으로는 게임 반복에서 막음
+    game.current.py += p.y - lastTouch.current.y;
+    lastTouch.current = p;
   };
   const onPointerUp = (e) => {
-    if (e.pointerType !== "mouse") pointer.current = null;
+    if (e.pointerType !== "mouse") lastTouch.current = null;
   };
 
   return (
@@ -205,7 +220,9 @@ export default function DodgeGame() {
                 <p className="px-6 text-[1rem] leading-relaxed sm:text-[1.15rem]">
                   날아오는 공을 피해 오래 버텨요!
                   <br />
-                  방향키(WASD) 또는 마우스·손가락으로 움직여요.
+                  방향키(WASD)·마우스로 움직이거나,
+                  <br />
+                  판 아무 곳에 손가락을 대고 끌어요.
                 </p>
               </>
             ) : (
