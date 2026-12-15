@@ -9,10 +9,10 @@ export function SantaHatSvg({ className = "", style }) {
       {/* 모자 몸통 */}
       <path d="M14 62 C 18 30, 44 6, 74 10 C 86 12, 93 20, 92 30 C 84 26, 74 30, 72 40 C 70 48, 76 56, 80 62 Z" fill="#dc2626" />
       <path d="M30 60 C 34 36, 50 20, 70 18" fill="none" stroke="#b91c1c" strokeWidth="4" strokeLinecap="round" opacity="0.5" />
-      {/* 흰 털 테두리 */}
-      <rect x="6" y="56" width="82" height="20" rx="10" fill="#fff" stroke="#e5e7eb" strokeWidth="2" />
+      {/* 흰 털 테두리 (밝은 바탕에서도 보이게 회색 테두리) */}
+      <rect x="6" y="56" width="82" height="20" rx="10" fill="#fff" stroke="#94a3b8" strokeWidth="3.5" />
       {/* 방울 */}
-      <circle cx="91" cy="30" r="9" fill="#fff" stroke="#e5e7eb" strokeWidth="2" />
+      <circle cx="91" cy="30" r="9" fill="#fff" stroke="#94a3b8" strokeWidth="3.5" />
     </svg>
   );
 }
