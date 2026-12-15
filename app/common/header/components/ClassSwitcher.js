@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useFetchData } from "@/hooks/useFetchData";
 import { switchClassPath } from "../utils/classPath";
-import SantaHat from "@/components/season/SantaHat";
 
 // 교사용 헤더 왼쪽: 학급 이름(누르면 대시보드) + ▾(누르면 다른 학급 목록)
 // 다른 학급을 고르면 보던 메뉴를 유지한 채 학급만 바꾼다.
@@ -47,16 +46,14 @@ export default function ClassSwitcher({ classId, className, homeHref }) {
         href={homeHref}
         replace
         className="
-          relative max-w-[200px] h-[56px] flex items-center
+          max-w-[200px] h-[56px] flex items-center
           text-[24px] font-extrabold text-orange-500
           hover:scale-105 transition-all duration-300
+          overflow-hidden whitespace-nowrap text-ellipsis
         "
         title="대시보드로 가기"
       >
-        {/* 글자만 잘라내고(…), 산타 모자는 링크 안에 두어 마우스를 올리면 같이 커지게 */}
-        <span className="overflow-hidden whitespace-nowrap text-ellipsis">{className}</span>
-        {/* 크리스마스: 학급 이름 첫 글자 위에 산타 모자 */}
-        <SantaHat size={0} style={{ width: 22, left: -8, top: 3, transform: "rotate(-20deg)" }} />
+        {className}
       </Link>
 
       <button
