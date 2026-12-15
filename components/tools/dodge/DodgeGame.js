@@ -12,7 +12,7 @@ const PLAYER_R = 13;
 const PLAYER_SPEED = 260; // px/초 (키보드)
 const BEST_KEY = "kkyul:dodge-best";
 // 날아오는 공: 모두 같은 크기·색
-const BULLET_R = 3.5;
+const BULLET_R = 2; // 점처럼
 const BULLET_COLOR = "#f87171";
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -267,7 +267,7 @@ function draw(ctx, g) {
   if (g) {
     ctx.fillStyle = BULLET_COLOR;
     ctx.shadowColor = BULLET_COLOR;
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 3;
     for (const b of g.bullets) {
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
