@@ -11,6 +11,9 @@ const H = 560;
 const PLAYER_R = 13;
 const PLAYER_SPEED = 260; // px/초 (키보드)
 const BEST_KEY = "kkyul:dodge-best";
+// 날아오는 공: 모두 같은 크기·색
+const BULLET_R = 3.5;
+const BULLET_COLOR = "#f87171";
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -21,7 +24,7 @@ function spawnBullet(px, py, t) {
   const y = side === 2 ? -10 : side === 3 ? H + 10 : rand(0, H);
   const aim = Math.atan2(py + rand(-60, 60) - y, px + rand(-60, 60) - x);
   const speed = rand(110, 170) + t * 3; // 시간이 갈수록 빨라짐
-  return { x, y, vx: Math.cos(aim) * speed, vy: Math.sin(aim) * speed, r: rand(4, 6.5), hue: Math.random() < 0.5 ? "#ef4444" : "#8b5cf6" };
+  return { x, y, vx: Math.cos(aim) * speed, vy: Math.sin(aim) * speed, r: BULLET_R };
 }
 
 export default function DodgeGame() {
@@ -262,11 +265,11 @@ function draw(ctx, g) {
 
   // 공
   if (g) {
+    ctx.fillStyle = BULLET_COLOR;
+    ctx.shadowColor = BULLET_COLOR;
+    ctx.shadowBlur = 6;
     for (const b of g.bullets) {
       ctx.beginPath();
-      ctx.fillStyle = b.hue;
-      ctx.shadowColor = b.hue;
-      ctx.shadowBlur = 8;
       ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.fill();
     }
