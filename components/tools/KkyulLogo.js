@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import SantaHat from "@/components/season/SantaHat";
+import { useSeason } from "@/components/season/useSeason";
 
 const Lottie = dynamic(() => import("react-lottie-player"), { ssr: false });
 
@@ -28,12 +29,14 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
 
   // 로티 그림(500×500)에서 귤이 보이는 곳은 가운데 지름 300 → 로고 크기의 5/3로 그려 가운데만 보이게 (로그인 화면의 둥근 틀과 같은 비율)
   const inner = Math.round((size * 5) / 3);
+  // 크리스마스에는 산타 모자가 귤에서 떨어져 보이지 않게 귤을 움직이지 않고, 마우스를 올리면 모자와 함께 커지기만
+  const xmas = useSeason() === "christmas";
   return (
     <a
       href={href}
       title={title}
       aria-label={label}
-      className="relative inline-flex shrink-0 items-center gap-2 transition hover:scale-105"
+      className={`relative inline-flex shrink-0 items-center gap-2 transition ${xmas ? "hover:scale-110" : "hover:scale-105"}`}
       onMouseEnter={() => {
         hover.current = true;
         setPlaying(true);
@@ -46,7 +49,7 @@ export default function KkyulLogo({ size = 77, href = "/", label = "뀰 첫 화�
         <span className="absolute inset-0 block overflow-hidden">
           {json ? (
             <span className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2" style={{ width: inner, height: inner }}>
-              <Lottie loop play={playing} onLoopComplete={() => !hover.current && setPlaying(false)} animationData={json} style={{ width: inner, height: inner }} />
+              <Lottie loop play={playing && !xmas} onLoopComplete={() => !hover.current && setPlaying(false)} animationData={json} style={{ width: inner, height: inner }} />
             </span>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
