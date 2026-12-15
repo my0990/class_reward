@@ -9,6 +9,7 @@ export default function StudentInfoCard({
     currencyemoji,
     isActive,
     onClick,
+    xmas = false, // 크리스마스 꾸미기: 초록 카드·흰 글자 (고른 카드는 진한 초록 + 노란 테두리)
     ...rest
 }) {
   const nick = useStudentNick(); // 화면용 이름 (실명 보기면 실명, 서버로 보내지 않음)
@@ -28,7 +29,11 @@ export default function StudentInfoCard({
             onClick={onClick}
             onKeyDown={handleKeyDown}
             className={`w-[160px] p-[16px] rounded-xl cursor-pointer transition hover:-translate-y-[2px] hover:shadow-lg
-                        ${isActive ? "bg-orange-500" : "bg-orange-200 hover:bg-orange-300"}
+                        ${xmas
+                            ? isActive
+                                ? "bg-green-900 text-white ring-4 ring-yellow-300"
+                                : "bg-green-700 text-white hover:bg-green-600"
+                            : isActive ? "bg-orange-500" : "bg-orange-200 hover:bg-orange-300"}
                         ${rest.className ?? ""}`}
         >
             <div className="flex justify-between mb-[8px]">
@@ -36,7 +41,7 @@ export default function StudentInfoCard({
                 {/* 잔액이 마이너스면 빨간색 (선택된 진한 주황 바탕에서는 더 진한 빨강) */}
                 <TruncText
                     className={`w-[80px] text-right ${
-                        Number(data.money) < 0 ? `font-bold ${isActive ? "text-red-800" : "text-red-600"}` : ""
+                        Number(data.money) < 0 ? `font-bold ${xmas ? "text-red-300" : isActive ? "text-red-800" : "text-red-600"}` : ""
                     }`}
                 >
                     {currencyemoji} {data.money}
@@ -64,7 +69,7 @@ export default function StudentInfoCard({
                 {data.classNumber}. {nick(data)}
             </TruncText>
 
-            <TruncText className="bg-white rounded-lg px-[6px] text-center">
+            <TruncText className={`bg-white rounded-lg px-[6px] text-center ${xmas ? "text-green-800" : ""}`}>
                 {data.profileTitle}
             </TruncText>
         </div>
