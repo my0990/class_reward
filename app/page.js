@@ -8,7 +8,7 @@ import { HOME_HINT_COOKIE } from "@/lib/auth/homeHint";
 
 // 첫 화면은 정적 페이지 (방문할 때마다 서버를 부르지 않음 → Vercel 함수 호출 아끼기)
 // 로그인한 사람은 proxy.js가 남긴 '집 주소' 쿠키를 보고 화면이 그려지기 전에 바로 이동 (lib/auth/homeHint)
-const GO_HOME = `(function(){try{var m=document.cookie.match(/(?:^|; )${HOME_HINT_COOKIE}=([^;]+)/);if(!m)return;var p=decodeURIComponent(m[1]);if(p.length<=120&&/^\\/(teacher|student|admin)(\\/[A-Za-z0-9_-]+)*$/.test(p))location.replace(p);}catch(e){}})();`;
+const GO_HOME = `(function(){try{var m=document.cookie.match(/(?:^|; )${HOME_HINT_COOKIE}=([^;]+)/);if(!m)return;var p=decodeURIComponent(m[1]);if(p.length<=120&&/^\\/(teacher|student|admin)(\\/[A-Za-z0-9_-]+)*$/.test(p))location.replace(p+location.search);}catch(e){}})();`;
 
 export default function Home() {
   return (
