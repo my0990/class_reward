@@ -218,7 +218,11 @@ function ThanksOverlay({ onClose }) {
         <KkyulHello size={170} />
         <div className="mt-3 text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">소중한 의견 감사합니다</div>
         <p className="mt-3 break-keep text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
-          2027년에도 행복한 한 해가 되길 바랍니다.
+          보내 주신 의견을 바탕으로
+          <br />
+          2027년에도 더 좋은 뀰로 업데이트하겠습니다.
+          <br />
+          새해 복 많이 받으세요!
         </p>
         <button type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
           확인
