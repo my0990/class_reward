@@ -189,15 +189,25 @@ function SurveyForm({ onDone, onCancel }) {
   );
 }
 
-const OPEN_ITEM = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } };
+const OPEN_ITEM = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
+const COVER_DELAY = 0.6; // 표지가 열리기 시작할 때 (초)
+const COVER_DURATION = 1.8; // 표지가 다 열릴 때까지 (초)
 
-/** 제출 뒤 가운데 감사 인사 + 새해 인사 (뒤는 어둡게, 부드럽게 나타남, [확인]·바깥·Esc로 닫기) */
+/**
+ * 제출 뒤 가운데 감사 카드 (뒤는 어둡게, [확인]·바깥·Esc로 닫기)
+ * - 넓은 화면: 닫혀 있던 카드의 표지가 오른쪽 끝을 축으로 오른쪽으로 천천히 넘어가
+ *   왼쪽은 인사말, 오른쪽은 표지 안쪽(뀰·새해 그림)인 두 쪽짜리 카드로 펼쳐진 채 남음
+ * - 좁은 화면(휴대폰 등): 두 쪽을 나란히 둘 자리가 없어 표지가 넘어가며 사라지고 한 쪽 카드만
+ */
 function ThanksOverlay({ onClose }) {
+  const [twoPage, setTwoPage] = useState(true);
   useEffect(() => {
+    setTwoPage(window.innerWidth >= 960);
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-6 backdrop-blur-[2px]"
@@ -208,70 +218,92 @@ function ThanksOverlay({ onClose }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45 }}
     >
-      {/* 가운데 카드 (바깥은 어둡게): 닫혀 있던 카드 표지가 오른쪽으로 천천히 펼쳐지고, 안의 흰 카드 글이 차례로 나타남 */}
+      {/* 펼친 카드 전체 (두 쪽이면 폭 2배). 처음엔 왼쪽 쪽이 가운데 오게 옮겨 두었다가, 펼치면서 가운데로 */}
       <motion.div
-        style={{ perspective: 1400 }}
-        className="relative w-full max-w-[440px]"
         onClick={(e) => e.stopPropagation()}
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
-        transition={{ duration: 0.35 }}
+        className={`relative flex ${twoPage ? "w-[880px]" : "w-full max-w-[440px]"}`}
+        initial={{ scale: 0.9, opacity: 0, x: twoPage ? "25%" : 0 }}
+        animate={{ scale: 1, opacity: 1, x: 0, transition: { opacity: { duration: 0.35 }, scale: { duration: 0.35 }, x: { delay: COVER_DELAY, duration: COVER_DURATION, ease: [0.45, 0, 0.2, 1] } } }}
+        exit={{ scale: 0.94, opacity: 0, transition: { duration: 0.3 } }}
       >
-        {/* 안쪽: 흰 카드 */}
-        <div className="flex w-full flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl">
+        {/* 왼쪽 쪽: 인사말 */}
+        {/* perspective는 표지의 바로 위(이 칸)에 있어야 표지가 입체로 넘어감 */}
+        <div
+          style={{ perspective: 1800 }}
+          className={`relative flex flex-col justify-center bg-white px-9 pb-9 pt-9 shadow-2xl ${twoPage ? "w-1/2 rounded-l-3xl" : "w-full rounded-3xl"}`}
+        >
           <motion.div
-            className="flex w-full flex-col items-center"
+            className="flex w-full flex-col"
             initial="hidden"
             animate="show"
-            variants={{ show: { transition: { delayChildren: 1.7, staggerChildren: 0.18 } } }}
+            variants={{ show: { transition: { delayChildren: COVER_DELAY + COVER_DURATION * 0.8, staggerChildren: 0.18 } } }}
           >
-            <motion.div variants={OPEN_ITEM}>
-              <KkyulHello size={170} />
-            </motion.div>
-            <motion.div variants={OPEN_ITEM} className="mt-3 w-full text-left text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">
+            {!twoPage && (
+              <motion.div variants={OPEN_ITEM} className="self-center">
+                <KkyulHello size={150} />
+              </motion.div>
+            )}
+            <motion.div variants={OPEN_ITEM} className="mt-2 text-left text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">
               소중한 의견 감사합니다
             </motion.div>
-            <motion.p variants={OPEN_ITEM} className="mt-3 w-full break-keep text-left text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
+            <motion.p variants={OPEN_ITEM} className="mt-3 break-keep text-left text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
               보내 주신 의견을 바탕으로
               <br />
               2027년에도 더 좋은 뀰로 <span className="whitespace-nowrap">업데이트해 나가겠습니다.</span>
               <br />
               새해 복 많이 받으세요 ^^
             </motion.p>
-            <motion.button variants={OPEN_ITEM} type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
+            <motion.button variants={OPEN_ITEM} type="button" onClick={onClose} autoFocus className="mt-8 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
               확인
             </motion.button>
           </motion.div>
-        </div>
 
-        {/* 표지 한 장: 오른쪽 끝을 축으로 오른쪽으로 펼쳐짐 */}
-        <CardCover />
+          {/* 표지: 처음엔 왼쪽 쪽을 덮고 있다가, 오른쪽 끝을 축으로 오른쪽으로 넘어감 */}
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ transformOrigin: "100% 50%", transformStyle: "preserve-3d" }}
+            initial={{ rotateY: 0 }}
+            animate={twoPage ? { rotateY: 180 } : { rotateY: 115, opacity: [1, 1, 0] }}
+            transition={{ delay: COVER_DELAY, duration: COVER_DURATION, ease: [0.45, 0, 0.2, 1] }}
+          >
+            <CoverFront />
+            {twoPage && <CoverInside />}
+          </motion.div>
+        </div>
       </motion.div>
     </motion.div>
   );
 }
 
-/** 감사 카드 표지 (오른쪽 끝을 축으로 오른쪽으로 천천히 열림) */
-function CardCover() {
+/** 표지 바깥 (주황, 금색 리본, 귤 도장) */
+function CoverFront() {
   return (
-    <motion.div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl"
-      style={{ transformOrigin: "100% 50%", backfaceVisibility: "hidden" }}
-      initial={{ rotateY: 0, opacity: 1 }}
-      animate={{ rotateY: 115, opacity: [1, 1, 0] }}
-      transition={{ delay: 0.6, duration: 1.6, ease: [0.45, 0, 0.2, 1], opacity: { delay: 0.6, duration: 1.6, times: [0, 0.8, 1] } }}
-    >
-      {/* 무늬 */}
+    // 오른쪽(접히는 쪽)은 각지게: 아래 흰 쪽의 모서리가 비치지 않게, 책 표지처럼
+    <div className="absolute inset-0 overflow-hidden rounded-l-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl" style={{ backfaceVisibility: "hidden" }}>
       <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "18px 18px" }} />
-      {/* 금색 리본 (가로·세로) */}
       <div className="absolute left-0 top-1/2 h-[10px] w-full -translate-y-1/2 bg-amber-300" />
       <div className="absolute left-1/2 top-0 h-full w-[10px] -translate-x-1/2 bg-amber-300" />
-      {/* 가운데 귤 도장 */}
       <div className="absolute left-1/2 top-1/2 flex h-[80px] w-[80px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[2.4rem] shadow-md ring-4 ring-amber-300">
         🍊
       </div>
-    </motion.div>
+    </div>
+  );
+}
+
+/** 표지 안쪽 = 펼친 뒤 오른쪽 쪽 (뀰 캐릭터·새해 그림) */
+function CoverInside() {
+  return (
+    <div
+      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-r-3xl bg-gradient-to-br from-orange-50 to-amber-100 shadow-2xl"
+      style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
+    >
+      <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(#fdba74 1.5px, transparent 1.5px)", backgroundSize: "22px 22px" }} />
+      <div className="relative flex flex-col items-center">
+        <KkyulHello size={190} />
+        <div className="mt-2 text-[2.6rem] font-extrabold tracking-wider text-orange-500">2027</div>
+        <div className="mt-1 text-[1.1rem] font-bold text-orange-700">🎍 HAPPY NEW YEAR</div>
+      </div>
+    </div>
   );
 }
