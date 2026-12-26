@@ -49,11 +49,11 @@ export default function KkyulSheep({ size = 190 }) {
           <polyline points="120,100 112,105.5 120,111" />
         </g>
         {/* 말린 뿔 */}
-        <g fill="#f8b48c" stroke="#d2603a" strokeWidth="3">
+        <g fill="#f1d3a2" stroke="#b9824f" strokeWidth="3">
           <circle cx="46" cy="94" r="13" />
           <circle cx="156" cy="94" r="13" />
         </g>
-        <g fill="none" stroke="#d2603a" strokeWidth="3" strokeLinecap="round">
+        <g fill="none" stroke="#b9824f" strokeWidth="3" strokeLinecap="round">
           <path d="M46 94 m-6 0 a6 6 0 1 1 6 6 a3 3 0 1 1 -3 -3" />
           <path d="M156 94 m6 0 a6 6 0 1 0 -6 6 a3 3 0 1 0 3 -3" />
         </g>

@@ -6,10 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import KkyulSheep from "./KkyulSheep";
-import { Nanum_Brush_Script } from "next/font/google";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
-import { getSurveyStatus, submitSurveyResponse } from "@/server-action/actions/survey/survey.action";
 
 // 좋·아·바 카드 색 (tailwind가 찾을 수 있게 클래스 이름을 통째로)
 const COLORS = {
@@ -17,9 +15,7 @@ const COLORS = {
   amber: { card: "bg-amber-50 ring-amber-200", badge: "bg-amber-500", focus: "focus:ring-amber-300" },
   sky: { card: "bg-sky-50 ring-sky-200", badge: "bg-sky-500", focus: "focus:ring-sky-300" },
 };
-
-// 붓글씨 (새해 카드 글씨)
-const brush = Nanum_Brush_Script({ weight: "400", subsets: ["latin"], preload: false, display: "swap" });
+import { getSurveyStatus, submitSurveyResponse } from "@/server-action/actions/survey/survey.action";
 
 const KEY = `kkyul:survey:${SURVEY_ID}`; // { until: 시각(ms) } 또는 { never: true }
 const MODAL_ID = "TEACHER_SURVEY";
@@ -250,20 +246,8 @@ function ThanksOverlay({ onClose }) {
         {/* perspective는 표지의 바로 위(이 칸)에 있어야 표지가 입체로 넘어감 */}
         <div
           style={{ perspective: 1800 }}
-          className={`relative flex min-h-[560px] flex-col justify-center bg-[#fffaf0] px-11 pb-10 pt-10 shadow-2xl ${twoPage ? "h-[560px] w-1/2 rounded-r-3xl" : "w-full rounded-3xl"}`}
+          className={`relative flex min-h-[560px] flex-col justify-center bg-white px-9 pb-9 pt-9 shadow-2xl ${twoPage ? "w-1/2 rounded-r-3xl" : "w-full rounded-3xl"}`}
         >
-          {/* 전통 카드처럼 두 줄 테두리 + 붉은 도장 */}
-          <div aria-hidden="true" className={`pointer-events-none absolute inset-[14px] border-[3px] border-[#e8c98f] ${twoPage ? "rounded-r-[18px]" : "rounded-[18px]"}`} />
-          <div aria-hidden="true" className={`pointer-events-none absolute inset-[24px] border border-[#e8c98f] ${twoPage ? "rounded-r-[12px]" : "rounded-[12px]"}`} />
-          <motion.div
-            aria-hidden="true"
-            className={`pointer-events-none absolute bottom-[38px] right-[40px] flex h-[46px] w-[46px] rotate-[-6deg] items-center justify-center rounded-md border-2 border-[#c8372d] text-[1.4rem] text-[#c8372d] ${brush.className}`}
-            initial={{ opacity: 0, scale: 1.6 }}
-            animate={closing ? { opacity: 0 } : { opacity: 0.9, scale: 1 }}
-            transition={closing ? { duration: 0.2 } : { delay: COVER_DELAY + COVER_DURATION + 0.6, duration: 0.35 }}
-          >
-            뀰
-          </motion.div>
           <motion.div
             className="flex w-full flex-col"
             initial="hidden"
@@ -278,7 +262,7 @@ function ThanksOverlay({ onClose }) {
                 <KkyulSheep size={150} />
               </motion.div>
             )}
-            <motion.div variants={OPEN_ITEM} className="mt-2 text-left text-[1.6rem] font-extrabold text-[#2b2522] sm:text-[1.9rem]">
+            <motion.div variants={OPEN_ITEM} className="mt-2 text-left text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">
               소중한 의견 감사합니다
             </motion.div>
             <motion.p variants={OPEN_ITEM} className="mt-3 break-keep text-left text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
@@ -288,7 +272,7 @@ function ThanksOverlay({ onClose }) {
               <br />
               새해 복 많이 받으세요 ^^
             </motion.p>
-            <motion.button variants={OPEN_ITEM} type="button" onClick={close} autoFocus className="relative mt-8 w-full rounded-xl bg-[#c8372d] py-3 text-lg font-bold text-white hover:bg-[#ad2e25]">
+            <motion.button variants={OPEN_ITEM} type="button" onClick={close} autoFocus className="mt-8 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
               확인
             </motion.button>
           </motion.div>
@@ -312,106 +296,34 @@ function ThanksOverlay({ onClose }) {
   );
 }
 
-/** 표지 바깥 (전통 새해 카드: 붉은 바탕, 금색 테두리, 가운데 福) */
+/** 표지 바깥 (주황, 금색 리본, 귤 도장) */
 function CoverFront() {
   return (
-    // 왼쪽(접히는 쪽)은 각지게: 아래 쪽의 모서리가 비치지 않게, 책 표지처럼
-    <div className="absolute inset-0 overflow-hidden rounded-r-3xl bg-gradient-to-br from-[#d2412f] to-[#a82a22] shadow-xl" style={{ backfaceVisibility: "hidden" }}>
-      <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fde68a 1.5px, transparent 1.5px)", backgroundSize: "20px 20px" }} />
-      <div className="absolute inset-[14px] rounded-r-[18px] border-[3px] border-[#f2c66d]" />
-      <div className="absolute inset-[24px] rounded-r-[12px] border border-[#f2c66d]" />
-      <div className="absolute left-1/2 top-1/2 flex h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#fbf3e1] shadow-lg ring-4 ring-[#f2c66d]">
-        <span className={`text-[4.2rem] leading-none text-[#c8372d] ${brush.className}`}>福</span>
+    // 왼쪽(접히는 쪽)은 각지게: 아래 흰 쪽의 모서리가 비치지 않게, 책 표지처럼
+    <div className="absolute inset-0 overflow-hidden rounded-r-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl" style={{ backfaceVisibility: "hidden" }}>
+      <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "18px 18px" }} />
+      <div className="absolute left-0 top-1/2 h-[10px] w-full -translate-y-1/2 bg-amber-300" />
+      <div className="absolute left-1/2 top-0 h-full w-[10px] -translate-x-1/2 bg-amber-300" />
+      <div className="absolute left-1/2 top-1/2 flex h-[80px] w-[80px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[2.4rem] shadow-md ring-4 ring-amber-300">
+        🍊
       </div>
-      <div className="absolute bottom-[44px] left-0 right-0 text-center text-[0.95rem] font-semibold tracking-[0.3em] text-[#f9dfa3]">2027</div>
     </div>
   );
 }
 
-/** 표지 안쪽 = 펼친 뒤 왼쪽 쪽 (전통 새해 카드: 노리개·붉은 해·구름·산, 양으로 꾸민 뀰) */
+/** 표지 안쪽 = 펼친 뒤 왼쪽 쪽 (2027 붉은 양의 해: 양으로 꾸민 뀰) */
 function CoverInside() {
   return (
     <div
-      className="absolute inset-0 overflow-hidden rounded-l-3xl bg-[#fbf3e1] shadow-2xl"
+      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-l-3xl bg-gradient-to-br from-orange-50 to-amber-100 shadow-2xl"
       style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
     >
-      {/* 뒤 그림: 테두리·문양·노리개·붉은 해 */}
-      <svg viewBox="0 0 440 560" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
-        <defs>
-          <radialGradient id="kkyul-sun" cx="50%" cy="45%" r="60%">
-            <stop offset="0%" stopColor="#fb923c" />
-            <stop offset="100%" stopColor="#dc2626" />
-          </radialGradient>
-        </defs>
-        <g fill="none" stroke="#ecd9b0" strokeWidth="6">
-          <circle cx="0" cy="250" r="62" />
-          <circle cx="0" cy="250" r="44" />
-          <circle cx="0" cy="250" r="26" />
-          <circle cx="440" cy="250" r="62" />
-          <circle cx="440" cy="250" r="44" />
-          <circle cx="440" cy="250" r="26" />
-        </g>
-        <rect x="14" y="14" width="440" height="532" rx="18" fill="none" stroke="#e8c98f" strokeWidth="3" />
-        <rect x="24" y="24" width="430" height="512" rx="12" fill="none" stroke="#e8c98f" strokeWidth="1.5" />
-        {/* 노리개 */}
-        <g transform="translate(46 0)">
-          <line x1="0" y1="0" x2="0" y2="38" stroke="#e8553a" strokeWidth="2" />
-          <g fill="none" stroke="#e8553a" strokeWidth="3">
-            <circle cx="-7" cy="46" r="6" />
-            <circle cx="7" cy="46" r="6" />
-            <circle cx="-7" cy="58" r="6" />
-            <circle cx="7" cy="58" r="6" />
-          </g>
-          <circle cx="0" cy="74" r="5" fill="#f59e0b" />
-          <rect x="-6" y="80" width="12" height="6" rx="2" fill="#e8553a" />
-          <path d="M-7 86 L7 86 L10 128 L-10 128 Z" fill="#f97316" />
-          <g stroke="#ea580c" strokeWidth="1">
-            <line x1="-5" y1="90" x2="-6" y2="126" />
-            <line x1="0" y1="90" x2="0" y2="126" />
-            <line x1="5" y1="90" x2="6" y2="126" />
-          </g>
-        </g>
-        <circle cx="220" cy="385" r="100" fill="url(#kkyul-sun)" opacity="0.92" />
-      </svg>
-
-      {/* 글 */}
-      <div className="absolute inset-x-0 top-[22%] text-center">
-        <div className="text-[1.15rem] font-semibold tracking-[0.25em] text-[#6b5a48]">2027 HAPPY NEW YEAR</div>
-        <div className={`mt-1 text-[3.1rem] leading-[1.05] text-[#2b2522] ${brush.className}`}>
-          새해 <span className="text-[3.7rem] text-[#dc2626]">福</span>
-          <br />
-          많이 받으세요
-        </div>
+      <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(#fdba74 1.5px, transparent 1.5px)", backgroundSize: "22px 22px" }} />
+      <div className="relative flex flex-col items-center">
+        <KkyulSheep size={210} />
+        <div className="mt-2 text-[2.6rem] font-extrabold tracking-wider text-orange-500">2027</div>
+        <div className="mt-1 text-[1rem] font-bold text-orange-700">🎍 HAPPY NEW YEAR</div>
       </div>
-
-      {/* 양으로 꾸민 뀰 */}
-      <div className="absolute left-1/2 top-[50%] -translate-x-1/2">
-        <KkyulSheep size={190} />
-      </div>
-
-      {/* 앞 그림: 구름·산 (뀰 아래쪽을 살짝 가림) */}
-      <svg viewBox="0 0 440 560" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 h-full w-full">
-        <g fill="#ffffff" stroke="#3f3a36" strokeWidth="2.2">
-          <g transform="translate(86 410)">
-            <path d="M0 18 a14 14 0 0 1 14 -14 a18 18 0 0 1 34 4 a12 12 0 0 1 14 14 z" />
-            <path d="M18 10 a6 6 0 1 1 6 6" fill="none" />
-          </g>
-          <g transform="translate(300 330)">
-            <path d="M0 16 a12 12 0 0 1 12 -12 a16 16 0 0 1 30 4 a10 10 0 0 1 12 12 z" />
-            <path d="M16 9 a5 5 0 1 1 5 5" fill="none" />
-          </g>
-        </g>
-        <g stroke="#3f3a36" strokeWidth="2.2" strokeLinejoin="round">
-          <path d="M24 536 L24 476 Q70 420 120 462 Q150 430 190 478 L190 536 Z" fill="#f3e2bd" />
-          <path d="M250 536 L250 478 Q300 418 350 458 Q385 430 440 470 L440 536 Z" fill="#f3e2bd" />
-          <path d="M120 536 Q170 470 220 490 Q270 465 320 536 Z" fill="#ead3a1" />
-        </g>
-        <g fill="none" stroke="#3f3a36" strokeWidth="1.6" strokeLinecap="round">
-          <path d="M70 478 q8 18 0 34" />
-          <path d="M350 470 q-8 18 0 34" />
-          <path d="M220 500 q-6 14 0 26" />
-        </g>
-      </svg>
     </div>
   );
 }
