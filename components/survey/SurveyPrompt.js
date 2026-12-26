@@ -208,18 +208,24 @@ function ThanksOverlay({ onClose }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45 }}
     >
-      {/* 가운데 흰 카드 (바깥은 어둡게): 접혀 있던 카드가 위쪽을 축으로 펼쳐지듯 열리고, 안의 글이 차례로 나타남 */}
-      <div style={{ perspective: 1100 }} className="w-full max-w-[440px]">
-        <motion.div
-          onClick={(e) => e.stopPropagation()}
-          className="flex w-full flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl"
-          style={{ transformOrigin: "50% 0%", backfaceVisibility: "hidden" }}
-          initial={{ rotateX: -95, opacity: 0, y: -20 }}
-          animate={{ rotateX: 0, opacity: 1, y: 0 }}
-          exit={{ rotateX: -95, opacity: 0, y: -20 }}
-          transition={{ type: "spring", stiffness: 120, damping: 16, mass: 0.9 }}
-        >
-          <motion.div className="flex w-full flex-col items-center" initial="hidden" animate="show" variants={{ show: { transition: { delayChildren: 0.35, staggerChildren: 0.12 } } }}>
+      {/* 가운데 카드 (바깥은 어둡게): 두 쪽으로 닫혀 있던 카드 표지가 양옆으로 펼쳐지고, 안의 흰 카드 글이 차례로 나타남 */}
+      <motion.div
+        style={{ perspective: 1400 }}
+        className="relative w-full max-w-[440px]"
+        onClick={(e) => e.stopPropagation()}
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.94, opacity: 0 }}
+        transition={{ duration: 0.35 }}
+      >
+        {/* 안쪽: 흰 카드 */}
+        <div className="flex w-full flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl">
+          <motion.div
+            className="flex w-full flex-col items-center"
+            initial="hidden"
+            animate="show"
+            variants={{ show: { transition: { delayChildren: 0.9, staggerChildren: 0.12 } } }}
+          >
             <motion.div variants={OPEN_ITEM}>
               <KkyulHello size={170} />
             </motion.div>
@@ -237,7 +243,41 @@ function ThanksOverlay({ onClose }) {
               확인
             </motion.button>
           </motion.div>
-        </motion.div>
+        </div>
+
+        {/* 표지 두 쪽: 가운데에서 맞닿아 있다가 왼쪽·오른쪽으로 펼쳐짐 */}
+        <CardDoor side="left" />
+        <CardDoor side="right" />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/** 감사 카드 표지 한 쪽 (왼쪽 문은 왼쪽 끝, 오른쪽 문은 오른쪽 끝을 축으로 열림) */
+function CardDoor({ side }) {
+  const left = side === "left";
+  return (
+    <motion.div
+      aria-hidden="true"
+      className={`pointer-events-none absolute top-0 h-full w-1/2 overflow-hidden bg-gradient-to-br from-orange-400 to-orange-500 shadow-lg ${
+        left ? "left-0 rounded-l-3xl" : "right-0 rounded-r-3xl"
+      }`}
+      style={{ transformOrigin: left ? "0% 50%" : "100% 50%", backfaceVisibility: "hidden" }}
+      initial={{ rotateY: 0, opacity: 1 }}
+      animate={{ rotateY: left ? -105 : 105, opacity: [1, 1, 0] }}
+      transition={{ delay: 0.35, duration: 0.95, ease: [0.4, 0, 0.2, 1], opacity: { delay: 0.35, duration: 0.95, times: [0, 0.75, 1] } }}
+    >
+      {/* 무늬 */}
+      <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "18px 18px" }} />
+      {/* 가운데 맞닿는 곳의 금색 리본 */}
+      <div className={`absolute top-0 h-full w-[10px] bg-amber-300 ${left ? "right-0" : "left-0"}`} />
+      {/* 가운데 귤 도장 (두 쪽에 반씩) */}
+      <div
+        className={`absolute top-1/2 flex h-[72px] w-[72px] -translate-y-1/2 items-center justify-center rounded-full bg-white text-[2.2rem] shadow-md ring-4 ring-amber-300 ${
+          left ? "right-0 translate-x-1/2" : "left-0 -translate-x-1/2"
+        }`}
+      >
+        🍊
       </div>
     </motion.div>
   );
