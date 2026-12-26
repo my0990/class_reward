@@ -1,6 +1,7 @@
 "use client";
 // 선생님 대시보드 첫 화면 오른쪽 아래에 설문 참여 카드 (아직 안 답했고, 닫지 않았을 때만)
 // - 참여하기 → 설문 창 / 나중에 → 3일 뒤 다시 / 다시 보지 않기 → 이 설문은 이 브라우저에서 더 안 뜸
+// - 시험해 보기: 대시보드 주소 뒤에 ?survey=test → 이미 답했거나 닫았어도 바로 뜸 (몇 번이든 다시 낼 수 있음, 답은 덮어씀)
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
@@ -39,7 +40,13 @@ export default function SurveyPrompt({ classId }) {
   const [modalId, setModalId] = useState(null);
 
   useEffect(() => {
-    if (!onHome || readHide()) return undefined;
+    if (!onHome) return undefined;
+    // 시험 모드: 바로 띄움
+    if (new URLSearchParams(window.location.search).get("survey") === "test") {
+      setShow(true);
+      return undefined;
+    }
+    if (readHide()) return undefined;
     let alive = true;
     // 화면이 다 뜬 뒤 조금 있다가 (바로 가리지 않게)
     const t = setTimeout(async () => {
