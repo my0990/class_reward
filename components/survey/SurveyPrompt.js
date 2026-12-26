@@ -195,8 +195,8 @@ const COVER_DURATION = 1.8; // 표지가 다 열릴 때까지 (초)
 
 /**
  * 제출 뒤 가운데 감사 카드 (뒤는 어둡게, [확인]·바깥·Esc로 닫기)
- * - 넓은 화면: 닫혀 있던 카드의 표지가 오른쪽 끝을 축으로 오른쪽으로 천천히 넘어가
- *   왼쪽은 인사말, 오른쪽은 표지 안쪽(뀰·새해 그림)인 두 쪽짜리 카드로 펼쳐진 채 남음
+ * - 넓은 화면: 닫혀 있던 카드의 표지가 왼쪽 끝을 축으로 책장처럼 천천히 넘어가
+ *   왼쪽은 표지 안쪽(뀰·새해 그림, 살짝 들린 채), 오른쪽은 인사말인 두 쪽짜리 카드로 펼쳐진 채 남음
  * - 좁은 화면(휴대폰 등): 두 쪽을 나란히 둘 자리가 없어 표지가 넘어가며 사라지고 한 쪽 카드만
  */
 function ThanksOverlay({ onClose }) {
@@ -218,19 +218,19 @@ function ThanksOverlay({ onClose }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45 }}
     >
-      {/* 펼친 카드 전체 (두 쪽이면 폭 2배). 처음엔 왼쪽 쪽이 가운데 오게 옮겨 두었다가, 펼치면서 가운데로 */}
+      {/* 펼친 카드 전체 (두 쪽이면 폭 2배, 인사말은 오른쪽 반). 처음엔 인사말 쪽이 가운데 오게 옮겨 두었다가, 펼치면서 가운데로 */}
       <motion.div
         onClick={(e) => e.stopPropagation()}
-        className={`relative flex ${twoPage ? "w-[880px]" : "w-full max-w-[440px]"}`}
-        initial={{ scale: 0.9, opacity: 0, x: twoPage ? "25%" : 0 }}
+        className={`relative flex ${twoPage ? "w-[880px] justify-end" : "w-full max-w-[440px]"}`}
+        initial={{ scale: 0.9, opacity: 0, x: twoPage ? "-25%" : 0 }}
         animate={{ scale: 1, opacity: 1, x: 0, transition: { opacity: { duration: 0.35 }, scale: { duration: 0.35 }, x: { delay: COVER_DELAY, duration: COVER_DURATION, ease: [0.45, 0, 0.2, 1] } } }}
         exit={{ scale: 0.94, opacity: 0, transition: { duration: 0.3 } }}
       >
-        {/* 왼쪽 쪽: 인사말 */}
+        {/* 인사말 쪽 (두 쪽이면 오른쪽) */}
         {/* perspective는 표지의 바로 위(이 칸)에 있어야 표지가 입체로 넘어감 */}
         <div
           style={{ perspective: 1800 }}
-          className={`relative flex flex-col justify-center bg-white px-9 pb-9 pt-9 shadow-2xl ${twoPage ? "w-1/2 rounded-l-3xl" : "w-full rounded-3xl"}`}
+          className={`relative flex min-h-[560px] flex-col justify-center bg-white px-9 pb-9 pt-9 shadow-2xl ${twoPage ? "w-1/2 rounded-r-3xl" : "w-full rounded-3xl"}`}
         >
           <motion.div
             className="flex w-full flex-col"
@@ -258,13 +258,14 @@ function ThanksOverlay({ onClose }) {
             </motion.button>
           </motion.div>
 
-          {/* 표지: 처음엔 왼쪽 쪽을 덮고 있다가, 오른쪽 끝을 축으로 오른쪽으로 넘어감 */}
+          {/* 표지: 처음엔 인사말 쪽을 덮고 있다가, 왼쪽 끝을 축으로 왼쪽으로 넘어감.
+              다 넘기지 않고(165도) 살짝 들린 채 멈춰서 자연스럽게 펼친 카드처럼 보이게 */}
           <motion.div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
-            style={{ transformOrigin: "100% 50%", transformStyle: "preserve-3d" }}
+            style={{ transformOrigin: "0% 50%", transformStyle: "preserve-3d" }}
             initial={{ rotateY: 0 }}
-            animate={twoPage ? { rotateY: 180 } : { rotateY: 115, opacity: [1, 1, 0] }}
+            animate={twoPage ? { rotateY: -165 } : { rotateY: -115, opacity: [1, 1, 0] }}
             transition={{ delay: COVER_DELAY, duration: COVER_DURATION, ease: [0.45, 0, 0.2, 1] }}
           >
             <CoverFront />
@@ -279,8 +280,8 @@ function ThanksOverlay({ onClose }) {
 /** 표지 바깥 (주황, 금색 리본, 귤 도장) */
 function CoverFront() {
   return (
-    // 오른쪽(접히는 쪽)은 각지게: 아래 흰 쪽의 모서리가 비치지 않게, 책 표지처럼
-    <div className="absolute inset-0 overflow-hidden rounded-l-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl" style={{ backfaceVisibility: "hidden" }}>
+    // 왼쪽(접히는 쪽)은 각지게: 아래 흰 쪽의 모서리가 비치지 않게, 책 표지처럼
+    <div className="absolute inset-0 overflow-hidden rounded-r-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl" style={{ backfaceVisibility: "hidden" }}>
       <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "18px 18px" }} />
       <div className="absolute left-0 top-1/2 h-[10px] w-full -translate-y-1/2 bg-amber-300" />
       <div className="absolute left-1/2 top-0 h-full w-[10px] -translate-x-1/2 bg-amber-300" />
@@ -291,11 +292,11 @@ function CoverFront() {
   );
 }
 
-/** 표지 안쪽 = 펼친 뒤 오른쪽 쪽 (뀰 캐릭터·새해 그림) */
+/** 표지 안쪽 = 펼친 뒤 왼쪽 쪽 (뀰 캐릭터·새해 그림) */
 function CoverInside() {
   return (
     <div
-      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-r-3xl bg-gradient-to-br from-orange-50 to-amber-100 shadow-2xl"
+      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-l-3xl bg-gradient-to-br from-orange-50 to-amber-100 shadow-2xl"
       style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
     >
       <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(#fdba74 1.5px, transparent 1.5px)", backgroundSize: "22px 22px" }} />
