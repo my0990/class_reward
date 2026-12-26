@@ -223,7 +223,7 @@ function ThanksOverlay({ onClose }) {
           2027년에도 행복한 한 해가 되시길 바라겠습니다.
         </p>
         <div className="mt-5 rounded-full bg-orange-50 px-6 py-2.5 text-[1.05rem] font-bold text-orange-600 ring-1 ring-orange-200 sm:text-[1.15rem]">
-          뀰도 많이 사용해 주시길 바라요 ^^
+          뀰도 많이 사용해 주시면 감사하겠습니다 ^^
         </div>
         <button type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
           확인
