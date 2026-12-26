@@ -216,10 +216,14 @@ function ThanksOverlay({ onClose }) {
         transition={{ type: "spring", stiffness: 220, damping: 20 }}
       >
         <KkyulHello size={170} />
-        <div className="mt-3 text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">소중한 의견 고마워요!</div>
-        <p className="mt-2 text-[1rem] text-gray-500 sm:text-[1.1rem]">보내 주신 의견으로 뀰을 더 좋게 만들게요.</p>
-        <div className="mt-5 rounded-full bg-orange-50 px-6 py-2.5 text-[1.15rem] font-bold text-orange-600 ring-1 ring-orange-200 sm:text-[1.3rem]">
-          🎍 새해 복 많이 받으세요!
+        <div className="mt-3 text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">소중한 의견 감사합니다</div>
+        <p className="mt-3 break-keep text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
+          2026년 한 해 동안 고생 많으셨습니다.
+          <br />
+          2027년에도 행복한 한 해가 되시길 바라겠습니다.
+        </p>
+        <div className="mt-5 rounded-full bg-orange-50 px-6 py-2.5 text-[1.05rem] font-bold text-orange-600 ring-1 ring-orange-200 sm:text-[1.15rem]">
+          뀰도 많이 사용해 주시길 바라요 ^^
         </div>
         <button type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
           확인
