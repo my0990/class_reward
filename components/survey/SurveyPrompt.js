@@ -189,6 +189,8 @@ function SurveyForm({ onDone, onCancel }) {
   );
 }
 
+const OPEN_ITEM = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.35 } } };
+
 /** 제출 뒤 가운데 감사 인사 + 새해 인사 (뒤는 어둡게, 부드럽게 나타남, [확인]·바깥·Esc로 닫기) */
 function ThanksOverlay({ onClose }) {
   useEffect(() => {
@@ -206,28 +208,37 @@ function ThanksOverlay({ onClose }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45 }}
     >
-      {/* 가운데 흰 카드 (바깥은 어둡게) */}
-      <motion.div
-        onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-[420px] flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl"
-        initial={{ opacity: 0, scale: 0.85, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.92, y: -10 }}
-        transition={{ type: "spring", stiffness: 220, damping: 20 }}
-      >
-        <KkyulHello size={170} />
-        <div className="mt-3 w-full text-left text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">소중한 의견 감사합니다</div>
-        <p className="mt-3 w-full break-keep text-left text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
-          보내 주신 의견을 바탕으로
-          <br />
-          2027년에도 더 좋은 뀰로 업데이트해 나가겠습니다.
-          <br />
-          새해 복 많이 받으세요 ^^
-        </p>
-        <button type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
-          확인
-        </button>
-      </motion.div>
+      {/* 가운데 흰 카드 (바깥은 어둡게): 접혀 있던 카드가 위쪽을 축으로 펼쳐지듯 열리고, 안의 글이 차례로 나타남 */}
+      <div style={{ perspective: 1100 }} className="w-full max-w-[440px]">
+        <motion.div
+          onClick={(e) => e.stopPropagation()}
+          className="flex w-full flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl"
+          style={{ transformOrigin: "50% 0%", backfaceVisibility: "hidden" }}
+          initial={{ rotateX: -95, opacity: 0, y: -20 }}
+          animate={{ rotateX: 0, opacity: 1, y: 0 }}
+          exit={{ rotateX: -95, opacity: 0, y: -20 }}
+          transition={{ type: "spring", stiffness: 120, damping: 16, mass: 0.9 }}
+        >
+          <motion.div className="flex w-full flex-col items-center" initial="hidden" animate="show" variants={{ show: { transition: { delayChildren: 0.35, staggerChildren: 0.12 } } }}>
+            <motion.div variants={OPEN_ITEM}>
+              <KkyulHello size={170} />
+            </motion.div>
+            <motion.div variants={OPEN_ITEM} className="mt-3 w-full text-left text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">
+              소중한 의견 감사합니다
+            </motion.div>
+            <motion.p variants={OPEN_ITEM} className="mt-3 w-full break-keep text-left text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
+              보내 주신 의견을 바탕으로
+              <br />
+              2027년에도 더 좋은 뀰로 <span className="whitespace-nowrap">업데이트해 나가겠습니다.</span>
+              <br />
+              새해 복 많이 받으세요 ^^
+            </motion.p>
+            <motion.button variants={OPEN_ITEM} type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
+              확인
+            </motion.button>
+          </motion.div>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }
