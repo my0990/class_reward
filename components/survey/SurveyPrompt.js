@@ -2,7 +2,7 @@
 // 선생님 대시보드 첫 화면 오른쪽 아래에 설문 참여 카드 (아직 안 답했고, 닫지 않았을 때만)
 // - 참여하기 → 설문 창 / 나중에 → 3일 뒤 다시 / 다시 보지 않기 → 이 설문은 이 브라우저에서 더 안 뜸
 // - 시험해 보기: 대시보드 주소 뒤에 ?survey=test → 이미 답했거나 닫았어도 바로 뜸 (몇 번이든 다시 낼 수 있음, 답은 덮어씀)
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import KkyulHello from "@/components/common/KkyulHello";
@@ -189,9 +189,10 @@ function SurveyForm({ onDone, onCancel }) {
   );
 }
 
-const OPEN_ITEM = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
+const OPEN_ITEM = { hidden: { opacity: 0, y: 10, transition: { duration: 0.2 } }, show: { opacity: 1, y: 0, transition: { duration: 0.4 } } };
 const COVER_DELAY = 0.6; // 표지가 열리기 시작할 때 (초)
 const COVER_DURATION = 1.8; // 표지가 다 열릴 때까지 (초)
+const CLOSE_DURATION = 1.1; // 닫을 때 표지가 다시 덮일 때까지 (초)
 
 /**
  * 제출 뒤 가운데 감사 카드 (뒤는 어둡게, [확인]·바깥·Esc로 닫기)
@@ -201,17 +202,28 @@ const COVER_DURATION = 1.8; // 표지가 다 열릴 때까지 (초)
  */
 function ThanksOverlay({ onClose }) {
   const [twoPage, setTwoPage] = useState(true);
+  // 닫기: 글이 먼저 사라지고 → 표지가 다시 덮이며 카드가 닫히고 → 전체가 사라짐
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const close = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    setTimeout(onClose, (CLOSE_DURATION + 0.25) * 1000);
+  }, [onClose]);
   useEffect(() => {
     setTwoPage(window.innerWidth >= 960);
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [close]);
+  const ease = [0.45, 0, 0.2, 1];
+  const coverOpen = twoPage ? { rotateY: -165, opacity: 1 } : { rotateY: -115, opacity: [1, 1, 0] };
 
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-6 backdrop-blur-[2px]"
-      onClick={onClose}
+      onClick={close}
       role="status"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -223,7 +235,11 @@ function ThanksOverlay({ onClose }) {
         onClick={(e) => e.stopPropagation()}
         className={`relative flex ${twoPage ? "w-[880px] justify-end" : "w-full max-w-[440px]"}`}
         initial={{ scale: 0.9, opacity: 0, x: twoPage ? "-25%" : 0 }}
-        animate={{ scale: 1, opacity: 1, x: 0, transition: { opacity: { duration: 0.35 }, scale: { duration: 0.35 }, x: { delay: COVER_DELAY, duration: COVER_DURATION, ease: [0.45, 0, 0.2, 1] } } }}
+        animate={
+          closing
+            ? { scale: 1, opacity: 1, x: twoPage ? "-25%" : 0, transition: { x: { delay: 0.25, duration: CLOSE_DURATION, ease } } }
+            : { scale: 1, opacity: 1, x: 0, transition: { opacity: { duration: 0.35 }, scale: { duration: 0.35 }, x: { delay: COVER_DELAY, duration: COVER_DURATION, ease } } }
+        }
         exit={{ scale: 0.94, opacity: 0, transition: { duration: 0.3 } }}
       >
         {/* 인사말 쪽 (두 쪽이면 오른쪽) */}
@@ -235,8 +251,11 @@ function ThanksOverlay({ onClose }) {
           <motion.div
             className="flex w-full flex-col"
             initial="hidden"
-            animate="show"
-            variants={{ show: { transition: { delayChildren: COVER_DELAY + COVER_DURATION * 0.8, staggerChildren: 0.18 } } }}
+            animate={closing ? "hidden" : "show"}
+            variants={{
+              show: { transition: { delayChildren: COVER_DELAY + COVER_DURATION * 0.8, staggerChildren: 0.18 } },
+              hidden: { transition: { staggerChildren: 0.04, staggerDirection: -1 } },
+            }}
           >
             {!twoPage && (
               <motion.div variants={OPEN_ITEM} className="self-center">
@@ -253,7 +272,7 @@ function ThanksOverlay({ onClose }) {
               <br />
               새해 복 많이 받으세요 ^^
             </motion.p>
-            <motion.button variants={OPEN_ITEM} type="button" onClick={onClose} autoFocus className="mt-8 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
+            <motion.button variants={OPEN_ITEM} type="button" onClick={close} autoFocus className="mt-8 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
               확인
             </motion.button>
           </motion.div>
@@ -265,8 +284,8 @@ function ThanksOverlay({ onClose }) {
             className="pointer-events-none absolute inset-0"
             style={{ transformOrigin: "0% 50%", transformStyle: "preserve-3d" }}
             initial={{ rotateY: 0 }}
-            animate={twoPage ? { rotateY: -165 } : { rotateY: -115, opacity: [1, 1, 0] }}
-            transition={{ delay: COVER_DELAY, duration: COVER_DURATION, ease: [0.45, 0, 0.2, 1] }}
+            animate={closing ? { rotateY: 0, opacity: 1 } : coverOpen}
+            transition={closing ? { delay: 0.25, duration: CLOSE_DURATION, ease } : { delay: COVER_DELAY, duration: COVER_DURATION, ease }}
           >
             <CoverFront />
             {twoPage && <CoverInside />}
