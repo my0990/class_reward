@@ -4,6 +4,8 @@
 // - 시험해 보기: 대시보드 주소 뒤에 ?survey=test → 이미 답했거나 닫았어도 바로 뜸 (몇 번이든 다시 낼 수 있음, 답은 덮어씀)
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import KkyulHello from "@/components/common/KkyulHello";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
 
@@ -67,11 +69,19 @@ export default function SurveyPrompt({ classId }) {
     writeHide({ never: true });
     setShow(false);
   };
+  const [thanks, setThanks] = useState(false);
   const done = () => {
     writeHide({ never: true });
     setShow(false);
-    setModalId(null); // 창이 부드럽게 사라짐 (ModalTemplate 애니메이션)
+    setModalId(null); // 설문 창이 부드럽게 사라지고
+    setTimeout(() => setThanks(true), 250); // 이어서 감사 인사가 나타남
   };
+  // 감사 인사는 잠깐 보여 주고 저절로 사라짐 (누르면 바로)
+  useEffect(() => {
+    if (!thanks) return undefined;
+    const t = setTimeout(() => setThanks(false), 3200);
+    return () => clearTimeout(t);
+  }, [thanks]);
 
   return (
     <>
@@ -103,6 +113,9 @@ export default function SurveyPrompt({ classId }) {
       <ModalTemplate id={MODAL_ID} modalId={modalId} setModalId={setModalId} className="w-[calc(100%-24px)] max-w-[600px]">
         {({ close }) => <SurveyForm onDone={done} onCancel={close} />}
       </ModalTemplate>
+      <AnimatePresence>
+        {thanks && <ThanksOverlay onClose={() => setThanks(false)} />}
+      </AnimatePresence>
     </>
   );
 }
@@ -111,7 +124,6 @@ function SurveyForm({ onDone, onCancel }) {
   const [answers, setAnswers] = useState({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [thanks, setThanks] = useState(false);
   const set = (id, v) => {
     setAnswers((a) => ({ ...a, [id]: v }));
     setError("");
@@ -126,20 +138,8 @@ function SurveyForm({ onDone, onCancel }) {
     const r = await submitSurveyResponse(check.answers).catch(() => null);
     setSending(false);
     if (!r?.result) return setError(r?.message || "설문을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-    // 고맙다는 인사를 잠깐 보여 준 뒤 창을 닫는다
-    setThanks(true);
-    setTimeout(onDone, 1800);
+    onDone(); // 설문 창을 닫고 가운데에 감사 인사
   };
-
-  if (thanks) {
-    return (
-      <div className="flex flex-col items-center gap-3 px-10 py-16 text-center" role="status">
-        <div className="animate-bounce text-6xl" aria-hidden="true">🍊</div>
-        <div className="text-[1.5rem] font-extrabold text-gray-800">소중한 의견 고마워요!</div>
-        <p className="text-gray-500">보내 주신 의견으로 뀰을 더 좋게 만들게요.</p>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={submit} className="flex max-h-[88dvh] flex-col">
@@ -191,5 +191,35 @@ function SurveyForm({ onDone, onCancel }) {
         </div>
       </div>
     </form>
+  );
+}
+
+/** 제출 뒤 가운데 감사 인사 + 새해 인사 (뒤는 어둡게, 부드럽게 나타났다 사라짐) */
+function ThanksOverlay({ onClose }) {
+  return (
+    <motion.div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-6 backdrop-blur-[2px]"
+      onClick={onClose}
+      role="status"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.45 }}
+    >
+      <motion.div
+        className="flex flex-col items-center text-center text-white"
+        initial={{ opacity: 0, scale: 0.85, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.92, y: -10 }}
+        transition={{ type: "spring", stiffness: 220, damping: 20 }}
+      >
+        <KkyulHello size={200} className="drop-shadow-[0_8px_24px_rgba(251,146,60,0.45)]" />
+        <div className="mt-4 text-[1.8rem] font-extrabold drop-shadow sm:text-[2.2rem]">소중한 의견 고마워요!</div>
+        <p className="mt-2 text-[1.05rem] text-white/85 sm:text-[1.15rem]">보내 주신 의견으로 뀰을 더 좋게 만들게요.</p>
+        <div className="mt-5 rounded-full bg-white/15 px-6 py-2.5 text-[1.2rem] font-bold ring-1 ring-white/30 sm:text-[1.35rem]">
+          🎍 새해 복 많이 받으세요!
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
