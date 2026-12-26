@@ -220,7 +220,7 @@ function ThanksOverlay({ onClose }) {
         <p className="mt-3 w-full break-keep text-left text-[1.05rem] leading-relaxed text-gray-600 sm:text-[1.12rem]">
           보내 주신 의견을 바탕으로
           <br />
-          2027년에도 더 좋은 뀰로 업데이트하겠습니다.
+          2027년에도 더 좋은 뀰로 업데이트해 나가겠습니다.
           <br />
           새해 복 많이 받으세요 ^^
         </p>
