@@ -38,7 +38,7 @@ export default async function AdminSurveyPage() {
         <section key={q.id} className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-bold">
-              {i + 1}. {q.label}
+              {q.badge ? `${q.badge} · ${q.label}` : `${i + 1}. ${q.label}`}
             </h2>
             <span className="text-xs text-slate-500">{q.answered}명 답함</span>
           </div>

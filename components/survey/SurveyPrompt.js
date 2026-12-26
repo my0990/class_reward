@@ -4,7 +4,14 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
-import { SURVEY_ID, SURVEY_TITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
+import { SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
+
+// 좋·아·바 카드 색 (tailwind가 찾을 수 있게 클래스 이름을 통째로)
+const COLORS = {
+  green: { card: "bg-green-50 ring-green-200", badge: "bg-green-500", focus: "focus:ring-green-300" },
+  amber: { card: "bg-amber-50 ring-amber-200", badge: "bg-amber-500", focus: "focus:ring-amber-300" },
+  sky: { card: "bg-sky-50 ring-sky-200", badge: "bg-sky-500", focus: "focus:ring-sky-300" },
+};
 import { getSurveyStatus, submitSurveyResponse } from "@/server-action/actions/survey/survey.action";
 
 const KEY = `kkyul:survey:${SURVEY_ID}`; // { until: 시각(ms) } 또는 { never: true }
@@ -67,7 +74,7 @@ export default function SurveyPrompt({ classId }) {
             <span className="text-2xl" aria-hidden="true">🍊</span>
             <div className="min-w-0 flex-1">
               <div className="font-bold text-gray-800">{SURVEY_TITLE}</div>
-              <p className="mt-0.5 text-sm text-gray-500">선생님 의견으로 다음 기능을 정해요.</p>
+              <p className="mt-0.5 text-sm text-gray-500">좋았던 점·아쉬웠던 점·바라는 점을 들려주세요. 1분이면 돼요.</p>
             </div>
             <button type="button" onClick={later} aria-label="닫기" className="-mr-1 -mt-1 rounded-full px-2 text-lg text-gray-400 hover:bg-gray-100">
               ×
@@ -102,10 +109,6 @@ function SurveyForm({ onDone, onCancel }) {
     setAnswers((a) => ({ ...a, [id]: v }));
     setError("");
   };
-  const toggle = (id, option) => {
-    const list = answers[id] ?? [];
-    set(id, list.includes(option) ? list.filter((x) => x !== option) : [...list, option]);
-  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -134,74 +137,37 @@ function SurveyForm({ onDone, onCancel }) {
   return (
     <form onSubmit={submit} className="flex max-h-[88dvh] flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-8 sm:px-10 sm:pt-10">
-        <h2 className="text-[1.3rem] font-extrabold text-gray-800 sm:text-[1.5rem]">🍊 {SURVEY_TITLE}</h2>
-        <p className="mt-1 text-sm text-gray-500">
-          쓰고 싶은 문항만 써도 돼요. 응답은 뀰을 고치는 데만 쓰고, 다른 곳에 공개하지 않아요.
-        </p>
+        <h2 className="text-[1.4rem] font-extrabold text-gray-800 sm:text-[1.7rem]">🍊 {SURVEY_TITLE}</h2>
+        <p className="mt-1 text-gray-600">{SURVEY_SUBTITLE}</p>
+        <p className="mt-1 text-sm text-gray-400">쓰고 싶은 칸만 써도 돼요. 의견은 뀰을 고치는 데만 쓰고, 다른 곳에 공개하지 않아요.</p>
 
-        <ol className="mt-7 flex flex-col gap-7">
-          {SURVEY_QUESTIONS.map((q, i) => (
-            <li key={q.id}>
-              <div className="font-bold text-gray-800">
-                {i + 1}. {q.label}
-                {q.required && <span className="ml-1 text-red-500">*</span>}
-                {q.type === "multi" && <span className="ml-1 text-sm font-normal text-gray-400">(여러 개)</span>}
-              </div>
-
-              {q.type === "scale" && (
-                <div className="mt-2">
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => set(q.id, n)}
-                        aria-pressed={answers[q.id] === n}
-                        className={`h-11 flex-1 rounded-xl text-lg font-bold transition ${answers[q.id] === n ? "bg-orange-500 text-white" : "bg-orange-50 text-gray-700 hover:bg-orange-100"}`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-1 flex justify-between text-xs text-gray-400">
-                    <span>{q.low}</span>
-                    <span>{q.high}</span>
-                  </div>
-                </div>
-              )}
-
-              {q.type === "multi" && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {q.options.map((o) => {
-                    const on = (answers[q.id] ?? []).includes(o);
-                    return (
-                      <button
-                        key={o}
-                        type="button"
-                        onClick={() => toggle(q.id, o)}
-                        aria-pressed={on}
-                        className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${on ? "bg-orange-500 text-white" : "bg-orange-50 text-gray-700 hover:bg-orange-100"}`}
-                      >
-                        {on ? "✓ " : ""}
-                        {o}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {q.type === "text" && (
+        {/* 좋 · 아 · 바 카드 */}
+        <ol className="mt-7 flex flex-col gap-5">
+          {SURVEY_QUESTIONS.map((q) => {
+            const c = COLORS[q.color] ?? COLORS.green;
+            return (
+              <li key={q.id} className={`rounded-2xl p-5 ring-1 ${c.card}`}>
+                <label htmlFor={`survey-${q.id}`} className="flex items-center gap-3">
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[1.4rem] font-extrabold text-white shadow-sm ${c.badge}`} aria-hidden="true">
+                    {q.badge}
+                  </span>
+                  <span>
+                    <span className="block text-[1.1rem] font-bold text-gray-800">{q.label}</span>
+                    <span className="block text-sm text-gray-500">{q.hint}</span>
+                  </span>
+                </label>
                 <textarea
+                  id={`survey-${q.id}`}
                   value={answers[q.id] ?? ""}
                   onChange={(e) => set(q.id, e.target.value)}
                   maxLength={TEXT_MAX}
-                  rows={4}
+                  rows={3}
                   placeholder={q.placeholder}
-                  className="mt-3 w-full rounded-xl border border-gray-300 p-4 leading-relaxed outline-orange-400"
+                  className={`mt-3 w-full rounded-xl border-0 bg-white p-4 leading-relaxed shadow-sm outline-none ring-1 ring-black/5 focus:ring-2 ${c.focus}`}
                 />
-              )}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       </div>
 
