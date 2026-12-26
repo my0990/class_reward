@@ -322,7 +322,6 @@ function CoverInside() {
       <div className="relative flex flex-col items-center">
         <KkyulSheep size={210} />
         <div className="mt-2 text-[2.6rem] font-extrabold tracking-wider text-orange-500">2027</div>
-        <div className="mt-1 text-[1.15rem] font-bold text-red-600">붉은 양의 해</div>
         <div className="mt-1 text-[1rem] font-bold text-orange-700">🎍 HAPPY NEW YEAR</div>
       </div>
     </div>

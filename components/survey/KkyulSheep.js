@@ -1,5 +1,5 @@
 "use client";
-// 2027 붉은 양의 해: 양으로 꾸민 뀰 (털 모자·말린 뿔·붉은 리본)
+// 2027 붉은 양의 해: 양으로 꾸민 뀰 (털 모자·말린 뿔·붉은 리본, 눈은 > <)
 // 귤 그림(kkyul-hello.json)의 첫 장면에 맞춰 꾸밈을 얹으므로 귤은 움직이지 않는다 (움직이면 꾸밈과 어긋남)
 // 대신 전체가 살짝 숨 쉬듯 흔들린다
 import { useEffect, useState } from "react";
@@ -41,6 +41,13 @@ export default function KkyulSheep({ size = 190 }) {
       </div>
       {/* 꾸밈 (틀 200×200 기준 좌표) */}
       <svg viewBox="0 0 200 200" className="pointer-events-none absolute inset-0 h-full w-full overflow-visible">
+        {/* 눈: > < (원래 눈은 얼굴색으로 덮음) */}
+        <ellipse cx="83" cy="105.5" rx="7" ry="8" fill="#ffb142" />
+        <ellipse cx="116" cy="105.5" rx="7" ry="8" fill="#ffb142" />
+        <g fill="none" stroke="#3f2a1d" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="79,100 87,105.5 79,111" />
+          <polyline points="120,100 112,105.5 120,111" />
+        </g>
         {/* 말린 뿔 */}
         <g fill="#f1d3a2" stroke="#b9824f" strokeWidth="3">
           <circle cx="46" cy="94" r="13" />
