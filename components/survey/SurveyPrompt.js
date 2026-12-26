@@ -296,14 +296,12 @@ function ThanksOverlay({ onClose }) {
   );
 }
 
-/** 표지 바깥 (주황, 금색 리본, 귤 도장) */
+/** 표지 바깥 (주황, 귤 도장) */
 function CoverFront() {
   return (
     // 왼쪽(접히는 쪽)은 각지게: 아래 흰 쪽의 모서리가 비치지 않게, 책 표지처럼
     <div className="absolute inset-0 overflow-hidden rounded-r-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl" style={{ backfaceVisibility: "hidden" }}>
       <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "18px 18px" }} />
-      <div className="absolute left-0 top-1/2 h-[10px] w-full -translate-y-1/2 bg-amber-300" />
-      <div className="absolute left-1/2 top-0 h-full w-[10px] -translate-x-1/2 bg-amber-300" />
       <div className="absolute left-1/2 top-1/2 flex h-[80px] w-[80px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[2.4rem] shadow-md ring-4 ring-amber-300">
         🍊
       </div>
