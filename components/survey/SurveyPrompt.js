@@ -3,7 +3,6 @@
 // - 참여하기 → 설문 창 / 나중에 → 3일 뒤 다시 / 다시 보지 않기 → 이 설문은 이 브라우저에서 더 안 뜸
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { toast } from "react-hot-toast";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { SURVEY_ID, SURVEY_TITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
 import { getSurveyStatus, submitSurveyResponse } from "@/server-action/actions/survey/survey.action";
@@ -57,8 +56,7 @@ export default function SurveyPrompt({ classId }) {
   const done = () => {
     writeHide({ never: true });
     setShow(false);
-    setModalId(null);
-    toast.success("소중한 의견 고마워요! 🍊");
+    setModalId(null); // 창이 부드럽게 사라짐 (ModalTemplate 애니메이션)
   };
 
   return (
@@ -99,6 +97,7 @@ function SurveyForm({ onDone, onCancel }) {
   const [answers, setAnswers] = useState({});
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [thanks, setThanks] = useState(false);
   const set = (id, v) => {
     setAnswers((a) => ({ ...a, [id]: v }));
     setError("");
@@ -117,18 +116,30 @@ function SurveyForm({ onDone, onCancel }) {
     const r = await submitSurveyResponse(check.answers).catch(() => null);
     setSending(false);
     if (!r?.result) return setError(r?.message || "설문을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
-    onDone();
+    // 고맙다는 인사를 잠깐 보여 준 뒤 창을 닫는다
+    setThanks(true);
+    setTimeout(onDone, 1800);
   };
+
+  if (thanks) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-10 py-16 text-center" role="status">
+        <div className="animate-bounce text-6xl" aria-hidden="true">🍊</div>
+        <div className="text-[1.5rem] font-extrabold text-gray-800">소중한 의견 고마워요!</div>
+        <p className="text-gray-500">보내 주신 의견으로 뀰을 더 좋게 만들게요.</p>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={submit} className="flex max-h-[88dvh] flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-7">
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-8 sm:px-10 sm:pt-10">
         <h2 className="text-[1.3rem] font-extrabold text-gray-800 sm:text-[1.5rem]">🍊 {SURVEY_TITLE}</h2>
         <p className="mt-1 text-sm text-gray-500">
-          <span className="text-red-500">*</span> 표시만 꼭 답해 주세요. 응답은 뀰을 고치는 데만 쓰고, 다른 곳에 공개하지 않아요.
+          쓰고 싶은 문항만 써도 돼요. 응답은 뀰을 고치는 데만 쓰고, 다른 곳에 공개하지 않아요.
         </p>
 
-        <ol className="mt-5 flex flex-col gap-6">
+        <ol className="mt-7 flex flex-col gap-7">
           {SURVEY_QUESTIONS.map((q, i) => (
             <li key={q.id}>
               <div className="font-bold text-gray-800">
@@ -184,9 +195,9 @@ function SurveyForm({ onDone, onCancel }) {
                   value={answers[q.id] ?? ""}
                   onChange={(e) => set(q.id, e.target.value)}
                   maxLength={TEXT_MAX}
-                  rows={3}
+                  rows={4}
                   placeholder={q.placeholder}
-                  className="mt-2 w-full rounded-xl border border-gray-300 p-3 outline-orange-400"
+                  className="mt-3 w-full rounded-xl border border-gray-300 p-4 leading-relaxed outline-orange-400"
                 />
               )}
             </li>
@@ -195,7 +206,7 @@ function SurveyForm({ onDone, onCancel }) {
       </div>
 
       {/* 아래 버튼 줄 (스크롤되지 않음) */}
-      <div className="shrink-0 rounded-b-2xl border-t border-gray-100 bg-white px-5 pb-5 pt-3 sm:px-7">
+      <div className="shrink-0 rounded-b-2xl border-t border-gray-100 bg-white px-7 pb-7 pt-4 sm:px-10 sm:pb-8">
         {error && <p className="mb-2 text-sm font-semibold text-red-500">{error}</p>}
         <div className="flex gap-2">
           <button type="button" onClick={onCancel} className="rounded-xl px-4 py-3 text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50">
