@@ -222,7 +222,7 @@ function ThanksOverlay({ onClose }) {
           <br />
           2027년에도 더 좋은 뀰로 업데이트하겠습니다.
           <br />
-          새해 복 많이 받으세요!
+          새해 복 많이 받으세요 ^^
         </p>
         <button type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
           확인
