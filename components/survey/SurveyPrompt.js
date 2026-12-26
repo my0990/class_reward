@@ -76,12 +76,7 @@ export default function SurveyPrompt({ classId }) {
     setModalId(null); // 설문 창이 부드럽게 사라지고
     setTimeout(() => setThanks(true), 250); // 이어서 감사 인사가 나타남
   };
-  // 감사 인사는 잠깐 보여 주고 저절로 사라짐 (누르면 바로)
-  useEffect(() => {
-    if (!thanks) return undefined;
-    const t = setTimeout(() => setThanks(false), 3200);
-    return () => clearTimeout(t);
-  }, [thanks]);
+  // 감사 인사는 저절로 사라지지 않고, [확인]이나 바깥을 눌러야 닫힘
 
   return (
     <>
@@ -194,8 +189,13 @@ function SurveyForm({ onDone, onCancel }) {
   );
 }
 
-/** 제출 뒤 가운데 감사 인사 + 새해 인사 (뒤는 어둡게, 부드럽게 나타났다 사라짐) */
+/** 제출 뒤 가운데 감사 인사 + 새해 인사 (뒤는 어둡게, 부드럽게 나타남, [확인]·바깥·Esc로 닫기) */
 function ThanksOverlay({ onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
     <motion.div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-6 backdrop-blur-[2px]"
@@ -208,6 +208,7 @@ function ThanksOverlay({ onClose }) {
     >
       {/* 가운데 흰 카드 (바깥은 어둡게) */}
       <motion.div
+        onClick={(e) => e.stopPropagation()}
         className="flex w-full max-w-[420px] flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl"
         initial={{ opacity: 0, scale: 0.85, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -220,6 +221,9 @@ function ThanksOverlay({ onClose }) {
         <div className="mt-5 rounded-full bg-orange-50 px-6 py-2.5 text-[1.15rem] font-bold text-orange-600 ring-1 ring-orange-200 sm:text-[1.3rem]">
           🎍 새해 복 많이 받으세요!
         </div>
+        <button type="button" onClick={onClose} autoFocus className="mt-7 w-full rounded-xl bg-orange-500 py-3 text-lg font-bold text-white hover:bg-orange-600">
+          확인
+        </button>
       </motion.div>
     </motion.div>
   );
