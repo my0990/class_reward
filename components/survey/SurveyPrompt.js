@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import KkyulSheep from "./KkyulSheep";
+import KkyulHello from "@/components/common/KkyulHello";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
 
@@ -259,7 +259,7 @@ function ThanksOverlay({ onClose }) {
           >
             {!twoPage && (
               <motion.div variants={OPEN_ITEM} className="self-center">
-                <KkyulSheep size={150} />
+                <KkyulHello size={150} />
               </motion.div>
             )}
             <motion.div variants={OPEN_ITEM} className="mt-2 text-left text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">
@@ -311,7 +311,7 @@ function CoverFront() {
   );
 }
 
-/** 표지 안쪽 = 펼친 뒤 왼쪽 쪽 (2027 붉은 양의 해: 양으로 꾸민 뀰) */
+/** 표지 안쪽 = 펼친 뒤 왼쪽 쪽 (뀰 캐릭터·새해 그림) */
 function CoverInside() {
   return (
     <div
@@ -320,7 +320,7 @@ function CoverInside() {
     >
       <div className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(#fdba74 1.5px, transparent 1.5px)", backgroundSize: "22px 22px" }} />
       <div className="relative flex flex-col items-center">
-        <KkyulSheep size={210} />
+        <KkyulHello size={190} />
         <div className="mt-2 text-[2.6rem] font-extrabold tracking-wider text-orange-500">2027</div>
         <div className="mt-1 text-[1rem] font-bold text-orange-700">🎍 HAPPY NEW YEAR</div>
       </div>
