@@ -206,17 +206,18 @@ function ThanksOverlay({ onClose }) {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.45 }}
     >
+      {/* 가운데 흰 카드 (바깥은 어둡게) */}
       <motion.div
-        className="flex flex-col items-center text-center text-white"
+        className="flex w-full max-w-[420px] flex-col items-center rounded-3xl bg-white px-8 pb-9 pt-6 text-center shadow-2xl"
         initial={{ opacity: 0, scale: 0.85, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92, y: -10 }}
         transition={{ type: "spring", stiffness: 220, damping: 20 }}
       >
-        <KkyulHello size={200} className="drop-shadow-[0_8px_24px_rgba(251,146,60,0.45)]" />
-        <div className="mt-4 text-[1.8rem] font-extrabold drop-shadow sm:text-[2.2rem]">소중한 의견 고마워요!</div>
-        <p className="mt-2 text-[1.05rem] text-white/85 sm:text-[1.15rem]">보내 주신 의견으로 뀰을 더 좋게 만들게요.</p>
-        <div className="mt-5 rounded-full bg-white/15 px-6 py-2.5 text-[1.2rem] font-bold ring-1 ring-white/30 sm:text-[1.35rem]">
+        <KkyulHello size={170} />
+        <div className="mt-3 text-[1.6rem] font-extrabold text-gray-800 sm:text-[1.9rem]">소중한 의견 고마워요!</div>
+        <p className="mt-2 text-[1rem] text-gray-500 sm:text-[1.1rem]">보내 주신 의견으로 뀰을 더 좋게 만들게요.</p>
+        <div className="mt-5 rounded-full bg-orange-50 px-6 py-2.5 text-[1.15rem] font-bold text-orange-600 ring-1 ring-orange-200 sm:text-[1.3rem]">
           🎍 새해 복 많이 받으세요!
         </div>
       </motion.div>
