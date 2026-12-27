@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useFetchData } from "@/hooks/useFetchData";
 import { splitNoticeContent } from "@/lib/notice/noticeLinks";
+import { OPEN_SURVEY_EVENT } from "@/lib/survey/surveyConfig";
 export default function NoticeDetail() {
   const { id, noticeId } = useParams();
 
@@ -52,7 +53,21 @@ export default function NoticeDetail() {
                 {p.text}
               </a>
             ) : (
-              <Link key={i} prefetch={false} href={p.href} className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700">
+              <Link
+                key={i}
+                prefetch={false}
+                href={p.href}
+                onClick={
+                  p.survey
+                    ? (e) => {
+                        // 그냥 누르면 이 자리에서 설문 창 (새 탭·Ctrl 클릭은 주소로 이동)
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        window.dispatchEvent(new Event(OPEN_SURVEY_EVENT));
+                      }
+                    : undefined
+                }
+                className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700">
                 {p.text}
               </Link>
             )

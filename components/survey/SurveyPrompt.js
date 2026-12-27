@@ -2,14 +2,15 @@
 // 선생님 대시보드 첫 화면 오른쪽 아래에 설문 참여 카드 (아직 안 답했고, 닫지 않았을 때만)
 // - 참여하기 → 설문 창 / 나중에 → 3일 뒤 다시 / 다시 보지 않기 → 이 설문은 이 브라우저에서 더 안 뜸
 // - 시험해 보기: 대시보드 주소 뒤에 ?survey=test → 이미 답했거나 닫았어도 바로 뜸 (몇 번이든 다시 낼 수 있음, 답은 덮어씀)
-// - 바로 참여: ?survey=open → 설문 창이 바로 열림 (공지 링크 ~/?survey=open). 이미 답했으면 다시 내면 덮어씀
+// - 바로 참여: ?survey=open → 설문 창이 바로 열림. 이미 답했으면 다시 내면 덮어씀
+// - 공지 안의 설문 링크(~/?survey=open)는 페이지 이동 없이 OPEN_SURVEY_EVENT로 그 자리에서 연다 (대시보드 어느 화면이든)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import KkyulHello from "@/components/common/KkyulHello";
 import dynamic from "next/dynamic";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
-import { SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
+import { OPEN_SURVEY_EVENT, SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
 
 // 좋·아·바 카드 색 (tailwind가 찾을 수 있게 클래스 이름을 통째로)
 const COLORS = {
@@ -71,6 +72,13 @@ export default function SurveyPrompt({ classId }) {
       clearTimeout(t);
     };
   }, [onHome]);
+
+  // 대시보드 어느 화면에서든 신호가 오면 설문 창을 바로 연다
+  useEffect(() => {
+    const open = () => setModalId(MODAL_ID);
+    window.addEventListener(OPEN_SURVEY_EVENT, open);
+    return () => window.removeEventListener(OPEN_SURVEY_EVENT, open);
+  }, []);
 
   const later = () => {
     writeHide({ until: Date.now() + SNOOZE_MS });
