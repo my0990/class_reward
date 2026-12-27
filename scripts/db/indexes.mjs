@@ -26,6 +26,8 @@ const PLAN = [
   [data, "class_data", { teacher_id: 1, classId: 1 }, {}, "학급 정보 조회"],
   [data, "class_data", { uniqueNickname: 1 }, { unique: true, partialFilterExpression: nonEmpty("uniqueNickname"), name: "uniqueNickname_unique" }, "학급 고유 별명 중복 금지"],
   [data, "thermometer", { teacher_id: 1, classId: 1 }, {}, "학급 온도계 조회"],
+  [data, "quest", { teacher_id: 1, classId: 1 }, {}, "학급 퀘스트 목록 (퀘스트·승인 센터·대시보드)"],
+  [data, "classes", { teacher_id: 1 }, {}, "선생님별 학급 목록·휴지통"],
   [data, "requests", { teacher_id: 1, classId: 1, status: 1, createdAt: 1 }, {}, "승인 센터 목록 (학급·상태별)"],
   [
     data,
@@ -37,6 +39,7 @@ const PLAN = [
   [data, "requests", { teacher_id: 1, classId: 1, type: 1, requestedBy: 1, createdAt: -1 }, {}, "학생 대표의 내 화폐 신청 목록"],
   [data, "requests", { decidedAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60, name: "decidedAt_ttl_60d" }, "처리된 요청 60일 뒤 자동 삭제 (대기 중은 그대로)"],
   [user, "users", { userId: 1 }, { unique: true, partialFilterExpression: nonEmpty("userId"), name: "userId_unique" }, "로그인 아이디 중복 금지"],
+  [user, "users", { teacher_id: 1, classId: 1, role: 1 }, {}, "학급 학생 로그인 계정 (학급 삭제·복구·초기화)"],
   [user, "users", { email: 1 }, { unique: true, partialFilterExpression: nonEmpty("email"), name: "email_unique" }, "교사 이메일 중복 금지"],
   [user, "email_verifications", { email: 1 }, { unique: true, name: "email_unique" }, "인증 요청 이메일당 1개"],
   [user, "kiosk_pwd_attempts", { teacher_id: 1, userId: 1 }, { unique: true, name: "teacher_user_unique" }, "키오스크 비밀번호 시도 기록"],
@@ -54,6 +57,7 @@ const PLAN = [
   [admins, "error_logs", { fp: 1, day: 1 }, { unique: true, name: "fp_day_unique" }, "에러 기록: 같은 에러는 하루 한 줄"],
   [admins, "error_logs", { day: 1 }, {}, "에러 기록: 하루 새 종류 수 세기"],
   [admins, "error_logs", { lastAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60, name: "lastAt_ttl_30d" }, "에러 기록 30일 뒤 자동 삭제"],
+  [admins, "survey_responses", { surveyId: 1, teacher_id: 1 }, { unique: true, name: "survey_teacher_unique" }, "설문 응답은 선생님당 하나"],
   [admins, "feature_usage", { day: 1 }, {}, "기능 사용량: 최근 30일 조회"],
   [admins, "feature_usage", { date: 1 }, { expireAfterSeconds: 400 * 24 * 60 * 60, name: "date_ttl_400d" }, "기능 사용량 400일 뒤 자동 삭제"],
 ];
