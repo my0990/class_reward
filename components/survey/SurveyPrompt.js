@@ -2,6 +2,7 @@
 // 선생님 대시보드 첫 화면 오른쪽 아래에 설문 참여 카드 (아직 안 답했고, 닫지 않았을 때만)
 // - 참여하기 → 설문 창 / 나중에 → 3일 뒤 다시 / 다시 보지 않기 → 이 설문은 이 브라우저에서 더 안 뜸
 // - 시험해 보기: 대시보드 주소 뒤에 ?survey=test → 이미 답했거나 닫았어도 바로 뜸 (몇 번이든 다시 낼 수 있음, 답은 덮어씀)
+// - 바로 참여: ?survey=open → 설문 창이 바로 열림 (공지 링크 ~/?survey=open). 이미 답했으면 다시 내면 덮어씀
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -46,8 +47,15 @@ export default function SurveyPrompt({ classId }) {
 
   useEffect(() => {
     if (!onHome) return undefined;
+    const q = new URLSearchParams(window.location.search).get("survey");
+    // 공지 링크로 왔으면 설문 창을 바로 연다 (새로고침해도 다시 안 열리게 주소에서 뺀다)
+    if (q === "open") {
+      setModalId(MODAL_ID);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      return undefined;
+    }
     // 시험 모드: 바로 띄움
-    if (new URLSearchParams(window.location.search).get("survey") === "test") {
+    if (q === "test") {
       setShow(true);
       return undefined;
     }

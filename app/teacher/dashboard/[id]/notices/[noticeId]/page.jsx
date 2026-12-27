@@ -4,6 +4,7 @@ import LoadError from "@/components/ui/common/LoadError";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useFetchData } from "@/hooks/useFetchData";
+import { splitNoticeContent } from "@/lib/notice/noticeLinks";
 export default function NoticeDetail() {
   const { id, noticeId } = useParams();
 
@@ -44,7 +45,21 @@ export default function NoticeDetail() {
       </div>
 
       <div className="prose max-w-none text-gray-800 whitespace-pre-wrap">
-        {notice.content}
+        {splitNoticeContent(notice.content, id).map((p, i) =>
+          p.type === "link" ? (
+            p.external ? (
+              <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700">
+                {p.text}
+              </a>
+            ) : (
+              <Link key={i} prefetch={false} href={p.href} className="font-semibold text-orange-600 underline underline-offset-2 hover:text-orange-700">
+                {p.text}
+              </Link>
+            )
+          ) : (
+            <span key={i}>{p.text}</span>
+          )
+        )}
       </div>
 
       <div className="mt-10 flex justify-between text-sm">

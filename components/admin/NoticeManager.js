@@ -82,7 +82,7 @@ export default function NoticeManager({ notices }) {
         />
         <textarea
           className="textarea textarea-bordered w-full min-h-[200px] text-base"
-          placeholder="내용 (줄바꿈이 그대로 보입니다)"
+          placeholder={"내용 (줄바꿈이 그대로 보입니다)\n링크: [보일 글](주소) — 주소는 https://…, /tools/dodge 처럼 사이트 안, ~/?survey=open 처럼 학급 대시보드 기준"}
           maxLength={CONTENT_MAX}
           value={form.content}
           onChange={(e) => setForm({ ...form, content: e.target.value })}
