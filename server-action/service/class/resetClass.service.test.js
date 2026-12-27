@@ -16,15 +16,16 @@ const col = (n) => mongo.db.collection(n);
 
 async function seed(s, prefix) {
   await users().insertOne({ _id: s.teacherObjectId, role: "teacher", email: `${prefix}@t.test`, passwordHash: hashSync(PW, 4) });
-  await seedClassData(mongo.db, s, { itemList: [{ itemId: "i1" }], studentAccounts: { 1: "생성됨", 2: "생성됨" }, seatPlan: { layout: {} }, profileImgStorage: { a: { url: "https://img/a.png", price: 10 } }, profileImgOrder: ["a"] });
+  await seedClassData(mongo.db, s, { itemList: [{ itemId: "i1" }], studentAccounts: { 1: "생성됨", 2: "생성됨" }, seatPlan: { layout: { rows: 2 }, current: { assignment: {} }, history: [{}], rules: { fixed: {} } }, profileImgStorage: { a: { url: "https://img/a.png", price: 10 } }, profileImgOrder: ["a"] });
   for (const n of [1, 2]) {
     const userId = `${prefix}${n}`;
     await seedStudent(mongo.db, s, { userId, money: 50, exp: 30, titles: [{ id: "t" }], profileTitle: "용사", itemList: [{ itemId: "x" }], profileImgStorage: { a: "https://img/a.png" }, profileUrl: n === 1 ? "https://img/a.png" : DEFAULT_PROFILE_URLS[0] });
     await users().insertOne({ userId, role: "student", teacher_id: s.teacherObjectId, classId: s.classObjectId });
     await col("history").insertOne({ userId, teacher_id: s.teacherObjectId, classId: s.classObjectId });
-    await col("requests").insertOne({ userId, teacher_id: s.teacherObjectId, classId: s.classObjectId });
+    await col("requests").insertOne({ userId, type: n === 1 ? "quest" : "currency", teacher_id: s.teacherObjectId, classId: s.classObjectId });
   }
-  await col("quest").insertOne({ teacher_id: s.teacherObjectId, classId: s.classObjectId, finished: [`${prefix}1`] });
+  await col("quest").insertOne({ teacher_id: s.teacherObjectId, classId: s.classObjectId, finished: [`${prefix}1`], pending: [`${prefix}2`] });
+  await col("history").insertOne({ userId: `${prefix}1`, name: "예전 형식(학급 id 없음)" });
   await col("thermometer").insertOne({ teacher_id: s.teacherObjectId, classId: s.classObjectId, manualDegree: 40, donators: { [`${prefix}1`]: 10 }, requireCurrency: 100 });
 }
 
@@ -53,6 +54,8 @@ describe("학급 초기화", () => {
     const r = await reset(["quests", "thermometer"]);
     expect(r.done.sort()).toEqual(["quests", "thermometer"]);
     expect(await col("quest").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    expect(await col("requests").countDocuments({ classId: scope.classObjectId, type: "quest" })).toBe(0);
+    expect(await col("requests").countDocuments({ classId: scope.classObjectId, type: "currency" })).toBe(1);
     const t = await col("thermometer").findOne({ classId: scope.classObjectId });
     expect(t).toMatchObject({ manualDegree: 0, donators: {}, requireCurrency: 100 });
     expect((await col("user_data").findOne({ userId: "우리1" })).money).toBe(50); // 학생은 그대로
@@ -83,7 +86,12 @@ describe("학급 초기화", () => {
     expect(await col("history").countDocuments({ classId: scope.classObjectId })).toBe(0);
     expect(await col("requests").countDocuments({ classId: scope.classObjectId })).toBe(0);
     expect((await col("class_data").findOne({ classId: scope.classObjectId })).studentAccounts).toEqual({});
-    expect((await col("quest").findOne({ classId: scope.classObjectId })).finished).toEqual([]); // 퀘스트는 남고 완료 학생만 비움
+    expect(await col("history").countDocuments({ userId: "우리1" })).toBe(0); // 예전 형식 기록까지
+    expect(await col("history").countDocuments({ userId: "남의1" })).toBe(2);
+    const q = await col("quest").findOne({ classId: scope.classObjectId });
+    expect(q).toMatchObject({ finished: [], pending: [] }); // 퀘스트는 남고 완료·대기 학생만 비움
+    const seat = (await col("class_data").findOne({ classId: scope.classObjectId })).seatPlan;
+    expect(seat).toEqual({ layout: { rows: 2 } }); // 책상 배치만 남음
     expect((await col("thermometer").findOne({ classId: scope.classObjectId })).donators).toEqual({});
     expect(await users().countDocuments({ classId: other.classObjectId, role: "student" })).toBe(2);
   });

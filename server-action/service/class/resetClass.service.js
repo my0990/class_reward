@@ -42,13 +42,31 @@ export async function resetClassService({ teacher_id, classId, password, targets
         counts.students = (await data.collection("user_data").deleteMany(students, opt)).deletedCount;
         await userDb.collection("users").deleteMany(students, opt);
         await userDb.collection("kiosk_pwd_attempts").deleteMany({ teacher_id: scope.teacher_id, userId: { $in: ids } }, opt);
-        await data.collection("history").deleteMany(scope, opt);
+        // 거래 기록: 예전 기록은 교사·학급 id가 문자열이거나 없어서 학생 아이디로도 지운다 (deleteStudentAccountService와 같게)
+        await data.collection("history").deleteMany(
+          {
+            $or: [
+              scope,
+              { userId: { $in: ids }, $or: [{ teacher_id: scope.teacher_id }, { teacher_id: String(teacher_id) }, { teacher_id: { $exists: false } }] },
+            ],
+          },
+          opt
+        );
         await data.collection("requests").deleteMany(scope, opt);
         await data.collection("thermometer").updateOne(scope, { $set: { donators: {}, updatedAt: now } }, opt);
-        await data.collection("quest").updateMany(scope, { $set: { finished: [] } }, opt); // 퀘스트 완료한 학생 목록
-        await data.collection("class_data").updateOne(scope, { $set: { studentAccounts: {} }, $unset: { seatPlan: "" } }, opt); // 번호 다시 만들 수 있게, 자리도 학생 기준이라 함께
+        await data.collection("quest").updateMany(scope, { $set: { finished: [], pending: [] } }, opt); // 퀘스트 완료·대기 학생 목록
+        // 번호를 다시 만들 수 있게. 자리 배치는 책상 배치(layout)만 남기고 학생이 들어간 자리·기록·조건은 지운다
+        // (같은 아이디로 다시 만들면 예전 학생의 자리·조건이 새 학생에게 붙지 않게)
+        await data.collection("class_data").updateOne(
+          scope,
+          { $set: { studentAccounts: {} }, $unset: { "seatPlan.current": "", "seatPlan.history": "", "seatPlan.rules": "" } },
+          opt
+        );
       }
-      if (has("quests")) counts.quests = (await data.collection("quest").deleteMany(scope, opt)).deletedCount;
+      if (has("quests")) {
+        counts.quests = (await data.collection("quest").deleteMany(scope, opt)).deletedCount;
+        await data.collection("requests").deleteMany({ ...scope, type: "quest" }, opt); // 지운 퀘스트의 승인 신청
+      }
       if (has("thermometer")) await data.collection("thermometer").updateOne(scope, { $set: { manualDegree: 0, donators: {}, updatedAt: now } }, opt);
       if (has("profileImages")) {
         // 학급에 등록한 이미지(상점)와 학생이 산 이미지를 지우고, 산 이미지를 쓰던 학생은 기본 귤 그림으로

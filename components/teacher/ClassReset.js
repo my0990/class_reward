@@ -6,6 +6,8 @@ import toast from "react-hot-toast";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { RESET_TARGETS } from "@/lib/class/resetTargets";
 import { resetClass } from "@/server-action/actions/class/classReset.action";
+import { useRealNames } from "@/components/realNames/RealNamesProvider";
+import { clearRealNames } from "@/lib/realNames/realNames";
 
 export default function ClassResetModal({ classId, open, onClose }) {
     const [step, setStep] = useState("pick"); // "pick" | "confirm"
@@ -13,6 +15,7 @@ export default function ClassResetModal({ classId, open, onClose }) {
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    const realNames = useRealNames();
 
     // 열 때마다 처음부터
     useEffect(() => {
@@ -43,6 +46,11 @@ export default function ClassResetModal({ classId, open, onClose }) {
         try {
             const res = await resetClass({ classId, password, targets: picked });
             if (res?.result) {
+                // 학생 계정을 지웠으면 이 브라우저에 저장한 실명도 지운다 (같은 아이디로 다시 만든 학생에게 붙지 않게)
+                if (picked.includes("students")) {
+                    if (realNames?.clear && realNames.classId === classId) realNames.clear();
+                    else clearRealNames(classId);
+                }
                 toast.success(res.message || "초기화했어요.");
                 mutate((key) => typeof key === "string" && key.includes(classId)); // 이 학급 화면 데이터 새로 불러오기
                 onClose();
