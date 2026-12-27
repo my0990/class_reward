@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import KkyulHello from "@/components/common/KkyulHello";
+import dynamic from "next/dynamic";
 import ModalTemplate from "@/components/ui/common/ModalTemplate";
 import { SURVEY_ID, SURVEY_TITLE, SURVEY_SUBTITLE, SURVEY_QUESTIONS, TEXT_MAX, cleanAnswers } from "@/lib/survey/surveyConfig";
 
@@ -16,6 +17,8 @@ const COLORS = {
   sky: { card: "bg-sky-50 ring-sky-200", badge: "bg-sky-500", focus: "focus:ring-sky-300" },
 };
 import { getSurveyStatus, submitSurveyResponse } from "@/server-action/actions/survey/survey.action";
+
+const LottieStill = dynamic(() => import("react-lottie-player"), { ssr: false });
 
 const KEY = `kkyul:survey:${SURVEY_ID}`; // { until: 시각(ms) } 또는 { never: true }
 const MODAL_ID = "TEACHER_SURVEY";
@@ -296,12 +299,43 @@ function ThanksOverlay({ onClose }) {
   );
 }
 
-/** 표지 바깥 (주황 바탕 + 점 무늬) */
+/** 표지 바깥 (주황 바탕 + 점 무늬, 가운데 뀰 스티커) */
 function CoverFront() {
   return (
     // 왼쪽(접히는 쪽)은 각지게: 아래 흰 쪽의 모서리가 비치지 않게, 책 표지처럼
     <div className="absolute inset-0 overflow-hidden rounded-r-3xl bg-gradient-to-br from-orange-400 to-orange-500 shadow-xl" style={{ backfaceVisibility: "hidden" }}>
       <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(#fff 1.5px, transparent 1.5px)", backgroundSize: "18px 18px" }} />
+      {/* 가운데: 움직이지 않는 뀰 스티커 (> < 웃는 장면) */}
+      <div className="absolute left-1/2 top-1/2 flex h-[210px] w-[210px] -translate-x-1/2 -translate-y-1/2 rotate-[-8deg] items-center justify-center rounded-full bg-[#fff7ed] shadow-lg ring-[6px] ring-white">
+        <KkyulStill src="/kkyul-roll.json" frame={35} size={190} zoom={1.25} shiftY={-10} />
+      </div>
+    </div>
+  );
+}
+
+/** 로티 그림의 한 장면만 (움직이지 않음) */
+function KkyulStill({ src, frame, size, zoom = 1, shiftY = 0 }) {
+  const [json, setJson] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(src)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => alive && j && setJson(j))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  // 로티(500×500) 중 귤이 보이는 곳은 가운데 지름 300 → 틀 크기의 5/3로 그려 가운데만
+  // zoom: 더 크게, shiftY: 위아래로 옮기기(%) — 장면마다 귤 위치가 조금씩 달라서 가운데 맞춤용
+  const inner = Math.round(((size * 5) / 3) * zoom);
+  return (
+    <div className="relative overflow-hidden rounded-full" style={{ width: size, height: size }} aria-hidden="true">
+      {json && (
+        <div className="absolute left-1/2 top-1/2" style={{ width: inner, height: inner, transform: `translate(-50%, ${-50 + shiftY}%)` }}>
+          <LottieStill play={false} goTo={frame} animationData={json} style={{ width: inner, height: inner }} />
+        </div>
+      )}
     </div>
   );
 }
