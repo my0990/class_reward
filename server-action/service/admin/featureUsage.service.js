@@ -24,9 +24,15 @@ export async function getFeatureUsageService({ client, now = new Date() } = {}) 
   const monthStart = `${todayKey.slice(0, 7)}-01`;
   const from = [days30[0], monthStart, weekStart].sort()[0]; // 31일까지 있는 달도 이번 달 전체가 들어오게
 
-  const [docs, activeClassDocs] = await Promise.all([
+  // 비회원 도구 방문 추이(일·주·월 꺾은선)용: 최근 1년 남짓의 guest_ 기록만 따로
+  const guestFrom = dayKey(new Date(now.getTime() - 380 * DAY));
+  const [docs, activeClassDocs, guestDocs] = await Promise.all([
     admins.collection("feature_usage").find({ day: { $gte: from } }, { projection: { day: 1, feature: 1, count: 1, classes: 1 } }).toArray(),
     data.collection("classes").find({ deletedAt: { $exists: false } }, { projection: { _id: 1 } }).toArray(),
+    admins
+      .collection("feature_usage")
+      .find({ day: { $gte: guestFrom }, feature: { $regex: "^guest_" } }, { projection: { _id: 0, day: 1, feature: 1, count: 1 } })
+      .toArray(),
   ]);
 
   const days30Set = new Set(days30);
@@ -83,7 +89,37 @@ export async function getFeatureUsageService({ client, now = new Date() } = {}) 
   const thisWeek = weekKeyOfDay(today);
   const lastWeek = weekKeyOfDay(dayKey(new Date(now.getTime() - 7 * DAY)));
   const days14 = days30.slice(-14);
+
+  // 방문 추이: 일별 최근 30일 · 주별 최근 12주(월요일 시작) · 월별 최근 12달. 기록을 시작하기 전 기간은 null(선을 비움)
+  const weeks12 = Array.from({ length: 12 }, (_, i) => weekKeyOfDay(dayKey(new Date(now.getTime() - (11 - i) * 7 * DAY))));
+  const months12 = Array.from({ length: 12 }, (_, i) => {
+    const y = Number(today.slice(0, 4));
+    const m = Number(today.slice(5, 7)) - (11 - i);
+    const yy = y + Math.floor((m - 1) / 12);
+    const mm = ((((m - 1) % 12) + 12) % 12) + 1;
+    return `${yy}-${String(mm).padStart(2, "0")}-01`;
+  });
+  const guestSum = (feature, pred) => guestDocs.filter((d) => d.feature === feature && pred(d.day)).reduce((a, d) => a + (d.count ?? 0), 0);
+  const firstDayOf = (name) => {
+    const ds = guestDocs.filter((d) => d.feature === `guest_${name}_visit` || d.feature === `guest_${name}_weekly`).map((d) => d.day);
+    return ds.length ? ds.reduce((m, d) => (d < m ? d : m)) : null;
+  };
+  const trendOf = (name) => {
+    const first = firstDayOf(name);
+    if (!first) return null;
+    const firstWeek = weekKeyOfDay(first);
+    const firstMonth = `${first.slice(0, 7)}-01`;
+    return {
+      day: days30.map((day) => ({ key: day, value: day < first ? null : guestSum(`guest_${name}_visit`, (d) => d === day) })),
+      // 주별: 주간 방문자 (같은 브라우저는 주에 1번)
+      week: weeks12.map((w) => ({ key: w, value: w < firstWeek ? null : guestSum(`guest_${name}_weekly`, (d) => weekKeyOfDay(d) === w) })),
+      // 월별: 날마다 방문자의 합
+      month: months12.map((m) => ({ key: m, value: m < firstMonth ? null : guestSum(`guest_${name}_visit`, (d) => d.slice(0, 7) === m.slice(0, 7)) })),
+    };
+  };
+
   const guestTool = (name, actions) => ({
+    trend: trendOf(name),
     today: sumOf(`guest_${name}_visit`, (d) => d === today),
     yesterday: sumOf(`guest_${name}_visit`, (d) => d === yesterday),
     thisWeek: sumOf(`guest_${name}_weekly`, (d) => weekKeyOfDay(d) === thisWeek),
