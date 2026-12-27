@@ -156,10 +156,15 @@ export default function DashboardContainer({ classId }) {
       } catch {}
       return next;
     });
-  const { data: seatPlan, isLoading: isSeatLoading } = useFetchData(layoutMode === "seat" && classId ? `/api/seat/${classId}` : null);
+  // 저장한 자리가 있는지 알아야 '자리 배치' 버튼을 켤 수 있으므로 늘 불러온다 (작은 데이터)
+  const { data: seatPlan, isLoading: isSeatLoading } = useFetchData(classId ? `/api/seat/${classId}` : null);
   const seatLayout = seatPlan?.current?.layout ?? seatPlan?.layout ?? null;
   const seatAssignment = seatPlan?.current?.assignment ?? null;
-  const showSeats = layoutMode === "seat" && seatLayout && seatAssignment;
+  const hasSeat = Boolean(seatLayout && seatAssignment);
+  // 저장한 자리가 없으면 '자리 배치'를 못 누르고, 골라 두었어도 번호순으로 보인다
+  const seatDisabled = !isSeatLoading && !hasSeat;
+  const viewMode = seatDisabled ? "number" : layoutMode;
+  const showSeats = layoutMode === "seat" && hasSeat;
 
   // 빈 곳에서 끌어 네모로 묶어 고르기 (원래 선택에 더해짐), 빈 곳 클릭은 모두 해제
   const marquee = useMarqueeSelect({
@@ -236,11 +241,6 @@ export default function DashboardContainer({ classId }) {
           />
         ) : (
           <>
-            {layoutMode === "seat" && !isSeatLoading && (
-              <p className="mb-[12px] rounded-lg bg-orange-50 px-[12px] py-[8px] text-[0.95rem] text-orange-800">
-                아직 저장한 자리가 없어요. 도구 → 자리 바꾸기에서 자리를 저장하면 그 자리대로 보여요.
-              </p>
-            )}
           <div className="grid grid-cols-[repeat(auto-fill,160px)] justify-between gap-4 max-[543px]:justify-center">
             {studentsData.map((student) => {
               const level = levelMap?.[student.userId] ?? 1
@@ -272,10 +272,16 @@ export default function DashboardContainer({ classId }) {
                 key={m}
                 type="button"
                 role="tab"
-                aria-selected={layoutMode === m}
+                aria-selected={viewMode === m}
+                disabled={m === "seat" && seatDisabled}
+                title={m === "seat" && seatDisabled ? "자리 바꾸기에서 자리를 저장하면 볼 수 있어요" : undefined}
                 onClick={() => changeLayoutMode(m)}
                 className={`rounded-full px-[14px] py-[6px] text-[0.9rem] font-semibold ${
-                  layoutMode === m ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"
+                  viewMode === m
+                    ? "bg-orange-500 text-white"
+                    : m === "seat" && seatDisabled
+                      ? "cursor-not-allowed text-gray-300"
+                      : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
                 {label}
