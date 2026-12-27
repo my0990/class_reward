@@ -1,21 +1,30 @@
 'use client'
-// 학급 초기화: 항목 고르기 → [확인] → 경고 + 교사 비밀번호를 한 화면에서
-import { useState } from "react";
+// 학급 초기화 모달 (헤더 프로필 메뉴 '초기화'에서 연다): 항목 고르기 → [확인] → 경고 + 교사 비밀번호를 한 화면에서
+import { useEffect, useState } from "react";
 import { mutate } from "swr";
 import toast from "react-hot-toast";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { RESET_TARGETS } from "@/lib/class/resetTargets";
 import { resetClass } from "@/server-action/actions/class/classReset.action";
 
-export default function ClassReset({ classId }) {
-    const [step, setStep] = useState(null); // null | "pick" | "confirm"
+export default function ClassResetModal({ classId, open, onClose }) {
+    const [step, setStep] = useState("pick"); // "pick" | "confirm"
     const [picked, setPicked] = useState([]);
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
 
-    const open = () => { setPicked([]); setPassword(""); setError(""); setStep("pick"); };
-    const close = () => { if (!busy) setStep(null); };
+    // 열 때마다 처음부터
+    useEffect(() => {
+        if (open) { setPicked([]); setPassword(""); setError(""); setStep("pick"); }
+    }, [open]);
+    const close = () => { if (!busy) onClose(); };
+    useEffect(() => {
+        if (!open) return undefined;
+        const onKey = (e) => { if (e.key === "Escape") close(); };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    });
     const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     const chosen = RESET_TARGETS.filter((t) => picked.includes(t.id));
 
@@ -36,7 +45,7 @@ export default function ClassReset({ classId }) {
             if (res?.result) {
                 toast.success(res.message || "초기화했어요.");
                 mutate((key) => typeof key === "string" && key.includes(classId)); // 이 학급 화면 데이터 새로 불러오기
-                setStep(null);
+                onClose();
             } else {
                 setError(res?.message || "초기화하지 못했어요.");
                 setPassword("");
@@ -48,17 +57,10 @@ export default function ClassReset({ classId }) {
         }
     };
 
+    if (!open) return null;
     return (
         <>
-            <div className="mt-[40px] rounded-xl border border-red-200 p-4 max-w-[400px]">
-                <h3 className="font-bold text-red-600">학급 초기화</h3>
-                <p className="mt-1 text-sm text-gray-500">학생 계정, 퀘스트, 학급 온도계, 프로필 이미지를 골라서 처음 상태로 되돌립니다.</p>
-                <button type="button" onClick={open} className="mt-3 rounded-lg border border-red-400 px-3 py-1 text-sm text-red-500 hover:bg-red-50">
-                    초기화하기
-                </button>
-            </div>
-
-            {step && (
+            {(
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={close}>
                     <div className="w-full max-w-[440px] max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
                         {step === "pick" ? (

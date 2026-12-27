@@ -16,6 +16,7 @@ import { useNoticeBadge } from "@/hooks/useNoticeBadge";
 import { usePendingApprovals } from "@/hooks/usePendingApprovals";
 import { useRealNames } from "@/components/realNames/RealNamesProvider";
 import SnowToggleKkyul from "@/components/season/SnowToggleKkyul";
+import ClassResetModal from "@/components/teacher/ClassReset";
 export default function HeaderContainer({ classId }) {
     const pathname = usePathname();
     // kiosk route면 헤더 숨김 (기존 로직 유지)
@@ -44,6 +45,7 @@ export default function HeaderContainer({ classId }) {
 
     const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
     const [isUserInfoOpen, setIsUserInfoOpen] = useState(false);
+    const [isResetOpen, setIsResetOpen] = useState(false); // 학급 초기화 모달 (교사)
     const profileIconRef = useRef(null);
 
     const toggleHamburger = () => setIsHamburgerOpen((v) => !v);
@@ -126,7 +128,8 @@ export default function HeaderContainer({ classId }) {
 
             {isHamburgerOpen ? (
                 <DropDown badges={badges} role={role} userId={userId} displayName={displayName} money={money} navItems={navItems} currencyEmoji={currencyEmoji} settingHref={settingHref}
-                    currencyName={currencyName} />
+                    currencyName={currencyName}
+                    onReset={role === "teacher" ? () => { setIsHamburgerOpen(false); setIsResetOpen(true); } : null} />
             ) : null}
 
             {isUserInfoOpen ? (
@@ -144,8 +147,10 @@ export default function HeaderContainer({ classId }) {
                     role={role}
                     canAdmin={Boolean(userData?.canAdmin)}
                     adminActive={Boolean(userData?.adminActive)}
+                    onReset={role === "teacher" ? () => { setIsUserInfoOpen(false); setIsResetOpen(true); } : null}
                 />
             ) : null}
+            {role === "teacher" && <ClassResetModal classId={classId} open={isResetOpen} onClose={() => setIsResetOpen(false)} />}
         </>
     );
 }

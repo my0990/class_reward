@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useParams } from "next/navigation";
 import { useFetchData } from "@/hooks/useFetchData";
 import { switchClassPath } from "../utils/classPath";
-import { Cog6ToothIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
 import { NewBadge } from "./HeaderNav";
 
 function splitNavToSections(navItems) {
@@ -99,6 +99,7 @@ export default function DropDown({
   role,
   settingHref,
   badges = {},
+  onReset = null,
 }) {
   const pathname = usePathname();
   const params = useParams();
@@ -191,6 +192,14 @@ export default function DropDown({
               <div>설정</div>
             </div>
           </Link>
+          {onReset && (
+            <button type="button" onClick={onReset} className="block w-full py-[8px] text-left text-red-500">
+              <div className="flex items-center">
+                <ArrowPathIcon className="w-5 h-5 mr-2" />
+                <div>초기화</div>
+              </div>
+            </button>
+          )}
         </li>
 
         {/* 섹션형 메뉴 */}

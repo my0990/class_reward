@@ -4,7 +4,7 @@ import styles from "./userinfo.module.css";
 import { signOut } from "@/lib/auth/signOut";
 import { useRef, useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
-import { Cog6ToothIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
 import AdminModeItem from "./AdminModeItem";
 export default function UserInfo({
   open,
@@ -19,6 +19,7 @@ export default function UserInfo({
   role,
   canAdmin = false,
   adminActive = false,
+  onReset = null,
 }) {
   const dropDownRef = useRef(null);
   // 말풍선 위치: 프로필 사진 바로 아래, 꼬리가 사진 가운데를 가리키게 (화면 밖으로 나가지 않게)
@@ -109,6 +110,18 @@ export default function UserInfo({
               </div>
             </Link>
           </li>
+
+          {/* 학급 초기화 (교사만) */}
+          {onReset && (
+            <li className="border-t">
+              <button type="button" onClick={onReset} className="block w-full py-[1rem] px-[8px] pl-[14px] text-left text-red-500">
+                <div className="flex items-center">
+                  <ArrowPathIcon className="w-5 h-5 mr-2" />
+                  <div>초기화</div>
+                </div>
+              </button>
+            </li>
+          )}
 
           {/* 관리자 이메일로 로그인한 선생님만: 관리자 모드 (다시 로그인하지 않고 관리자 화면) */}
           {role === "teacher" && canAdmin && (
