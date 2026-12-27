@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { hashSync } from "bcryptjs";
 import { setupTestMongo, makeScope, seedStudent, seedClassData } from "@/test/helpers/testMongo";
+import { DEFAULT_PROFILE_URLS } from "@/config/defaultProfiles";
 
 vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
 
@@ -15,10 +16,10 @@ const col = (n) => mongo.db.collection(n);
 
 async function seed(s, prefix) {
   await users().insertOne({ _id: s.teacherObjectId, role: "teacher", email: `${prefix}@t.test`, passwordHash: hashSync(PW, 4) });
-  await seedClassData(mongo.db, s, { itemList: [{ itemId: "i1" }], studentAccounts: { 1: "생성됨", 2: "생성됨" }, seatPlan: { layout: {} } });
+  await seedClassData(mongo.db, s, { itemList: [{ itemId: "i1" }], studentAccounts: { 1: "생성됨", 2: "생성됨" }, seatPlan: { layout: {} }, profileImgStorage: { a: { url: "https://img/a.png", price: 10 } }, profileImgOrder: ["a"] });
   for (const n of [1, 2]) {
     const userId = `${prefix}${n}`;
-    await seedStudent(mongo.db, s, { userId, money: 50, exp: 30, titles: [{ id: "t" }], profileTitle: "용사", itemList: [{ itemId: "x" }] });
+    await seedStudent(mongo.db, s, { userId, money: 50, exp: 30, titles: [{ id: "t" }], profileTitle: "용사", itemList: [{ itemId: "x" }], profileImgStorage: { a: "https://img/a.png" }, profileUrl: n === 1 ? "https://img/a.png" : DEFAULT_PROFILE_URLS[0] });
     await users().insertOne({ userId, role: "student", teacher_id: s.teacherObjectId, classId: s.classObjectId });
     await col("history").insertOne({ userId, teacher_id: s.teacherObjectId, classId: s.classObjectId });
     await col("requests").insertOne({ userId, teacher_id: s.teacherObjectId, classId: s.classObjectId });
@@ -39,8 +40,8 @@ const reset = (targets, password = PW) => resetClassService({ teacher_id: scope.
 
 describe("학급 초기화", () => {
   it("비밀번호가 틀리면 아무것도 바꾸지 않음", async () => {
-    await expect(reset(["money"], "wrong")).rejects.toThrow();
-    expect((await col("user_data").findOne({ userId: "우리1" })).money).toBe(50);
+    await expect(reset(["quests"], "wrong")).rejects.toThrow("비밀번호");
+    expect(await col("quest").countDocuments({ classId: scope.classObjectId })).toBe(1);
   });
 
   it("고른 항목이 없거나 모르는 항목뿐이면 안내", async () => {
@@ -48,28 +49,31 @@ describe("학급 초기화", () => {
     await expect(reset(["drop_database"])).rejects.toThrow("골라");
   });
 
-  it("학생 화폐·경험치·칭호·아이템: 고른 것만, 우리 반만", async () => {
-    const r = await reset(["money", "titles"]);
-    expect(r.done.sort()).toEqual(["money", "titles"]);
-    const s = await col("user_data").findOne({ userId: "우리1" });
-    expect(s).toMatchObject({ money: 0, exp: 30, titles: [], profileTitle: "초보 오렌지" });
-    expect(s.itemList).toHaveLength(1);
-    expect((await col("user_data").findOne({ userId: "남의1" })).money).toBe(50);
-  });
-
-  it("학급 항목: 기록·퀘스트·온도계·상점·신청·자리", async () => {
-    await reset(["history", "quests", "thermometer", "market", "requests", "seat"]);
-    expect(await col("history").countDocuments({ classId: scope.classObjectId })).toBe(0);
+  it("퀘스트·온도계: 고른 것만, 우리 반만", async () => {
+    const r = await reset(["quests", "thermometer"]);
+    expect(r.done.sort()).toEqual(["quests", "thermometer"]);
     expect(await col("quest").countDocuments({ classId: scope.classObjectId })).toBe(0);
-    expect(await col("requests").countDocuments({ classId: scope.classObjectId })).toBe(0);
     const t = await col("thermometer").findOne({ classId: scope.classObjectId });
     expect(t).toMatchObject({ manualDegree: 0, donators: {}, requireCurrency: 100 });
-    const cd = await col("class_data").findOne({ classId: scope.classObjectId });
-    expect(cd.itemList).toEqual([]);
-    expect(cd.seatPlan).toBeUndefined();
-    // 다른 반은 그대로
-    expect(await col("history").countDocuments({ classId: other.classObjectId })).toBe(2);
+    expect((await col("user_data").findOne({ userId: "우리1" })).money).toBe(50); // 학생은 그대로
+    expect(await col("quest").countDocuments({ classId: other.classObjectId })).toBe(1);
     expect((await col("thermometer").findOne({ classId: other.classObjectId })).manualDegree).toBe(40);
+  });
+
+  it("예전 항목 이름(money 등)은 받지 않음", async () => {
+    await expect(reset(["money", "history"])).rejects.toThrow("골라");
+  });
+
+  it("프로필 이미지: 등록·구매 이미지를 지우고 산 이미지를 쓰던 학생은 기본 그림으로", async () => {
+    const r = await reset(["profileImages"]);
+    expect(r.counts.profileImages).toBe(1);
+    const cd = await col("class_data").findOne({ classId: scope.classObjectId });
+    expect(cd).toMatchObject({ profileImgStorage: {}, profileImgOrder: [] });
+    const s1 = await col("user_data").findOne({ userId: "우리1" });
+    expect(s1.profileImgStorage).toEqual({});
+    expect(DEFAULT_PROFILE_URLS).toContain(s1.profileUrl);
+    expect((await col("user_data").findOne({ userId: "우리2" })).profileUrl).toBe(DEFAULT_PROFILE_URLS[0]);
+    expect((await col("user_data").findOne({ userId: "남의1" })).profileUrl).toBe("https://img/a.png");
   });
 
   it("학생 계정 전체 삭제: 계정·기록·신청을 지우고 번호를 다시 만들 수 있게", async () => {

@@ -4,8 +4,7 @@ import { ObjectId } from "mongodb";
 import { connectDB } from "@/lib/mongodb";
 import { verifyTeacherPassword } from "@/lib/auth/teacherPassword";
 import { RESET_IDS } from "@/lib/class/resetTargets";
-
-const FIRST_TITLE = "초보 오렌지"; // 학생 계정을 만들 때의 처음 칭호 (account.service)
+import { DEFAULT_PROFILE_URLS } from "@/config/defaultProfiles";
 
 /**
  * @param {{ teacher_id: string, classId: string, password: string, targets: string[], now?: Date }} p
@@ -48,20 +47,27 @@ export async function resetClassService({ teacher_id, classId, password, targets
         await data.collection("thermometer").updateOne(scope, { $set: { donators: {}, updatedAt: now } }, opt);
         await data.collection("quest").updateMany(scope, { $set: { finished: [] } }, opt); // 퀘스트 완료한 학생 목록
         await data.collection("class_data").updateOne(scope, { $set: { studentAccounts: {} }, $unset: { seatPlan: "" } }, opt); // 번호 다시 만들 수 있게, 자리도 학생 기준이라 함께
-      } else {
-        const set = {};
-        if (has("money")) set.money = 0;
-        if (has("exp")) set.exp = 0;
-        if (has("titles")) Object.assign(set, { titles: [], profileTitle: FIRST_TITLE });
-        if (has("studentItems")) Object.assign(set, { itemList: [], inventory: [] });
-        if (Object.keys(set).length) counts.studentsUpdated = (await data.collection("user_data").updateMany(students, { $set: set }, opt)).modifiedCount;
       }
-      if (has("history")) counts.history = (await data.collection("history").deleteMany(scope, opt)).deletedCount;
       if (has("quests")) counts.quests = (await data.collection("quest").deleteMany(scope, opt)).deletedCount;
       if (has("thermometer")) await data.collection("thermometer").updateOne(scope, { $set: { manualDegree: 0, donators: {}, updatedAt: now } }, opt);
-      if (has("market")) await data.collection("class_data").updateOne(scope, { $set: { itemList: [] } }, opt);
-      if (has("requests")) counts.requests = (await data.collection("requests").deleteMany(scope, opt)).deletedCount;
-      if (has("seat")) await data.collection("class_data").updateOne(scope, { $unset: { seatPlan: "" } }, opt);
+      if (has("profileImages")) {
+        // 학급에 등록한 이미지(상점)와 학생이 산 이미지를 지우고, 산 이미지를 쓰던 학생은 기본 귤 그림으로
+        await data.collection("class_data").updateOne(scope, { $set: { profileImgStorage: {}, profileImgOrder: [] } }, opt);
+        await data.collection("user_data").updateMany(students, { $set: { profileImgStorage: {} } }, opt);
+        const custom = await data
+          .collection("user_data")
+          .find({ ...students, profileUrl: { $nin: DEFAULT_PROFILE_URLS } }, { session, projection: { _id: 1 } })
+          .toArray();
+        if (custom.length) {
+          await data.collection("user_data").bulkWrite(
+            custom.map((s) => ({
+              updateOne: { filter: { _id: s._id }, update: { $set: { profileUrl: DEFAULT_PROFILE_URLS[Math.floor(Math.random() * DEFAULT_PROFILE_URLS.length)] } } },
+            })),
+            opt
+          );
+        }
+        counts.profileImages = custom.length;
+      }
     });
   } finally {
     await session.endSession();
