@@ -89,9 +89,9 @@ describe("createStudentAccountService (학생 계정 생성)", () => {
     expect(await users().countDocuments()).toBe(0);
   });
 
-  it("고유 별명이 없는 학급은 만들 수 없다", async () => {
+  it("학생 아이디 앞부분(uniqueNickname)이 없는 학급은 만들 수 없다", async () => {
     await seedClassData(mongo.db, scope, { uniqueNickname: null });
-    await expect(create([1])).rejects.toThrow("고유 별명");
+    await expect(create([1])).rejects.toThrow("아이디 앞부분");
   });
 
   it("다른 교사의 학급에는 만들 수 없다", async () => {
