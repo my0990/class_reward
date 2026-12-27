@@ -62,14 +62,14 @@ export default function SurveyPrompt({ classId }) {
     }
     if (readHide()) return undefined;
     let alive = true;
-    // 화면이 다 뜬 뒤 조금 있다가 (바로 가리지 않게)
-    const t = setTimeout(async () => {
-      const s = await getSurveyStatus().catch(() => null);
-      if (alive && s?.result && !s.answered && !readHide()) setShow(true);
-    }, 2500);
+    // 기다리지 않고 바로 (답했는지 서버에 확인되는 대로)
+    getSurveyStatus()
+      .catch(() => null)
+      .then((s) => {
+        if (alive && s?.result && !s.answered && !readHide()) setShow(true);
+      });
     return () => {
       alive = false;
-      clearTimeout(t);
     };
   }, [onHome]);
 
