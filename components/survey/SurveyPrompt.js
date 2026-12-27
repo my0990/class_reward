@@ -144,7 +144,6 @@ function SurveyForm({ onDone, onCancel }) {
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-6 pt-8 sm:px-10 sm:pt-10">
         <h2 className="text-[1.4rem] font-extrabold text-gray-800 sm:text-[1.7rem]">🍊 {SURVEY_TITLE}</h2>
         <p className="mt-1 text-gray-600">{SURVEY_SUBTITLE}</p>
-        <p className="mt-1 text-sm text-gray-400">의견은 뀰을 고치는 데만 쓰고, 다른 곳에 공개하지 않아요.</p>
 
         {/* 좋 · 아 · 바 카드 */}
         <ol className="mt-7 flex flex-col gap-5">
