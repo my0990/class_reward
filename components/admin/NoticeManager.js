@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -21,6 +21,18 @@ export default function NoticeManager({ notices }) {
   const [pending, startTransition] = useTransition();
   const [editingId, setEditingId] = useState(null); // null = 새 공지
   const [form, setForm] = useState(EMPTY);
+  // 내용 칸: 글이 길어지면 저절로 늘어나고, 오른쪽 아래 모서리를 끌어서 더 늘릴 수도 있다
+  const contentRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    if (!form.content) {
+      el.style.height = ""; // 등록 후 비우면 처음 크기로
+      return;
+    }
+    // 늘리기만 한다 (선생님이 끌어서 크게 해 둔 높이는 줄이지 않음)
+    if (el.scrollHeight > el.clientHeight) el.style.height = `${el.scrollHeight + 2}px`;
+  }, [form.content]);
 
   function run(action, { onOk } = {}) {
     startTransition(async () => {
@@ -81,7 +93,8 @@ export default function NoticeManager({ notices }) {
           onChange={(e) => setForm({ ...form, title: e.target.value })}
         />
         <textarea
-          className="textarea textarea-bordered w-full min-h-[200px] text-base"
+          ref={contentRef}
+          className="textarea textarea-bordered w-full min-h-[200px] resize-y text-base leading-relaxed"
           placeholder={"내용 (줄바꿈이 그대로 보입니다)\n링크: [보일 글](주소) — 주소는 https://…, /tools/dodge 처럼 사이트 안, ~/?survey=open 처럼 학급 대시보드 기준"}
           maxLength={CONTENT_MAX}
           value={form.content}
