@@ -12,6 +12,7 @@ import PwdSection from "./components/PwdSection";
 import { updateProfile, updatePassword } from "@/server-action/actions/setting/setting.action";
 import { updateCurrencyName } from "@/server-action/actions/class/classSetting.action";
 import ClassSection from "./components/ClassSection";
+import ClassReset from "@/components/teacher/ClassReset";
 import KioskDevicesSection from "./components/KioskDevicesSection";
 import WithdrawModal from "@/components/teacher/WithdrawModal";
 export default function SettingContainer() {
@@ -181,7 +182,12 @@ export default function SettingContainer() {
                             </div>
                         )
                             : tab === "kiosk" ? <KioskDevicesSection classId={classId} />
-                            : <ClassSection {...{ currencyEmoji, currencyName, currencyData, setCurrencyData, onCurrencyChange, onCurrencySubmit }} />}
+                            : (
+                                <div>
+                                    <ClassSection {...{ currencyEmoji, currencyName, currencyData, setCurrencyData, onCurrencyChange, onCurrencySubmit }} />
+                                    <ClassReset classId={classId} />
+                                </div>
+                            )}
                 </div>
             </div>
             <WithdrawModal modalId={modalId} setModalId={setModalId} />

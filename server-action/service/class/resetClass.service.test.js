@@ -1,0 +1,86 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { hashSync } from "bcryptjs";
+import { setupTestMongo, makeScope, seedStudent, seedClassData } from "@/test/helpers/testMongo";
+
+vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
+
+const { resetClassService } = await import("./resetClass.service.js");
+
+const mongo = setupTestMongo();
+const scope = makeScope();
+const other = makeScope(); // 다른 교사의 학급 (건드리면 안 됨)
+const PW = "teacher-pw";
+const users = () => mongo.client.db("user").collection("users");
+const col = (n) => mongo.db.collection(n);
+
+async function seed(s, prefix) {
+  await users().insertOne({ _id: s.teacherObjectId, role: "teacher", email: `${prefix}@t.test`, passwordHash: hashSync(PW, 4) });
+  await seedClassData(mongo.db, s, { itemList: [{ itemId: "i1" }], studentAccounts: { 1: "생성됨", 2: "생성됨" }, seatPlan: { layout: {} } });
+  for (const n of [1, 2]) {
+    const userId = `${prefix}${n}`;
+    await seedStudent(mongo.db, s, { userId, money: 50, exp: 30, titles: [{ id: "t" }], profileTitle: "용사", itemList: [{ itemId: "x" }] });
+    await users().insertOne({ userId, role: "student", teacher_id: s.teacherObjectId, classId: s.classObjectId });
+    await col("history").insertOne({ userId, teacher_id: s.teacherObjectId, classId: s.classObjectId });
+    await col("requests").insertOne({ userId, teacher_id: s.teacherObjectId, classId: s.classObjectId });
+  }
+  await col("quest").insertOne({ teacher_id: s.teacherObjectId, classId: s.classObjectId, finished: [`${prefix}1`] });
+  await col("thermometer").insertOne({ teacher_id: s.teacherObjectId, classId: s.classObjectId, manualDegree: 40, donators: { [`${prefix}1`]: 10 }, requireCurrency: 100 });
+}
+
+beforeEach(async () => {
+  await users().deleteMany({});
+  await mongo.client.db("user").collection("login_attempts").deleteMany({});
+  for (const n of ["user_data", "class_data", "history", "requests", "quest", "thermometer"]) await col(n).deleteMany({});
+  await seed(scope, "우리");
+  await seed(other, "남의");
+});
+
+const reset = (targets, password = PW) => resetClassService({ teacher_id: scope.teacher_id, classId: scope.classId, password, targets });
+
+describe("학급 초기화", () => {
+  it("비밀번호가 틀리면 아무것도 바꾸지 않음", async () => {
+    await expect(reset(["money"], "wrong")).rejects.toThrow();
+    expect((await col("user_data").findOne({ userId: "우리1" })).money).toBe(50);
+  });
+
+  it("고른 항목이 없거나 모르는 항목뿐이면 안내", async () => {
+    await expect(reset([])).rejects.toThrow("골라");
+    await expect(reset(["drop_database"])).rejects.toThrow("골라");
+  });
+
+  it("학생 화폐·경험치·칭호·아이템: 고른 것만, 우리 반만", async () => {
+    const r = await reset(["money", "titles"]);
+    expect(r.done.sort()).toEqual(["money", "titles"]);
+    const s = await col("user_data").findOne({ userId: "우리1" });
+    expect(s).toMatchObject({ money: 0, exp: 30, titles: [], profileTitle: "초보 오렌지" });
+    expect(s.itemList).toHaveLength(1);
+    expect((await col("user_data").findOne({ userId: "남의1" })).money).toBe(50);
+  });
+
+  it("학급 항목: 기록·퀘스트·온도계·상점·신청·자리", async () => {
+    await reset(["history", "quests", "thermometer", "market", "requests", "seat"]);
+    expect(await col("history").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    expect(await col("quest").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    expect(await col("requests").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    const t = await col("thermometer").findOne({ classId: scope.classObjectId });
+    expect(t).toMatchObject({ manualDegree: 0, donators: {}, requireCurrency: 100 });
+    const cd = await col("class_data").findOne({ classId: scope.classObjectId });
+    expect(cd.itemList).toEqual([]);
+    expect(cd.seatPlan).toBeUndefined();
+    // 다른 반은 그대로
+    expect(await col("history").countDocuments({ classId: other.classObjectId })).toBe(2);
+    expect((await col("thermometer").findOne({ classId: other.classObjectId })).manualDegree).toBe(40);
+  });
+
+  it("학생 계정 전체 삭제: 계정·기록·신청을 지우고 번호를 다시 만들 수 있게", async () => {
+    await reset(["students"]);
+    expect(await col("user_data").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    expect(await users().countDocuments({ classId: scope.classObjectId, role: "student" })).toBe(0);
+    expect(await col("history").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    expect(await col("requests").countDocuments({ classId: scope.classObjectId })).toBe(0);
+    expect((await col("class_data").findOne({ classId: scope.classObjectId })).studentAccounts).toEqual({});
+    expect((await col("quest").findOne({ classId: scope.classObjectId })).finished).toEqual([]); // 퀘스트는 남고 완료 학생만 비움
+    expect((await col("thermometer").findOne({ classId: scope.classObjectId })).donators).toEqual({});
+    expect(await users().countDocuments({ classId: other.classObjectId, role: "student" })).toBe(2);
+  });
+});
