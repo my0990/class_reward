@@ -381,14 +381,14 @@ function NewItemForm({ emoji, busy, onSubmit }) {
                 value={name}
                 maxLength={FLEA_LIMITS.NAME_MAX}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-[4px] w-full rounded-lg bg-slate-800 px-[12px] py-[9px] outline-none ring-1 ring-slate-600 focus:ring-amber-400"
+                className="mt-[4px] w-full rounded-lg bg-slate-800 px-[12px] py-[9px] text-right outline-none ring-1 ring-slate-600 focus:ring-amber-400"
             />
             <label className="mt-[10px] block text-[0.85rem] text-slate-300">설명 (선택)</label>
             <input
                 value={desc}
                 maxLength={FLEA_LIMITS.DESC_MAX}
                 onChange={(e) => setDesc(e.target.value)}
-                className="mt-[4px] w-full rounded-lg bg-slate-800 px-[12px] py-[9px] outline-none ring-1 ring-slate-600 focus:ring-amber-400"
+                className="mt-[4px] w-full rounded-lg bg-slate-800 px-[12px] py-[9px] text-right outline-none ring-1 ring-slate-600 focus:ring-amber-400"
             />
             <label className="mt-[10px] block text-[0.85rem] text-slate-300">
                 가격 {emoji} <span className="ml-[4px] text-[0.75rem] text-slate-500">({r.label})</span>
