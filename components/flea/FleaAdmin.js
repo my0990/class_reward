@@ -1,5 +1,6 @@
 'use client'
-// 선생님 알뜰시장 관리: 단계 바꾸기(닫힘 → 준비 → 시작 → 마감), 물건·신청 보기, 물건 내리기, 시장 비우기
+// 선생님 알뜰시장 관리: 단계 바꾸기(닫힘 → 준비 → 시작 → 마감)
+// 탭: 아이템 관리(물건·신청 보기, 내리기, 시장 비우기) / 기록(학생들의 구매 신청·거래·환불)
 import { useState } from "react";
 import { mutate } from "swr";
 import toast from "react-hot-toast";
@@ -25,6 +26,7 @@ export default function FleaAdmin({ classId }) {
     const [busy, setBusy] = useState(false);
     const [picked, setPicked] = useState(null);
     const [confirmClear, setConfirmClear] = useState(false);
+    const [tab, setTab] = useState("items"); // items | log
     const emoji = classData?.currencyEmoji ?? "🪙";
 
     const run = async (fn, ok) => {
@@ -92,6 +94,29 @@ export default function FleaAdmin({ classId }) {
                 </div>
             </div>
 
+            {/* 탭: 아이템 관리 / 기록 */}
+            <div className="mb-[12px] inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10" role="tablist">
+                {[
+                    ["items", "아이템 관리"],
+                    ["log", `기록 ${data.log?.length ?? 0}`],
+                ].map(([k, label]) => (
+                    <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === k}
+                        onClick={() => setTab(k)}
+                        className={`rounded-full px-[16px] py-[6px] text-[0.9rem] font-semibold ${tab === k ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"}`}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+
+            {tab === "log" ? (
+                <TeacherLog log={data.log ?? []} emoji={emoji} name={name} />
+            ) : (
+            <>
             {/* 요약 */}
             <section className="grid grid-cols-2 gap-[8px] sm:grid-cols-4">
                 {[
@@ -146,6 +171,9 @@ export default function FleaAdmin({ classId }) {
                 )}
             </div>
 
+            </>
+            )}
+
             {/* 물건 자세히 */}
             {cur && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-[16px]" onClick={() => setPicked(null)}>
@@ -197,6 +225,95 @@ export default function FleaAdmin({ classId }) {
                         </div>
                     </div>
                 </div>
+            )}
+        </div>
+    );
+}
+
+const REASON = {
+    buyer: "학생이 취소",
+    seller: "판 학생이 거절",
+    priceChanged: "가격 변경",
+    removed: "물건 내림",
+    phase: "단계 변경",
+    soldToOther: "다른 학생에게 팔림",
+    cleared: "시장 비우기",
+    sellerGone: "판 학생 계정 삭제",
+    buyerGone: "산 학생 계정 삭제",
+};
+const LOG_FILTERS = [
+    ["all", "전체"],
+    ["accepted", "거래 완료"],
+    ["pending", "신청 중"],
+    ["refund", "취소·환불"],
+];
+const kindOf = (r) => (r.status === "accepted" ? "accepted" : r.status === "pending" ? "pending" : "refund");
+const fmtDate = (d) => {
+    if (!d) return "";
+    const t = new Date(d);
+    return `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+};
+
+// 학생들의 구매 신청 · 거래 · 취소/환불 기록 (최신순)
+function TeacherLog({ log, emoji, name }) {
+    const [filter, setFilter] = useState("all");
+    const who = (p) => (p ? `${p.number ? `${p.number}번 ` : ""}${name(p.id, p.nick)}` : "");
+    const count = (k) => (k === "all" ? log.length : log.filter((r) => kindOf(r) === k).length);
+    const shown = filter === "all" ? log : log.filter((r) => kindOf(r) === filter);
+    const CHIP = {
+        accepted: ["거래 완료", "bg-emerald-500"],
+        pending: ["신청 중", "bg-amber-500"],
+        refund: ["취소·환불", "bg-sky-500"],
+    };
+    return (
+        <div>
+            <div className="mb-[10px] flex justify-end">
+                <div className="inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10" role="tablist" aria-label="기록 종류">
+                    {LOG_FILTERS.map(([k, label]) => (
+                        <button
+                            key={k}
+                            type="button"
+                            role="tab"
+                            aria-selected={filter === k}
+                            onClick={() => setFilter(k)}
+                            className={`rounded-full px-[12px] py-[5px] text-[0.85rem] font-semibold ${filter === k ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"}`}
+                        >
+                            {label} <span className={filter === k ? "text-white/80" : "text-gray-400"}>{count(k)}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+            {shown.length === 0 ? (
+                <div className="rounded-2xl bg-white py-[60px] text-center text-gray-500 shadow-sm ring-1 ring-black/5">{log.length === 0 ? "아직 기록이 없어요." : "이 종류의 기록이 없어요."}</div>
+            ) : (
+                <ul className="divide-y divide-orange-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
+                    {shown.map((r) => {
+                        const k = kindOf(r);
+                        return (
+                            <li key={r._id} className="flex items-center gap-[12px] px-[14px] py-[10px]">
+                                <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.3rem] ring-1 ring-orange-200">{r.itemIcon}</span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="flex items-center gap-[6px]">
+                                        <span className={`shrink-0 rounded-full px-[7px] py-[1px] text-[0.68rem] font-bold text-white ${CHIP[k][1]}`}>{CHIP[k][0]}</span>
+                                        <span className="truncate font-bold">{r.itemName}</span>
+                                    </span>
+                                    <span className="block truncate text-[0.8rem] text-gray-500">
+                                        산 학생 {who(r.buyer)} · 판 학생 {who(r.seller)}
+                                        {k === "refund" ? ` · ${REASON[r.reason] ?? "취소"}` : ""}
+                                    </span>
+                                </span>
+                                <span className="shrink-0 text-right">
+                                    <span className={`block whitespace-nowrap font-bold ${k === "refund" ? "text-gray-400 line-through" : "text-orange-600"}`}>
+                                        {emoji} {Number(r.price ?? 0).toLocaleString("ko-KR")}
+                                    </span>
+                                    <span className="block text-[0.72rem] text-gray-400">
+                                        {k === "pending" ? `신청 ${fmtDate(r.createdAt)}` : fmtDate(r.decidedAt ?? r.createdAt)}
+                                    </span>
+                                </span>
+                            </li>
+                        );
+                    })}
+                </ul>
             )}
         </div>
     );
