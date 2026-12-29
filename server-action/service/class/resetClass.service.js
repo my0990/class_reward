@@ -53,6 +53,8 @@ export async function resetClassService({ teacher_id, classId, password, targets
           opt
         );
         await data.collection("requests").deleteMany(scope, opt);
+        await data.collection("flea_items").deleteMany(scope, opt); // 알뜰시장 (학생이 모두 없어지므로 환불할 사람도 없음)
+        await data.collection("flea_requests").deleteMany(scope, opt);
         await data.collection("thermometer").updateOne(scope, { $set: { donators: {}, updatedAt: now } }, opt);
         await data.collection("quest").updateMany(scope, { $set: { finished: [], pending: [] } }, opt); // 퀘스트 완료·대기 학생 목록
         // 번호를 다시 만들 수 있게. 자리 배치는 책상 배치(layout)만 남기고 학생이 들어간 자리·기록·조건은 지운다

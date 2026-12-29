@@ -163,6 +163,8 @@ export async function purgeClassService({ teacherObjectId, classObjectId }) {
       removed.quests = (await data.collection("quest").deleteMany(scope, { session })).deletedCount;
       removed.thermometer = (await data.collection("thermometer").deleteMany(scope, { session })).deletedCount;
       removed.requests = (await data.collection("requests").deleteMany(scope, { session })).deletedCount;
+      removed.flea = (await data.collection("flea_items").deleteMany(scope, { session })).deletedCount;
+      await data.collection("flea_requests").deleteMany(scope, { session });
       removed.kioskDevices = (await userDb.collection("kiosk_devices").deleteMany(scope, { session })).deletedCount;
       removed.kiosk = (
         await userDb.collection("kiosk_pwd_attempts").deleteMany({ teacher_id: teacherObjectId, userId: { $in: userIds } }, { session })

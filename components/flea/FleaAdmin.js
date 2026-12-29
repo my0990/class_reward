@@ -59,7 +59,7 @@ export default function FleaAdmin({ classId }) {
 
     const changePhase = (p) => {
         if (p === phase) return;
-        const warn = phase === "open" && pending > 0 ? `\n대기 중인 구매 신청 ${pending}건은 취소돼요.` : "";
+        const warn = phase === "open" && pending > 0 ? `\n대기 중인 구매 신청 ${pending}건은 취소되고 돈은 돌려줘요.` : "";
         if (!window.confirm(`알뜰시장을 '${PHASE_INFO[p].label}' 단계로 바꿀까요?${warn}`)) return;
         run(() => setFleaPhase({ classId, phase: p }), `'${PHASE_INFO[p].label}' 단계로 바꿨어요.`);
     };
@@ -129,7 +129,7 @@ export default function FleaAdmin({ classId }) {
             <div className="mt-[16px] flex justify-end">
                 {confirmClear ? (
                     <div className="flex items-center gap-[8px] rounded-xl bg-red-50 px-[12px] py-[8px] text-[0.9rem]">
-                        <span>물건과 신청을 모두 지울까요? (오간 돈과 거래 기록은 그대로)</span>
+                        <span>시장을 비울까요? 대기 중인 신청은 환불되고, 학생들이 산 물건(내 가방)과 기록은 남아요.</span>
                         <button type="button" onClick={() => setConfirmClear(false)} className="rounded-lg px-[10px] py-[4px] ring-1 ring-gray-300">
                             취소
                         </button>
@@ -188,7 +188,7 @@ export default function FleaAdmin({ classId }) {
                                     type="button"
                                     disabled={busy}
                                     onClick={async () => {
-                                        if (!window.confirm(`'${cur.name}'을(를) 내릴까요? 들어온 신청은 취소돼요.`)) return;
+                                        if (!window.confirm(`'${cur.name}'을(를) 내릴까요? 들어온 신청은 취소되고 돈은 돌려줘요.`)) return;
                                         if (await run(() => teacherRemoveFleaItem({ classId, itemId: cur._id }), "물건을 내렸어요.")) setPicked(null);
                                     }}
                                     className="rounded-lg px-[12px] py-[6px] text-red-500 ring-1 ring-red-300 hover:bg-red-50"

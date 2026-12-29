@@ -7,6 +7,7 @@ export const MAX_CLASS_NUMBER = 40;
 export { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/studentPassword";
 import { DEFAULT_STUDENT_PASSWORD } from "@/lib/auth/studentPassword";
 import { DEFAULT_PROFILE_URLS } from "@/config/defaultProfiles";
+import { fleaOnStudentDeleted } from "@/server-action/service/flea/flea.service";
 
 /**
  * 학생 계정 생성
@@ -223,6 +224,7 @@ export async function deleteStudentAccountService({ student, teacher_id, classId
 
       await userDb.collection("kiosk_pwd_attempts").deleteMany({ teacher_id: teacherObjectId, userId }, { session });
       await data.collection("requests").deleteMany({ ...scope, userId }, { session }); // 승인 요청
+      await fleaOnStudentDeleted({ scope, userId, session }); // 알뜰시장: 팔던 물건 내리고 받은 신청 환불
 
       const classNumber = studentData?.classNumber;
       if (Number.isInteger(classNumber)) {

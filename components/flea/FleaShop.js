@@ -1,7 +1,8 @@
 'use client'
 // 학생 알뜰시장 화면 — 게임 상점처럼
 // - 모든 물건을 글자 목록으로 (판매 중 → 팔린 것), 누르면 오른쪽에 자세히 (휴대폰은 아래에서 올라오는 창)
-// - 남의 물건: 눌러서 [구매 신청] / [신청 취소]  (돈은 판 친구가 수락할 때 빠짐)
+// - 남의 물건: 눌러서 [구매 신청] / [신청 취소]  (신청할 때 돈이 빠지고, 취소·거절되면 돌려받음)
+// - 탭: 시장 / 내 가방(산 물건) / 기록
 // - 내 물건: 눌러서 가격 바꾸기·내리기, 들어온 신청 [수락] / [거절]
 // - 준비 단계에서만 [+ 물건 올리기]
 import { useEffect, useState } from "react";
@@ -33,6 +34,7 @@ export default function FleaShop({ classId }) {
     const { data: user } = useFetchData("/api/user", { refreshInterval: interval, revalidateOnFocus: true });
     const [open, setOpen] = useState(null); // { type: "item"|"mine"|"new", item }
     const [busy, setBusy] = useState(false);
+    const [tab, setTab] = useState("market"); // market | bag | log
     const wide = useWide();
 
     const emoji = classData?.currencyEmoji ?? "🪙";
@@ -69,7 +71,7 @@ export default function FleaShop({ classId }) {
                 onPrice={(price) => act(() => updateFleaPrice({ itemId: cur._id, price }), "가격을 바꿨어요.", { close: false })}
                 onRemove={() => act(() => removeFleaItem({ itemId: cur._id }), "물건을 내렸어요.")}
                 onAccept={(requestId) => act(() => acceptFleaRequest({ requestId }), "거래 완료! 돈이 들어왔어요 🎉", { close: false })}
-                onReject={(requestId) => act(() => rejectFleaRequest({ requestId }), "신청을 거절했어요.", { close: false })}
+                onReject={(requestId) => act(() => rejectFleaRequest({ requestId }), "신청을 거절했어요. 친구에게 돈이 돌아갔어요.", { close: false })}
             />
         ) : (
             <ItemDetail
@@ -79,8 +81,8 @@ export default function FleaShop({ classId }) {
                 emoji={emoji}
                 money={user?.money ?? 0}
                 busy={busy}
-                onRequest={() => act(() => requestFleaBuy({ itemId: cur._id }), "구매 신청 완료! 판 친구가 수락하면 거래돼요.", { close: false })}
-                onCancel={(requestId) => act(() => cancelFleaRequest({ requestId }), "신청을 취소했어요.", { close: false })}
+                onRequest={() => act(() => requestFleaBuy({ itemId: cur._id }), "구매 신청 완료! 판 친구가 수락하면 내 가방에 들어와요.", { close: false })}
+                onCancel={(requestId) => act(() => cancelFleaRequest({ requestId }), "신청을 취소하고 돌려받았어요.", { close: false })}
             />
         );
 
@@ -92,7 +94,7 @@ export default function FleaShop({ classId }) {
                 ) : isError || !data ? (
                     <div className="py-[80px] text-center text-stone-500">{error?.message || "알뜰시장을 불러오지 못했어요."}</div>
                 ) : (
-                    <Shop {...{ data, user, emoji, setOpen, pick, selectedId: cur?._id ?? (open?.type === "new" ? "new" : null), panel: wide ? panel : null, wide }} />
+                    <Shop {...{ data, user, emoji, setOpen, pick, selectedId: cur?._id ?? (open?.type === "new" ? "new" : null), panel: wide ? panel : null, wide, tab, setTab }} />
                 )}
             </div>
 
@@ -115,7 +117,7 @@ function useWide() {
     return wide;
 }
 
-function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
+function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, setTab }) {
     const { phase, items } = data;
     const banner = BANNER[phase] ?? BANNER.off;
     const myIncoming = items.filter((i) => i.mine && i.status === "selling").reduce((n, i) => n + i.requests.length, 0);
@@ -160,7 +162,36 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
                 {banner.text}
             </div>
 
-            <div className={`mt-[20px] ${wide ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-[16px]" : ""}`}>
+            {/* 탭: 시장 / 내 가방 / 기록 */}
+            <div className="mt-[16px] inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-orange-200" role="tablist">
+                {[
+                    ["market", "🏪 시장"],
+                    ["bag", `🎒 내 가방${data.bag?.length ? ` ${data.bag.length}` : ""}`],
+                    ["log", "📜 기록"],
+                ].map(([k, label]) => (
+                    <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === k}
+                        onClick={() => setTab(k)}
+                        className={`rounded-full px-[14px] py-[6px] text-[0.9rem] font-bold ${tab === k ? "bg-orange-500 text-white" : "text-stone-600 hover:bg-orange-50"}`}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+
+            {tab === "bag" ? (
+                <div className="mt-[14px]">
+                    <BagView bag={data.bag ?? []} emoji={emoji} />
+                </div>
+            ) : tab === "log" ? (
+                <div className="mt-[14px]">
+                    <LogView log={data.log ?? []} emoji={emoji} />
+                </div>
+            ) : (
+            <div className={`mt-[14px] ${wide ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-[16px]" : ""}`}>
                 {/* 왼쪽: 글자 목록 */}
                 <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
                     <div className={`${ROW_GRID} border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70`}>
@@ -195,8 +226,9 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
                     </aside>
                 )}
             </div>
+            )}
             <p className="mt-[24px] text-center text-[0.75rem] text-stone-500">
-                구매 신청을 해도 돈은 바로 빠지지 않아요. 판 친구가 수락하는 순간 돈이 옮겨져요.
+                구매 신청을 하면 돈이 바로 빠져요. 신청을 취소하거나 판 친구가 거절하면 돌려받아요.
             </p>
         </>
     );
@@ -312,10 +344,10 @@ function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
                 ) : item.myRequestId ? (
                     <>
                         <div className="mb-[10px] rounded-xl bg-emerald-500/15 py-[10px] text-center text-emerald-700 ring-1 ring-emerald-400/40">
-                            구매 신청 완료! 판 친구가 수락하기를 기다려요.
+                            구매 신청 완료! {emoji} {fmt(item.price)}을(를) 맡겨 두었어요. 판 친구가 수락하기를 기다려요.
                         </div>
                         <button type="button" disabled={busy} onClick={() => onCancel(item.myRequestId)} className={`${bigBtn} bg-stone-200 text-stone-700 shadow-[0_3px_0_#a8a29e]`}>
-                            신청 취소
+                            신청 취소 (돌려받기)
                         </button>
                     </>
                 ) : (
@@ -324,6 +356,7 @@ function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
                             <span>{`내 돈 ${emoji} ${fmt(money)}`}</span>
                             <span>신청한 친구 {item.requestCount}명</span>
                         </div>
+                        <p className="mb-[8px] text-center text-[0.78rem] text-stone-500">신청하면 {emoji} {fmt(item.price)}이(가) 바로 빠져요. 취소하거나 거절되면 돌려받아요.</p>
                         <button
                             type="button"
                             disabled={busy || money < item.price}
@@ -487,5 +520,130 @@ function NewItemForm({ emoji, busy, onSubmit }) {
                 올리기
             </button>
         </form>
+    );
+}
+
+// 내 가방: 산 물건을 게임 인벤토리처럼 칸에 (빈 칸도 보여 줌)
+function BagView({ bag, emoji }) {
+    const [picked, setPicked] = useState(null);
+    const slots = Math.max(12, Math.ceil(bag.length / 6) * 6);
+    const cur = bag.find((b) => b._id === picked) ?? null;
+    return (
+        <div className="mx-auto max-w-[680px] rounded-2xl bg-gradient-to-b from-amber-100 to-orange-100 p-[14px] shadow-inner ring-2 ring-orange-300">
+            <div className="mb-[10px] flex items-center justify-between">
+                <span className="font-black text-orange-900">🎒 내 가방</span>
+                <span className="text-[0.8rem] text-orange-900/60">산 물건 {bag.length}개</span>
+            </div>
+            <div className="grid grid-cols-4 gap-[8px] sm:grid-cols-6">
+                {Array.from({ length: slots }, (_, i) => {
+                    const it = bag[i];
+                    if (!it) return <div key={i} className="aspect-square rounded-xl border-2 border-dashed border-orange-200 bg-orange-50/60" />;
+                    const r = rarityOf(it.price);
+                    return (
+                        <button
+                            key={it._id}
+                            type="button"
+                            onClick={() => setPicked(it._id === picked ? null : it._id)}
+                            title={it.name}
+                            className={`relative flex aspect-square flex-col items-center justify-center rounded-xl bg-white ring-2 transition hover:-translate-y-[2px] ${r.ring} ${
+                                picked === it._id ? "shadow-[0_0_0_3px_#f97316]" : "shadow-sm"
+                            }`}
+                        >
+                            <span className="text-[2rem] leading-none">{it.icon}</span>
+                            <span className="mt-[4px] w-full truncate px-[4px] text-center text-[0.7rem] font-bold text-stone-700">{it.name}</span>
+                        </button>
+                    );
+                })}
+            </div>
+            {cur ? (
+                <div className="mt-[12px] flex items-center gap-[12px] rounded-xl bg-white p-[12px] ring-1 ring-orange-200">
+                    <span className="text-[2.4rem]">{cur.icon}</span>
+                    <div className="min-w-0 flex-1">
+                        <div className="truncate font-black">{cur.name}</div>
+                        {cur.desc && <div className="truncate text-[0.8rem] text-stone-500">{cur.desc}</div>}
+                        <div className="text-[0.8rem] text-stone-500">
+                            {cur.seller.number ? `${cur.seller.number}번 ` : ""}
+                            {cur.seller.nick}에게 {emoji} {fmt(cur.price)}에 샀어요 · {fmtDate(cur.soldAt)}
+                        </div>
+                    </div>
+                </div>
+            ) : bag.length === 0 ? (
+                <p className="mt-[12px] text-center text-[0.85rem] text-orange-900/60">아직 산 물건이 없어요. 시장에서 마음에 드는 물건을 찾아보세요!</p>
+            ) : (
+                <p className="mt-[12px] text-center text-[0.8rem] text-orange-900/60">물건을 누르면 누구에게 샀는지 보여요.</p>
+            )}
+        </div>
+    );
+}
+
+const REASON = {
+    buyer: "내가 취소",
+    seller: "판 친구가 거절",
+    priceChanged: "가격이 바뀜",
+    removed: "물건을 내림",
+    phase: "시장 단계가 바뀜",
+    soldToOther: "다른 친구에게 팔림",
+    cleared: "시장을 비움",
+    sellerGone: "판 친구가 없어짐",
+};
+const fmtDate = (d) => {
+    if (!d) return "";
+    const t = new Date(d);
+    return `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+};
+const who = (p) => (p ? `${p.number ? `${p.number}번 ` : ""}${p.nick}` : "");
+
+// 내 기록: 구매 신청(돈 빠짐) · 구매 완료 · 환불 · 판매
+function LogView({ log, emoji }) {
+    if (log.length === 0) return <div className="rounded-2xl bg-white py-[60px] text-center text-stone-500 ring-1 ring-orange-200">아직 기록이 없어요.</div>;
+    return (
+        <ul className="divide-y divide-orange-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
+            {log.map((r) => {
+                let title;
+                let chip;
+                let amount;
+                if (r.role === "seller") {
+                    title = `${who(r.buyer)}에게 팔았어요`;
+                    chip = ["판매", "bg-emerald-500"];
+                    amount = +r.price;
+                } else if (r.status === "pending") {
+                    title = `${who(r.seller)}에게 구매 신청 · 수락을 기다려요`;
+                    chip = ["신청 중", "bg-amber-500"];
+                    amount = -r.price;
+                } else if (r.status === "accepted") {
+                    title = `${who(r.seller)}에게 샀어요`;
+                    chip = ["구매", "bg-orange-500"];
+                    amount = -r.price;
+                } else {
+                    title = `환불 · ${REASON[r.reason] ?? "신청이 끝남"}`;
+                    chip = ["환불", "bg-sky-500"];
+                    amount = null; // 빠졌다가 돌려받음
+                }
+                return (
+                    <li key={r._id} className="flex items-center gap-[12px] px-[14px] py-[10px]">
+                        <span className="flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.3rem] ring-1 ring-orange-200">{r.itemIcon}</span>
+                        <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-[6px]">
+                                <Tag cls={`${chip[1]} text-white`}>{chip[0]}</Tag>
+                                <span className="truncate font-bold">{r.itemName}</span>
+                            </span>
+                            <span className="block truncate text-[0.78rem] text-stone-500">
+                                {title} · {fmtDate(r.decidedAt ?? r.createdAt)}
+                            </span>
+                        </span>
+                        <span className={`shrink-0 whitespace-nowrap text-right font-black ${amount === null ? "text-sky-600" : amount > 0 ? "text-emerald-600" : "text-red-500"}`}>
+                            {amount === null ? (
+                                <>
+                                    <span className="block text-[0.7rem] font-bold">돌려받음</span>
+                                    {emoji} {fmt(r.price)}
+                                </>
+                            ) : (
+                                `${amount > 0 ? "+" : "-"}${emoji} ${fmt(Math.abs(amount))}`
+                            )}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
     );
 }
