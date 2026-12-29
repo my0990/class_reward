@@ -137,6 +137,7 @@ export default function FleaAdmin({ classId }) {
             {/* 물건 목록 (학생 화면과 같은 글자 목록) */}
             <section className="mt-[16px]">
                 <FleaList
+                    maxHeight="60vh"
                     items={items}
                     emoji={emoji}
                     teacher

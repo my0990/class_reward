@@ -194,9 +194,12 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
                     <LogView log={data.log ?? []} emoji={emoji} />
                 </div>
             ) : (
-            <div className={`mt-[14px] ${wide ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-[16px]" : ""}`}>
+            // 넓은 화면: 목록과 자세한 화면을 화면 높이에 맞춰 같은 높이로, 목록은 안에서 스크롤
+            <div className={`mt-[14px] ${wide ? "grid h-[calc(100dvh-360px)] min-h-[420px] grid-cols-[minmax(0,1fr)_380px] gap-[16px]" : ""}`}>
                 {/* 왼쪽: 글자 목록 */}
                 <FleaList
+                    fill={wide}
+                    maxHeight={wide ? undefined : "70dvh"}
                     items={visible}
                     emoji={emoji}
                     selectedId={selectedId}
@@ -206,7 +209,7 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
 
                 {/* 오른쪽: 자세한 화면 (넓은 화면) */}
                 {wide && (
-                    <aside className="sticky top-[16px] rounded-2xl border-2 border-orange-300 bg-[#fffaf3] p-[20px] shadow-[0_0_30px_rgba(249,115,22,0.18)]">
+                    <aside className="h-full overflow-y-auto overscroll-contain rounded-2xl border-2 border-orange-300 bg-[#fffaf3] p-[20px] shadow-[0_0_30px_rgba(249,115,22,0.18)]">
                         {panel ?? (
                             <div className="py-[60px] text-center text-stone-500">
                                 <div className="text-[2.5rem]" aria-hidden="true">👈</div>

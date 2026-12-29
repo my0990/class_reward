@@ -52,18 +52,19 @@ function FleaRow({ item, emoji, selected, onClick, teacher, sellerLabel }) {
 }
 
 
-export default function FleaList({ items, emoji, selectedId, onPick, emptyText, teacher = false, sellerLabelOf, sellerTitle = "파는 친구" }) {
+// fill: 부모 높이를 꽉 채우고 목록만 안에서 스크롤 / maxHeight: 이 높이를 넘으면 목록만 스크롤 (예: "60vh")
+export default function FleaList({ items, emoji, selectedId, onPick, emptyText, teacher = false, sellerLabelOf, sellerTitle = "파는 친구", fill = false, maxHeight }) {
     return (
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
-            <div className={`${ROW_GRID} border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70`}>
+        <div className={`flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200 ${fill ? "h-full" : ""}`}>
+            <div className={`${ROW_GRID} shrink-0 border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70`}>
                 <span>이름 ({items.length}개)</span>
                 <span className="text-center">가격</span>
                 <span className="text-right">{sellerTitle}</span>
             </div>
             {items.length === 0 ? (
-                <div className="py-[60px] text-center text-stone-500">{emptyText}</div>
+                <div className="flex-1 py-[60px] text-center text-stone-500">{emptyText}</div>
             ) : (
-                <ul className="divide-y divide-orange-100">
+                <ul className={`divide-y divide-orange-100 overflow-y-auto overscroll-contain ${fill ? "min-h-0 flex-1" : ""}`} style={maxHeight ? { maxHeight } : undefined}>
                     {items.map((it) => (
                         <li key={it._id}>
                             <FleaRow
