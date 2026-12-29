@@ -164,9 +164,8 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
                 {/* 왼쪽: 글자 목록 */}
                 <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
                     <div className={`${ROW_GRID} border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70`}>
-                        <span>이름 ({visible.length}개)</span>
-                        <span className="text-right">가격</span>
-                        <span className="hidden sm:block">설명</span>
+                        <span className="text-center">이름 ({visible.length}개)</span>
+                        <span className="text-center">가격</span>
                         <span className="text-right">파는 친구</span>
                     </div>
                     {visible.length === 0 ? (
@@ -203,10 +202,9 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
     );
 }
 
-// 목록 한 줄: 이름 · 가격 · 설명 · 파는 친구(번호 별명)
-// 좁은 화면(640px 미만)에서는 설명 칸을 숨긴다
+// 목록 한 줄: 이름 · 가격 (가운데 정렬) · 파는 친구(번호 별명)
 const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_72px_minmax(0,96px)] items-center gap-[10px] sm:grid-cols-[minmax(0,1.3fr)_80px_minmax(0,1.4fr)_minmax(0,1fr)]";
+    "grid grid-cols-[minmax(0,1fr)_76px_minmax(0,104px)] items-center gap-[8px] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]";
 
 function FleaRow({ item, emoji, selected, onClick }) {
     const r = rarityOf(item.price);
@@ -222,13 +220,13 @@ function FleaRow({ item, emoji, selected, onClick }) {
             } ${sold ? "opacity-55" : ""}`}
         >
             {/* 이름 (그림 + 표시) */}
-            <span className="flex min-w-0 items-center gap-[10px]">
-                <span className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.3rem] ring-2 ${r.ring}`}>
+            <span className="flex min-w-0 items-center justify-center gap-[10px]">
+                <span className={`hidden h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.3rem] ring-2 sm:flex ${r.ring}`}>
                     {item.icon}
                 </span>
                 <span className="min-w-0">
-                    <span className={`block truncate font-bold ${sold ? "line-through decoration-2" : ""}`}>{item.name}</span>
-                    <span className="flex flex-wrap gap-[4px]">
+                    <span className={`block truncate text-center font-bold ${sold ? "line-through decoration-2" : ""}`}>{item.name}</span>
+                    <span className="flex flex-wrap justify-center gap-[4px]">
                         {item.mine && <Tag cls="bg-orange-500 text-white">내 물건</Tag>}
                         {incoming > 0 && <Tag cls="bg-red-500 text-white">신청 {incoming}</Tag>}
                         {item.myRequestId && <Tag cls="bg-emerald-500 text-white">신청함</Tag>}
@@ -238,11 +236,9 @@ function FleaRow({ item, emoji, selected, onClick }) {
                 </span>
             </span>
             {/* 가격 */}
-            <span className="whitespace-nowrap text-right font-black text-orange-600">
+            <span className="whitespace-nowrap text-center font-black text-orange-600">
                 {emoji} {fmt(sold ? item.soldPrice ?? item.price : item.price)}
             </span>
-            {/* 설명 */}
-            <span className="hidden truncate text-[0.85rem] text-stone-500 sm:block">{item.desc || "-"}</span>
             {/* 파는 친구 */}
             <span className="truncate text-right text-[0.85rem] text-stone-600">{seller}</span>
         </button>
