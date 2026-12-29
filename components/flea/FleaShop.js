@@ -1,10 +1,10 @@
 'use client'
 // 학생 알뜰시장 화면 — 게임 상점처럼
-// - 모든 물건을 한 목록에 (판매 중 → 팔린 것)
+// - 모든 물건을 글자 목록으로 (판매 중 → 팔린 것), 누르면 오른쪽에 자세히 (휴대폰은 아래에서 올라오는 창)
 // - 남의 물건: 눌러서 [구매 신청] / [신청 취소]  (돈은 판 친구가 수락할 때 빠짐)
 // - 내 물건: 눌러서 가격 바꾸기·내리기, 들어온 신청 [수락] / [거절]
 // - 준비 단계에서만 [+ 물건 올리기]
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { mutate } from "swr";
 import toast from "react-hot-toast";
 import { AnimatePresence, motion } from "framer-motion";
@@ -14,7 +14,6 @@ import { FLEA_ICONS, FLEA_LIMITS, PHASE_INFO } from "@/lib/flea/fleaConfig";
 import {
     createFleaItem, updateFleaPrice, removeFleaItem, requestFleaBuy, cancelFleaRequest, acceptFleaRequest, rejectFleaRequest,
 } from "@/server-action/actions/flea/flea.action";
-import FleaItemCard from "./FleaItemCard";
 import { rarityOf } from "./fleaRarity";
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
@@ -34,6 +33,7 @@ export default function FleaShop({ classId }) {
     const { data: user } = useFetchData("/api/user", { refreshInterval: interval, revalidateOnFocus: true });
     const [open, setOpen] = useState(null); // { type: "item"|"mine"|"new", item }
     const [busy, setBusy] = useState(false);
+    const wide = useWide();
 
     const emoji = classData?.currencyEmoji ?? "🪙";
     const refresh = () => Promise.all([mutate(fleaKey), mutate("/api/user")]);
@@ -54,6 +54,36 @@ export default function FleaShop({ classId }) {
         }
     };
 
+    const pick = (it) => setOpen({ type: it.mine ? "mine" : "item", item: it });
+    const cur = open && data ? (open.type === "new" ? null : data.items.find((i) => i._id === open.item._id) ?? open.item) : null;
+    const panel =
+        !open || !data ? null : open.type === "new" ? (
+            <NewItemForm emoji={emoji} busy={busy} onSubmit={(v) => act(() => createFleaItem(v), "물건을 올렸어요!")} />
+        ) : open.type === "mine" ? (
+            <MineDetail
+                key={cur._id}
+                item={cur}
+                phase={data.phase}
+                emoji={emoji}
+                busy={busy}
+                onPrice={(price) => act(() => updateFleaPrice({ itemId: cur._id, price }), "가격을 바꿨어요.", { close: false })}
+                onRemove={() => act(() => removeFleaItem({ itemId: cur._id }), "물건을 내렸어요.")}
+                onAccept={(requestId) => act(() => acceptFleaRequest({ requestId }), "거래 완료! 돈이 들어왔어요 🎉", { close: false })}
+                onReject={(requestId) => act(() => rejectFleaRequest({ requestId }), "신청을 거절했어요.", { close: false })}
+            />
+        ) : (
+            <ItemDetail
+                key={cur._id}
+                item={cur}
+                phase={data.phase}
+                emoji={emoji}
+                money={user?.money ?? 0}
+                busy={busy}
+                onRequest={() => act(() => requestFleaBuy({ itemId: cur._id }), "구매 신청 완료! 판 친구가 수락하면 거래돼요.", { close: false })}
+                onCancel={(requestId) => act(() => cancelFleaRequest({ requestId }), "신청을 취소했어요.", { close: false })}
+            />
+        );
+
     return (
         <div className="min-h-[calc(100dvh-64px)] bg-orange-50 bg-[radial-gradient(circle_at_1px_1px,rgba(234,88,12,0.14)_1px,transparent_0)] bg-[length:22px_22px] pb-[48px] text-stone-800">
             <div className="mx-auto max-w-[1100px] px-[16px] pt-[20px]">
@@ -62,45 +92,30 @@ export default function FleaShop({ classId }) {
                 ) : isError || !data ? (
                     <div className="py-[80px] text-center text-stone-500">{error?.message || "알뜰시장을 불러오지 못했어요."}</div>
                 ) : (
-                    <Shop {...{ data, user, emoji, setOpen }} />
+                    <Shop {...{ data, user, emoji, setOpen, pick, selectedId: cur?._id ?? (open?.type === "new" ? "new" : null), panel: wide ? panel : null, wide }} />
                 )}
             </div>
 
-            <AnimatePresence>
-                {open && data && (
-                    <Sheet onClose={() => !busy && setOpen(null)}>
-                        {open.type === "new" ? (
-                            <NewItemForm emoji={emoji} busy={busy} onSubmit={(v) => act(() => createFleaItem(v), "물건을 올렸어요!")} />
-                        ) : open.type === "mine" ? (
-                            <MineDetail
-                                item={data.items.find((i) => i._id === open.item._id) ?? open.item}
-                                phase={data.phase}
-                                emoji={emoji}
-                                busy={busy}
-                                onPrice={(price) => act(() => updateFleaPrice({ itemId: open.item._id, price }), "가격을 바꿨어요.")}
-                                onRemove={() => act(() => removeFleaItem({ itemId: open.item._id }), "물건을 내렸어요.")}
-                                onAccept={(requestId) => act(() => acceptFleaRequest({ requestId }), "거래 완료! 돈이 들어왔어요 🎉")}
-                                onReject={(requestId) => act(() => rejectFleaRequest({ requestId }), "신청을 거절했어요.", { close: false })}
-                            />
-                        ) : (
-                            <ItemDetail
-                                item={data.items.find((i) => i._id === open.item._id) ?? open.item}
-                                phase={data.phase}
-                                emoji={emoji}
-                                money={user?.money ?? 0}
-                                busy={busy}
-                                onRequest={() => act(() => requestFleaBuy({ itemId: open.item._id }), "구매 신청 완료! 판 친구가 수락하면 거래돼요.")}
-                                onCancel={(requestId) => act(() => cancelFleaRequest({ requestId }), "신청을 취소했어요.")}
-                            />
-                        )}
-                    </Sheet>
-                )}
-            </AnimatePresence>
+            {/* 좁은 화면(휴대폰)에서는 자세한 화면을 아래에서 올라오는 창으로 */}
+            <AnimatePresence>{!wide && panel && <Sheet onClose={() => !busy && setOpen(null)}>{panel}</Sheet>}</AnimatePresence>
         </div>
     );
 }
 
-function Shop({ data, user, emoji, setOpen }) {
+// 768px 이상이면 목록 오른쪽에 자세한 화면
+function useWide() {
+    const [wide, setWide] = useState(true);
+    useEffect(() => {
+        const mq = window.matchMedia("(min-width: 768px)");
+        const on = () => setWide(mq.matches);
+        on();
+        mq.addEventListener("change", on);
+        return () => mq.removeEventListener("change", on);
+    }, []);
+    return wide;
+}
+
+function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
     const { phase, items } = data;
     const banner = BANNER[phase] ?? BANNER.off;
     const myIncoming = items.filter((i) => i.mine && i.status === "selling").reduce((n, i) => n + i.requests.length, 0);
@@ -145,30 +160,88 @@ function Shop({ data, user, emoji, setOpen }) {
                 {banner.text}
             </div>
 
-            {visible.length === 0 ? (
-                <div className="py-[80px] text-center text-stone-500">
-                    {phase === "off" ? "선생님이 알뜰시장을 열면 여기에 물건이 보여요." : phase === "prep" ? "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요!" : "올라온 물건이 없어요."}
+            <div className={`mt-[20px] ${wide ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-[16px]" : ""}`}>
+                {/* 왼쪽: 글자 목록 */}
+                <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
+                    <div className="flex items-center justify-between border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70">
+                        <span>물건 {visible.length}개</span>
+                        <span>가격</span>
+                    </div>
+                    {visible.length === 0 ? (
+                        <div className="py-[60px] text-center text-stone-500">
+                            {phase === "off" ? "선생님이 알뜰시장을 열면 여기에 물건이 보여요." : phase === "prep" ? "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요!" : "올라온 물건이 없어요."}
+                        </div>
+                    ) : (
+                        <ul className="divide-y divide-orange-100">
+                            {visible.map((it) => (
+                                <li key={it._id}>
+                                    <FleaRow item={it} emoji={emoji} selected={selectedId === it._id} onClick={() => pick(it)} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
-            ) : (
-                <div className="mt-[20px] grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-[14px]">
-                    {visible.map((it) => (
-                        <FleaItemCard
-                            key={it._id}
-                            item={it}
-                            currencyEmoji={emoji}
-                            badge={it.mine && it.status === "selling" && it.requests.length ? it.requests.length : it.myRequestId ? "신청함" : null}
-                            badgeTone={it.myRequestId ? "green" : "red"}
-                            onClick={() => setOpen({ type: it.mine ? "mine" : "item", item: it })}
-                        />
-                    ))}
-                </div>
-            )}
+
+                {/* 오른쪽: 자세한 화면 (넓은 화면) */}
+                {wide && (
+                    <aside className="sticky top-[16px] rounded-2xl border-2 border-orange-300 bg-[#fffaf3] p-[20px] shadow-[0_0_30px_rgba(249,115,22,0.18)]">
+                        {panel ?? (
+                            <div className="py-[60px] text-center text-stone-500">
+                                <div className="text-[2.5rem]" aria-hidden="true">👈</div>
+                                <div className="mt-[8px]">물건을 누르면 여기에 자세히 보여요.</div>
+                            </div>
+                        )}
+                    </aside>
+                )}
+            </div>
             <p className="mt-[24px] text-center text-[0.75rem] text-stone-500">
                 구매 신청을 해도 돈은 바로 빠지지 않아요. 판 친구가 수락하는 순간 돈이 옮겨져요.
             </p>
         </>
     );
 }
+
+// 목록 한 줄: 그림 · 이름(설명) · 판 친구 · 표시 · 가격
+function FleaRow({ item, emoji, selected, onClick }) {
+    const r = rarityOf(item.price);
+    const sold = item.status === "sold";
+    const incoming = item.mine && !sold ? item.requests.length : 0;
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={`flex w-full items-center gap-[12px] px-[14px] py-[10px] text-left transition ${
+                selected ? "bg-orange-100 shadow-[inset_4px_0_0_#f97316]" : "hover:bg-orange-50"
+            } ${sold ? "opacity-55" : ""}`}
+        >
+            <span className={`flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.5rem] ring-2 ${r.ring}`}>
+                {item.icon}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-[6px]">
+                    <span className={`truncate font-bold ${sold ? "line-through decoration-2" : ""}`}>{item.name}</span>
+                    {item.mine && <Tag cls="bg-orange-500 text-white">내 물건</Tag>}
+                    {incoming > 0 && <Tag cls="bg-red-500 text-white">신청 {incoming}</Tag>}
+                    {item.myRequestId && <Tag cls="bg-emerald-500 text-white">신청함</Tag>}
+                    {item.boughtByMe && <Tag cls="bg-emerald-500 text-white">내가 삼</Tag>}
+                    {sold && !item.boughtByMe && <Tag cls="bg-stone-400 text-white">판매 완료</Tag>}
+                </span>
+                <span className="block truncate text-[0.78rem] text-stone-500">
+                    {item.sellerNick}
+                    {item.desc ? ` · ${item.desc}` : ""}
+                </span>
+            </span>
+            <span className="shrink-0 text-right">
+                <span className="block font-black text-orange-600">
+                    {emoji} {fmt(sold ? item.soldPrice ?? item.price : item.price)}
+                </span>
+                <span className={`mt-[2px] inline-block rounded px-[5px] text-[0.6rem] font-black tracking-wider ${r.band}`}>{r.label}</span>
+            </span>
+        </button>
+    );
+}
+
+const Tag = ({ cls, children }) => <span className={`shrink-0 rounded-full px-[7px] py-[1px] text-[0.68rem] font-bold ${cls}`}>{children}</span>;
 
 function Sheet({ children, onClose }) {
     return (
