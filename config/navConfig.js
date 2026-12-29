@@ -155,7 +155,7 @@ export const studentNav = [
 
 ];
 
-// 알뜰시장 학급(lib/flea/fleaConfig.js FLEA_CLASSES)에만 보이는 메뉴
+// 알뜰시장 학급(lib/flea/fleaConfig.js isFleaClass)에만 보이는 메뉴
 export const studentFleaNav = {
   key: "flea",
   label: "🏪 알뜰시장",

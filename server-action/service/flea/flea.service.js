@@ -39,8 +39,8 @@ async function dbs() {
 
 /** 이 학급이 알뜰시장을 쓸 수 있는지 확인하고 지금 단계를 돌려준다 */
 async function loadPhase(data, scope, session) {
-  const cd = await data.collection("class_data").findOne(scope, { session, projection: { uniqueNickname: 1, fleaMarket: 1 } });
-  if (!cd || !isFleaClass(cd.uniqueNickname)) fail("이 학급은 알뜰시장을 쓸 수 없어요.");
+  const cd = await data.collection("class_data").findOne(scope, { session, projection: { classId: 1, uniqueNickname: 1, fleaMarket: 1 } });
+  if (!cd || !isFleaClass(cd)) fail("이 학급은 알뜰시장을 쓸 수 없어요.");
   return FLEA_PHASES.includes(cd.fleaMarket?.phase) ? cd.fleaMarket.phase : "off";
 }
 
@@ -48,8 +48,8 @@ async function loadPhase(data, scope, session) {
 export async function isFleaEnabledService({ teacher_id, classId }) {
   const scope = toScope({ teacher_id, classId });
   const { data } = await dbs();
-  const cd = await data.collection("class_data").findOne(scope, { projection: { uniqueNickname: 1 } });
-  return Boolean(cd && isFleaClass(cd.uniqueNickname));
+  const cd = await data.collection("class_data").findOne(scope, { projection: { classId: 1, uniqueNickname: 1 } });
+  return Boolean(cd && isFleaClass(cd));
 }
 
 const cancelPending = (reqs, filter, reason, now, session) =>
