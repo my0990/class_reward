@@ -593,12 +593,45 @@ const fmtDate = (d) => {
 };
 const who = (p) => (p ? `${p.number ? `${p.number}번 ` : ""}${p.nick}` : "");
 
-// 내 기록: 구매 신청(돈 빠짐) · 구매 완료 · 환불 · 판매
+// 기록 종류: 구매(내가 산 것) · 판매(내가 판 것) · 신청(기다리는 중이거나 환불된 신청)
+const logKind = (r) => (r.role === "seller" ? "sell" : r.status === "accepted" ? "buy" : "request");
+const LOG_FILTERS = [
+    ["all", "전체"],
+    ["buy", "구매"],
+    ["sell", "판매"],
+    ["request", "신청"],
+];
+
+// 내 기록: 구매 신청(돈 빠짐) · 구매 완료 · 환불 · 판매 — 오른쪽 위에서 종류별로 골라 보기
 function LogView({ log, emoji }) {
-    if (log.length === 0) return <div className="rounded-2xl bg-white py-[60px] text-center text-stone-500 ring-1 ring-orange-200">아직 기록이 없어요.</div>;
+    const [filter, setFilter] = useState("all");
+    const count = (k) => (k === "all" ? log.length : log.filter((r) => logKind(r) === k).length);
+    const shown = filter === "all" ? log : log.filter((r) => logKind(r) === filter);
     return (
+        <div>
+            <div className="mb-[10px] flex justify-end">
+                <div className="inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-orange-200" role="tablist" aria-label="기록 종류">
+                    {LOG_FILTERS.map(([k, label]) => (
+                        <button
+                            key={k}
+                            type="button"
+                            role="tab"
+                            aria-selected={filter === k}
+                            onClick={() => setFilter(k)}
+                            className={`rounded-full px-[12px] py-[5px] text-[0.85rem] font-bold ${filter === k ? "bg-orange-500 text-white" : "text-stone-600 hover:bg-orange-50"}`}
+                        >
+                            {label} <span className={filter === k ? "text-white/80" : "text-stone-400"}>{count(k)}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+            {shown.length === 0 ? (
+                <div className="rounded-2xl bg-white py-[60px] text-center text-stone-500 ring-1 ring-orange-200">
+                    {log.length === 0 ? "아직 기록이 없어요." : "이 종류의 기록이 없어요."}
+                </div>
+            ) : (
         <ul className="divide-y divide-orange-100 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
-            {log.map((r) => {
+            {shown.map((r) => {
                 let title;
                 let chip;
                 let amount;
@@ -645,5 +678,7 @@ function LogView({ log, emoji }) {
                 );
             })}
         </ul>
+            )}
+        </div>
     );
 }
