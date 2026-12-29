@@ -211,7 +211,7 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
                 {wide && (
                     <aside className="h-full overflow-y-auto overscroll-contain rounded-2xl border-2 border-orange-300 bg-[#fffaf3] p-[20px] shadow-[0_0_30px_rgba(249,115,22,0.18)]">
                         {panel ?? (
-                            <div className="py-[60px] text-center text-stone-500">
+                            <div className="flex h-full flex-col items-center justify-center text-center text-stone-500">
                                 <div className="text-[2.5rem]" aria-hidden="true">👈</div>
                                 <div className="mt-[8px]">물건을 누르면 여기에 자세히 보여요.</div>
                             </div>
