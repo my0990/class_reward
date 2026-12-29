@@ -17,6 +17,7 @@ import {
 } from "@/server-action/actions/flea/flea.action";
 import { rarityOf } from "./fleaRarity";
 import FleaList, { Tag } from "./FleaList";
+import RefreshButton from "@/components/ui/common/RefreshButton";
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
 
@@ -95,7 +96,7 @@ export default function FleaShop({ classId }) {
                 ) : isError || !data ? (
                     <div className="py-[80px] text-center text-stone-500">{error?.message || "알뜰시장을 불러오지 못했어요."}</div>
                 ) : (
-                    <Shop {...{ data, user, emoji, setOpen, pick, selectedId: cur?._id ?? (open?.type === "new" ? "new" : null), panel: wide ? panel : null, wide, tab, setTab }} />
+                    <Shop {...{ data, user, emoji, setOpen, pick, selectedId: cur?._id ?? (open?.type === "new" ? "new" : null), panel: wide ? panel : null, wide, tab, setTab, refresh }} />
                 )}
             </div>
 
@@ -118,7 +119,7 @@ function useWide() {
     return wide;
 }
 
-function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, setTab }) {
+function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, setTab, refresh }) {
     const { phase, items } = data;
     const banner = BANNER[phase] ?? BANNER.off;
     const myIncoming = items.filter((i) => i.mine && i.status === "selling").reduce((n, i) => n + i.requests.length, 0);
@@ -142,6 +143,7 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
                             내 물건에 구매 신청 {myIncoming}건!
                         </span>
                     )}
+                    <RefreshButton onClick={refresh} />
                     <div className="flex items-center gap-[6px] rounded-full bg-white px-[14px] py-[6px] shadow-sm ring-1 ring-orange-300">
                         <span>{emoji}</span>
                         <span className="font-black text-orange-600">{fmt(user?.money)}</span>

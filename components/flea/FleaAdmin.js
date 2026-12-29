@@ -9,6 +9,7 @@ import { FLEA_PHASES, PHASE_INFO } from "@/lib/flea/fleaConfig";
 import { setFleaPhase, teacherRemoveFleaItem, clearFleaMarket } from "@/server-action/actions/flea/flea.action";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 import FleaList from "./FleaList";
+import RefreshButton from "@/components/ui/common/RefreshButton";
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
 const PHASE_STYLE = {
@@ -72,6 +73,7 @@ export default function FleaAdmin({ classId }) {
             <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[12px]">
                 <h1 className="text-[1.6rem] font-bold sm:text-[2.5rem]">알뜰시장 🏪</h1>
                 <div className="flex items-center gap-[8px]">
+                    <RefreshButton onClick={() => mutate(key)} className="mr-[8px]" />
                     <span className="text-[0.9rem] font-semibold text-gray-600">진행 단계</span>
                     <div className="inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10" role="tablist" aria-label="진행 단계">
                         {FLEA_PHASES.map((p) => (
