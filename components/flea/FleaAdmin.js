@@ -46,8 +46,9 @@ export default function FleaAdmin({ classId }) {
         }
     };
 
-    if (isLoading) return <div className="py-10 text-center text-gray-500">불러오는 중...</div>;
-    if (isError || !data) return <div className="py-10 text-center text-gray-500">{error?.message || "알뜰시장을 불러오지 못했어요."}</div>;
+    const title = <h1 className="mb-[16px] text-[1.6rem] font-bold sm:text-[2.5rem]">알뜰시장 🏪</h1>;
+    if (isLoading) return <>{title}<div className="py-10 text-center text-gray-500">불러오는 중...</div></>;
+    if (isError || !data) return <>{title}<div className="py-10 text-center text-gray-500">{error?.message || "알뜰시장을 불러오지 못했어요."}</div></>;
 
     const { phase, items } = data;
     // 신청자·판매자 이름: 실명 보기가 켜져 있으면 실명
@@ -67,34 +68,34 @@ export default function FleaAdmin({ classId }) {
 
     return (
         <div>
-            {/* 단계 */}
-            <section className="rounded-2xl bg-white p-[16px] shadow-sm ring-1 ring-black/5">
-                <div className="flex flex-wrap items-center justify-between gap-[8px]">
-                    <h2 className="text-[1.15rem] font-bold">진행 단계</h2>
-                    <span className={`rounded-full px-[12px] py-[4px] text-[0.85rem] font-bold text-white ${PHASE_STYLE[phase]}`}>지금: {PHASE_INFO[phase].label}</span>
+            {/* 제목 + 오른쪽 위: 진행 단계 */}
+            <div className="mb-[16px] flex flex-wrap items-center justify-between gap-[12px]">
+                <h1 className="text-[1.6rem] font-bold sm:text-[2.5rem]">알뜰시장 🏪</h1>
+                <div className="flex items-center gap-[8px]">
+                    <span className="text-[0.9rem] font-semibold text-gray-600">진행 단계</span>
+                    <div className="inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10" role="tablist" aria-label="진행 단계">
+                        {FLEA_PHASES.map((p) => (
+                            <button
+                                key={p}
+                                type="button"
+                                role="tab"
+                                aria-selected={p === phase}
+                                disabled={busy}
+                                title={PHASE_INFO[p].desc}
+                                onClick={() => changePhase(p)}
+                                className={`rounded-full px-[14px] py-[6px] text-[0.9rem] font-semibold transition ${
+                                    p === phase ? `${PHASE_STYLE[p]} text-white` : "text-gray-600 hover:bg-gray-100"
+                                }`}
+                            >
+                                {PHASE_INFO[p].label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
-                <div className="mt-[12px] grid grid-cols-2 gap-[8px] sm:grid-cols-4">
-                    {FLEA_PHASES.map((p, i) => (
-                        <button
-                            key={p}
-                            type="button"
-                            disabled={busy}
-                            onClick={() => changePhase(p)}
-                            className={`rounded-xl p-[12px] text-left ring-2 transition ${
-                                p === phase ? "bg-orange-50 ring-orange-500" : "bg-gray-50 ring-transparent hover:ring-gray-300"
-                            }`}
-                        >
-                            <div className="font-bold">
-                                {i + 1}. {PHASE_INFO[p].label}
-                            </div>
-                            <div className="mt-[2px] text-[0.8rem] text-gray-500">{PHASE_INFO[p].desc}</div>
-                        </button>
-                    ))}
-                </div>
-            </section>
+            </div>
 
             {/* 관리 화면 ↔ 학생 화면 미리보기 */}
-            <div className="mt-[16px] inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10">
+            <div className="inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10">
                 {[
                     [false, "관리 화면"],
                     [true, "학생 화면 미리보기"],
