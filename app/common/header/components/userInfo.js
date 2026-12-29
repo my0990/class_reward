@@ -76,7 +76,7 @@ export default function UserInfo({
         {/* 말풍선 꼬리 */}
         <span className={styles.tail} style={{ left: pos?.arrow ?? BUBBLE_W - 40 }} aria-hidden="true" />
         <div className="flex items-center justify-between text-[1rem]">
-          <div className="py-[1rem] px-[8px] ml-[8px]">
+          <div className="py-[0.75rem] px-[8px]">
             <span className="font-bold">{role === "teacher" ? "선생님" : `${displayName || userId}님`}</span>, 환영합니다
           </div>
 
@@ -91,7 +91,7 @@ export default function UserInfo({
         </div>
 
         <ul>
-          <li className="pb-[1rem] px-[16px] border-b-2">
+          <li className="mb-[4px] px-[8px] pb-[0.75rem] border-b-2">
             <div className="flex items-center">
               <div className="mr-3">{currencyEmoji}</div>
               <div>{money} {currencyName}</div>
@@ -101,7 +101,7 @@ export default function UserInfo({
           <li>
             <Link prefetch={false}
               href={settingHref}
-              className="block py-[1rem] px-[8px] ml-[6px]"
+              className="block rounded-lg px-[8px] py-[0.75rem] hover:bg-gray-50"
               onClick={onClose}
             >
               <div className="flex items-center">
@@ -114,7 +114,7 @@ export default function UserInfo({
           {/* 학급 초기화 (교사만) */}
           {onReset && (
             <li className="border-t">
-              <button type="button" onClick={onReset} className="block w-full py-[1rem] px-[8px] pl-[14px] text-left text-red-500">
+              <button type="button" onClick={onReset} className="block w-full rounded-lg px-[8px] py-[0.75rem] text-left text-red-500 hover:bg-red-50">
                 <div className="flex items-center">
                   <ArrowPathIcon className="w-5 h-5 mr-2" />
                   <div>초기화</div>

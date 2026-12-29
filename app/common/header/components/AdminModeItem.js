@@ -9,7 +9,7 @@ import { toast } from "react-hot-toast";
 import { WrenchScrewdriverIcon } from "@heroicons/react/24/outline";
 import { enableAdminMode } from "@/server-action/admin/adminMode.action";
 
-const rowClass = "block w-full py-[1rem] px-[8px] ml-[6px] text-left";
+const rowClass = "block w-full rounded-lg px-[8px] py-[0.75rem] text-left hover:bg-gray-50";
 
 export default function AdminModeItem({ active, onClose }) {
   const [asking, setAsking] = useState(false);
@@ -56,7 +56,7 @@ export default function AdminModeItem({ active, onClose }) {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2 px-[14px] py-[10px]">
+    <form onSubmit={submit} className="flex flex-col gap-2 px-[8px] py-[10px]">
       <label htmlFor="admin-mode-password" className="text-[0.85rem] text-gray-500">
         관리자 비밀번호 확인 (12시간 유지)
       </label>
