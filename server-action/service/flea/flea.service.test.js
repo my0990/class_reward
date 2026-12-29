@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ObjectId } from "mongodb";
 import { setupTestMongo, makeScope, seedStudent, seedClassData } from "@/test/helpers/testMongo";
+import { FLEA_CLASS_IDS } from "@/lib/flea/fleaConfig";
 
 vi.mock("@/lib/mongodb", async () => (await import("@/test/helpers/testMongo")).mongodbMock);
 
 const svc = await import("./flea.service.js");
 
 const mongo = setupTestMongo();
+// 알뜰시장 학급 (학급 id로만 켜짐)
 const scope = makeScope();
+scope.classObjectId = new ObjectId(FLEA_CLASS_IDS[0]);
+scope.classId = FLEA_CLASS_IDS[0];
 const other = makeScope(); // 알뜰시장 학급이 아님
 const S = { teacher_id: scope.teacher_id, classId: scope.classId };
 const col = (n) => mongo.db.collection(n);
@@ -29,8 +33,8 @@ async function openWithItem(input) {
 }
 
 beforeEach(async () => {
-  await seedClassData(mongo.db, scope, { uniqueNickname: "test" });
-  await seedClassData(mongo.db, other, { uniqueNickname: "abc" });
+  await seedClassData(mongo.db, scope, { classId: scope.classObjectId, uniqueNickname: "abc0" });
+  await seedClassData(mongo.db, other, { uniqueNickname: "test" }); // 아이디 앞부분이 test여도 안 됨
   await seedStudent(mongo.db, scope, { userId: "test1", money: 100, profileNickname: "귤1", classNumber: 1 });
   await seedStudent(mongo.db, scope, { userId: "test2", money: 100, profileNickname: "귤2", classNumber: 2 });
   await seedStudent(mongo.db, scope, { userId: "test3", money: 10, profileNickname: "귤3", classNumber: 3 });

@@ -39,7 +39,7 @@ export const GET = withApiHandler(async (req, { params }) => {
   }
 
   // 알뜰시장을 쓰는 학급인지 (메뉴 표시용)
-  classData.fleaEnabled = isFleaClass({ classId: id, uniqueNickname: classData.uniqueNickname });
+  classData.fleaEnabled = isFleaClass({ classId: id });
   if (role === "student" || role === "kiosk") delete classData.uniqueNickname;
 
   return NextResponse.json(classData);
