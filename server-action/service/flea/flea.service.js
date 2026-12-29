@@ -77,6 +77,7 @@ export async function getFleaViewService({ teacher_id, classId, viewer }) {
       .toArray(),
   ]);
   const nick = new Map(students.map((s) => [s.userId, s.profileNickname || s.userId]));
+  const numberOf = new Map(students.map((s) => [s.userId, Number.isInteger(s.classNumber) ? s.classNumber : null]));
   const isTeacher = viewer?.role === "teacher";
   const me = isTeacher ? null : String(viewer?.userId ?? "");
 
@@ -101,6 +102,7 @@ export async function getFleaViewService({ teacher_id, classId, viewer }) {
         status: it.status,
         sellerId: it.sellerId,
         sellerNick: nick.get(it.sellerId) ?? it.sellerId,
+        sellerNumber: numberOf.get(it.sellerId) ?? null,
         mine,
         requestCount: rs.length,
         myRequestId: myReq ? String(myReq._id) : null,

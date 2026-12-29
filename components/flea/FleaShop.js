@@ -102,11 +102,11 @@ export default function FleaShop({ classId }) {
     );
 }
 
-// 768px 이상이면 목록 오른쪽에 자세한 화면
+// 1024px 이상이면 목록 오른쪽에 자세한 화면 (태블릿 세로·휴대폰은 아래에서 올라오는 창)
 function useWide() {
     const [wide, setWide] = useState(true);
     useEffect(() => {
-        const mq = window.matchMedia("(min-width: 768px)");
+        const mq = window.matchMedia("(min-width: 1024px)");
         const on = () => setWide(mq.matches);
         on();
         mq.addEventListener("change", on);
@@ -163,9 +163,11 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
             <div className={`mt-[20px] ${wide ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-[16px]" : ""}`}>
                 {/* 왼쪽: 글자 목록 */}
                 <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
-                    <div className="flex items-center justify-between border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70">
-                        <span>물건 {visible.length}개</span>
-                        <span>가격</span>
+                    <div className={`${ROW_GRID} border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70`}>
+                        <span>이름 ({visible.length}개)</span>
+                        <span className="text-right">가격</span>
+                        <span className="hidden sm:block">설명</span>
+                        <span className="text-right">파는 친구</span>
                     </div>
                     {visible.length === 0 ? (
                         <div className="py-[60px] text-center text-stone-500">
@@ -201,42 +203,48 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide }) {
     );
 }
 
-// 목록 한 줄: 그림 · 이름(설명) · 판 친구 · 표시 · 가격
+// 목록 한 줄: 이름 · 가격 · 설명 · 파는 친구(번호 별명)
+// 좁은 화면(640px 미만)에서는 설명 칸을 숨긴다
+const ROW_GRID =
+    "grid grid-cols-[minmax(0,1fr)_72px_minmax(0,96px)] items-center gap-[10px] sm:grid-cols-[minmax(0,1.3fr)_80px_minmax(0,1.4fr)_minmax(0,1fr)]";
+
 function FleaRow({ item, emoji, selected, onClick }) {
     const r = rarityOf(item.price);
     const sold = item.status === "sold";
     const incoming = item.mine && !sold ? item.requests.length : 0;
+    const seller = item.sellerNumber ? `${item.sellerNumber}번 ${item.sellerNick}` : item.sellerNick;
     return (
         <button
             type="button"
             onClick={onClick}
-            className={`flex w-full items-center gap-[12px] px-[14px] py-[10px] text-left transition ${
+            className={`${ROW_GRID} w-full px-[14px] py-[10px] text-left transition ${
                 selected ? "bg-orange-100 shadow-[inset_4px_0_0_#f97316]" : "hover:bg-orange-50"
             } ${sold ? "opacity-55" : ""}`}
         >
-            <span className={`flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.5rem] ring-2 ${r.ring}`}>
-                {item.icon}
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-[6px]">
-                    <span className={`truncate font-bold ${sold ? "line-through decoration-2" : ""}`}>{item.name}</span>
-                    {item.mine && <Tag cls="bg-orange-500 text-white">내 물건</Tag>}
-                    {incoming > 0 && <Tag cls="bg-red-500 text-white">신청 {incoming}</Tag>}
-                    {item.myRequestId && <Tag cls="bg-emerald-500 text-white">신청함</Tag>}
-                    {item.boughtByMe && <Tag cls="bg-emerald-500 text-white">내가 삼</Tag>}
-                    {sold && !item.boughtByMe && <Tag cls="bg-stone-400 text-white">판매 완료</Tag>}
+            {/* 이름 (그림 + 표시) */}
+            <span className="flex min-w-0 items-center gap-[10px]">
+                <span className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.3rem] ring-2 ${r.ring}`}>
+                    {item.icon}
                 </span>
-                <span className="block truncate text-[0.78rem] text-stone-500">
-                    {item.sellerNick}
-                    {item.desc ? ` · ${item.desc}` : ""}
+                <span className="min-w-0">
+                    <span className={`block truncate font-bold ${sold ? "line-through decoration-2" : ""}`}>{item.name}</span>
+                    <span className="flex flex-wrap gap-[4px]">
+                        {item.mine && <Tag cls="bg-orange-500 text-white">내 물건</Tag>}
+                        {incoming > 0 && <Tag cls="bg-red-500 text-white">신청 {incoming}</Tag>}
+                        {item.myRequestId && <Tag cls="bg-emerald-500 text-white">신청함</Tag>}
+                        {item.boughtByMe && <Tag cls="bg-emerald-500 text-white">내가 삼</Tag>}
+                        {sold && !item.boughtByMe && <Tag cls="bg-stone-400 text-white">판매 완료</Tag>}
+                    </span>
                 </span>
             </span>
-            <span className="shrink-0 text-right">
-                <span className="block font-black text-orange-600">
-                    {emoji} {fmt(sold ? item.soldPrice ?? item.price : item.price)}
-                </span>
-                <span className={`mt-[2px] inline-block rounded px-[5px] text-[0.6rem] font-black tracking-wider ${r.band}`}>{r.label}</span>
+            {/* 가격 */}
+            <span className="whitespace-nowrap text-right font-black text-orange-600">
+                {emoji} {fmt(sold ? item.soldPrice ?? item.price : item.price)}
             </span>
+            {/* 설명 */}
+            <span className="hidden truncate text-[0.85rem] text-stone-500 sm:block">{item.desc || "-"}</span>
+            {/* 파는 친구 */}
+            <span className="truncate text-right text-[0.85rem] text-stone-600">{seller}</span>
         </button>
     );
 }
@@ -286,7 +294,7 @@ function ItemHead({ item, emoji }) {
                 <span>{emoji}</span>
                 {fmt(item.status === "sold" ? item.soldPrice ?? item.price : item.price)}
             </div>
-            <div className="mt-[2px] text-[0.8rem] text-stone-500">판매: {item.sellerNick}</div>
+            <div className="mt-[2px] text-[0.8rem] text-stone-500">판매: {item.sellerNumber ? `${item.sellerNumber}번 ` : ""}{item.sellerNick}</div>
         </div>
     );
 }

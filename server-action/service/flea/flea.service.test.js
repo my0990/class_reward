@@ -19,7 +19,7 @@ const create = (userId, input = {}) =>
 beforeEach(async () => {
   await seedClassData(mongo.db, scope, { uniqueNickname: "test" });
   await seedClassData(mongo.db, other, { uniqueNickname: "abc" });
-  await seedStudent(mongo.db, scope, { userId: "test1", money: 100, profileNickname: "귤1" });
+  await seedStudent(mongo.db, scope, { userId: "test1", money: 100, profileNickname: "귤1", classNumber: 1 });
   await seedStudent(mongo.db, scope, { userId: "test2", money: 100, profileNickname: "귤2" });
   await seedStudent(mongo.db, scope, { userId: "test3", money: 10, profileNickname: "귤3" });
 });
@@ -66,7 +66,7 @@ describe("알뜰시장", () => {
     const sellerView = await svc.getFleaViewService({ ...S, viewer: { role: "student", userId: "test1" } });
     expect(sellerView.items[0].requests.map((r) => r.buyerNick)).toEqual(["귤2", "귤3"]);
     const buyerView = await svc.getFleaViewService({ ...S, viewer: { role: "student", userId: "test2" } });
-    expect(buyerView.items[0]).toMatchObject({ requests: [], requestCount: 2, myRequestId: a.requestId, sellerNick: "귤1" });
+    expect(buyerView.items[0]).toMatchObject({ requests: [], requestCount: 2, myRequestId: a.requestId, sellerNick: "귤1", sellerNumber: 1 });
 
     // 다른 학생은 수락 못 함
     await expect(svc.acceptFleaRequestService({ ...S, userId: "test3", requestId: a.requestId })).rejects.toThrow("이미 처리");
