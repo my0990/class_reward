@@ -47,8 +47,8 @@ describe("알뜰시장", () => {
     await expect(create("test1", { name: " " })).rejects.toThrow("이름");
     await expect(create("test1", { price: 0 })).rejects.toThrow("가격");
     await expect(create("test1", { price: 1.5 })).rejects.toThrow("가격");
-    for (let i = 0; i < 5; i++) await create("test1");
-    await expect(create("test1")).rejects.toThrow("5개");
+    for (let i = 0; i < 10; i++) await create("test1");
+    await expect(create("test1")).rejects.toThrow("10개");
   });
 
   it("거래: 수락하면 돈이 옮겨지고 기록이 남고 다른 신청은 거절", async () => {
