@@ -16,6 +16,7 @@ import {
     createFleaItem, updateFleaPrice, removeFleaItem, requestFleaBuy, cancelFleaRequest, acceptFleaRequest, rejectFleaRequest,
 } from "@/server-action/actions/flea/flea.action";
 import { rarityOf } from "./fleaRarity";
+import FleaList, { Tag } from "./FleaList";
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
 
@@ -193,26 +194,13 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
             ) : (
             <div className={`mt-[14px] ${wide ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-[16px]" : ""}`}>
                 {/* 왼쪽: 글자 목록 */}
-                <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-orange-200">
-                    <div className={`${ROW_GRID} border-b border-orange-100 bg-orange-100/60 px-[14px] py-[8px] text-[0.8rem] font-bold text-orange-900/70`}>
-                        <span>이름 ({visible.length}개)</span>
-                        <span className="text-center">가격</span>
-                        <span className="text-right">파는 친구</span>
-                    </div>
-                    {visible.length === 0 ? (
-                        <div className="py-[60px] text-center text-stone-500">
-                            {phase === "off" ? "선생님이 알뜰시장을 열면 여기에 물건이 보여요." : phase === "prep" ? "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요!" : "올라온 물건이 없어요."}
-                        </div>
-                    ) : (
-                        <ul className="divide-y divide-orange-100">
-                            {visible.map((it) => (
-                                <li key={it._id}>
-                                    <FleaRow item={it} emoji={emoji} selected={selectedId === it._id} onClick={() => pick(it)} />
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
+                <FleaList
+                    items={visible}
+                    emoji={emoji}
+                    selectedId={selectedId}
+                    onPick={pick}
+                    emptyText={phase === "off" ? "선생님이 알뜰시장을 열면 여기에 물건이 보여요." : phase === "prep" ? "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요!" : "올라온 물건이 없어요."}
+                />
 
                 {/* 오른쪽: 자세한 화면 (넓은 화면) */}
                 {wide && (
@@ -234,50 +222,6 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
     );
 }
 
-// 목록 한 줄: 이름 · 가격 (가운데 정렬) · 파는 친구(번호 별명)
-const ROW_GRID =
-    "grid grid-cols-[minmax(0,1fr)_76px_minmax(0,104px)] items-center gap-[8px] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]";
-
-function FleaRow({ item, emoji, selected, onClick }) {
-    const r = rarityOf(item.price);
-    const sold = item.status === "sold";
-    const incoming = item.mine && !sold ? item.requests.length : 0;
-    const seller = item.sellerNumber ? `${item.sellerNumber}번 ${item.sellerNick}` : item.sellerNick;
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`${ROW_GRID} w-full px-[14px] py-[10px] text-left transition ${
-                selected ? "bg-orange-100 shadow-[inset_4px_0_0_#f97316]" : "hover:bg-orange-50"
-            } ${sold ? "opacity-55" : ""}`}
-        >
-            {/* 이름 (그림 + 표시) */}
-            <span className="flex min-w-0 items-center gap-[10px]">
-                <span className={`hidden h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[1.3rem] ring-2 sm:flex ${r.ring}`}>
-                    {item.icon}
-                </span>
-                <span className="min-w-0">
-                    <span className={`block truncate font-bold ${sold ? "line-through decoration-2" : ""}`}>{item.name}</span>
-                    <span className="flex flex-wrap gap-[4px]">
-                        {item.mine && <Tag cls="bg-orange-500 text-white">내 물건</Tag>}
-                        {incoming > 0 && <Tag cls="bg-red-500 text-white">신청 {incoming}</Tag>}
-                        {item.myRequestId && <Tag cls="bg-emerald-500 text-white">신청함</Tag>}
-                        {item.boughtByMe && <Tag cls="bg-emerald-500 text-white">내가 삼</Tag>}
-                        {sold && !item.boughtByMe && <Tag cls="bg-stone-400 text-white">판매 완료</Tag>}
-                    </span>
-                </span>
-            </span>
-            {/* 가격 */}
-            <span className="whitespace-nowrap text-center font-black text-orange-600">
-                {emoji} {fmt(sold ? item.soldPrice ?? item.price : item.price)}
-            </span>
-            {/* 파는 친구 */}
-            <span className="truncate text-right text-[0.85rem] text-stone-600">{seller}</span>
-        </button>
-    );
-}
-
-const Tag = ({ cls, children }) => <span className={`shrink-0 rounded-full px-[7px] py-[1px] text-[0.68rem] font-bold ${cls}`}>{children}</span>;
 
 function Sheet({ children, onClose }) {
     return (

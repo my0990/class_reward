@@ -7,7 +7,7 @@ import { useFetchData, LIVE_REFRESH } from "@/hooks/useFetchData";
 import { FLEA_PHASES, PHASE_INFO } from "@/lib/flea/fleaConfig";
 import { setFleaPhase, teacherRemoveFleaItem, clearFleaMarket } from "@/server-action/actions/flea/flea.action";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
-import FleaItemCard from "./FleaItemCard";
+import FleaList from "./FleaList";
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
 const PHASE_STYLE = {
@@ -107,23 +107,18 @@ export default function FleaAdmin({ classId }) {
                 ))}
             </section>
 
-            {/* 물건 목록 (학생 화면과 같은 카드) */}
-            <section className="mt-[16px] rounded-2xl bg-orange-50 bg-[radial-gradient(circle_at_1px_1px,rgba(234,88,12,0.14)_1px,transparent_0)] bg-[length:22px_22px] p-[16px] ring-1 ring-orange-200">
-                {items.length === 0 ? (
-                    <div className="py-[40px] text-center text-stone-500">{phase === "prep" ? "학생들이 물건을 올리면 여기에 보여요." : "올라온 물건이 없어요."}</div>
-                ) : (
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-[12px]">
-                        {items.map((it) => (
-                            <FleaItemCard
-                                key={it._id}
-                                item={{ ...it, sellerNick: name(it.sellerId, it.sellerNick) }}
-                                currencyEmoji={emoji}
-                                badge={it.status === "selling" && it.requests.length ? it.requests.length : null}
-                                onClick={() => setPicked(it._id)}
-                            />
-                        ))}
-                    </div>
-                )}
+            {/* 물건 목록 (학생 화면과 같은 글자 목록) */}
+            <section className="mt-[16px]">
+                <FleaList
+                    items={items}
+                    emoji={emoji}
+                    teacher
+                    selectedId={picked}
+                    onPick={(it) => setPicked(it._id)}
+                    sellerTitle="판 학생"
+                    sellerLabelOf={(it) => `${it.sellerNumber ? `${it.sellerNumber}번 ` : ""}${name(it.sellerId, it.sellerNick)}`}
+                    emptyText={phase === "prep" ? "학생들이 물건을 올리면 여기에 보여요." : "올라온 물건이 없어요."}
+                />
             </section>
 
             <div className="mt-[16px] flex justify-end">
