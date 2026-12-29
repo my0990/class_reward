@@ -258,20 +258,23 @@ function Sheet({ children, onClose }) {
 
 function ItemHead({ item, emoji }) {
     const r = rarityOf(item.price);
+    // 그림은 왼쪽, 이름·설명·가격·판매자는 오른쪽 (칸이 낮아도 버튼까지 보이게 가로로)
     return (
-        <div className="flex flex-col items-center text-center">
-            <span className={`rounded-full px-[10px] py-[2px] text-[0.7rem] font-black tracking-wider ${r.band}`}>{r.label}</span>
-            <div className="relative my-[14px] flex h-[120px] w-[120px] items-center justify-center rounded-2xl bg-orange-50 ring-2 ring-orange-200">
+        <div className="flex items-center gap-[14px]">
+            <div className="relative flex h-[92px] w-[92px] shrink-0 items-center justify-center rounded-2xl bg-orange-50 ring-2 ring-orange-200">
                 <div className={`absolute inset-2 rounded-2xl opacity-40 blur-xl ${r.glow}`} aria-hidden="true" />
-                <span className="relative text-[4.5rem] leading-none">{item.icon}</span>
+                <span className="relative text-[3.4rem] leading-none">{item.icon}</span>
             </div>
-            <h2 className="text-[1.4rem] font-black">{item.name}</h2>
-            {item.desc && <p className="mt-[2px] text-[0.9rem] text-stone-500">{item.desc}</p>}
-            <div className="mt-[8px] flex items-center gap-[6px] text-[1.3rem] font-black text-orange-600">
-                <span>{emoji}</span>
-                {fmt(item.status === "sold" ? item.soldPrice ?? item.price : item.price)}
+            <div className="min-w-0 flex-1">
+                <span className={`inline-block rounded-full px-[8px] py-[1px] text-[0.62rem] font-black tracking-wider ${r.band}`}>{r.label}</span>
+                <h2 className="mt-[2px] truncate text-[1.25rem] font-black leading-tight">{item.name}</h2>
+                {item.desc && <p className="truncate text-[0.85rem] text-stone-500">{item.desc}</p>}
+                <div className="mt-[4px] flex items-center gap-[6px] text-[1.15rem] font-black text-orange-600">
+                    <span>{emoji}</span>
+                    {fmt(item.status === "sold" ? item.soldPrice ?? item.price : item.price)}
+                </div>
+                <div className="text-[0.78rem] text-stone-500">판매: {item.sellerNumber ? `${item.sellerNumber}번 ` : ""}{item.sellerNick}</div>
             </div>
-            <div className="mt-[2px] text-[0.8rem] text-stone-500">판매: {item.sellerNumber ? `${item.sellerNumber}번 ` : ""}{item.sellerNick}</div>
         </div>
     );
 }
@@ -283,7 +286,7 @@ function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
     return (
         <div>
             <ItemHead item={item} emoji={emoji} />
-            <div className="mt-[18px]">
+            <div className="mt-[14px]">
                 {sold ? (
                     <div className="rounded-xl bg-white py-[12px] text-center text-stone-600">{item.boughtByMe ? "내가 산 물건이에요 🎉" : "이미 팔린 물건이에요."}</div>
                 ) : phase !== "open" ? (
@@ -330,13 +333,13 @@ function MineDetail({ item, phase, emoji, busy, onPrice, onRemove, onAccept, onR
         <div>
             <ItemHead item={item} emoji={emoji} />
             {sold ? (
-                <div className="mt-[18px] rounded-xl bg-emerald-500/15 py-[12px] text-center text-emerald-700 ring-1 ring-emerald-400/40">
+                <div className="mt-[14px] rounded-xl bg-emerald-500/15 py-[12px] text-center text-emerald-700 ring-1 ring-emerald-400/40">
                     {item.buyerNick}에게 팔았어요 🎉
                 </div>
             ) : (
                 <>
                     {phase === "open" && (
-                        <div className="mt-[18px]">
+                        <div className="mt-[14px]">
                             <div className="mb-[6px] text-[0.85rem] font-bold text-stone-600">구매 신청 {item.requests.length}건</div>
                             {item.requests.length === 0 ? (
                                 <div className="rounded-xl bg-white py-[12px] text-center text-[0.9rem] text-stone-500">아직 신청한 친구가 없어요.</div>
@@ -359,7 +362,7 @@ function MineDetail({ item, phase, emoji, busy, onPrice, onRemove, onAccept, onR
                     )}
 
                     {canEdit && (
-                        <div className="mt-[18px] space-y-[10px] border-t border-orange-200 pt-[14px]">
+                        <div className="mt-[14px] space-y-[10px] border-t border-orange-200 pt-[14px]">
                             <form
                                 className="flex items-center gap-[8px]"
                                 onSubmit={(e) => {
@@ -419,9 +422,14 @@ function NewItemForm({ emoji, busy, onSubmit }) {
                 onSubmit({ icon, name, desc, price: Number(price) });
             }}
         >
-            <h2 className="text-center text-[1.3rem] font-black">물건 올리기</h2>
-            <div className="mx-auto my-[12px] flex h-[96px] w-[96px] items-center justify-center rounded-2xl bg-orange-50 ring-2 ring-orange-200">
-                <span className="text-[3.6rem] leading-none">{icon}</span>
+            <div className="mb-[12px] flex items-center gap-[12px]">
+                <div className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-2xl bg-orange-50 ring-2 ring-orange-200">
+                    <span className="text-[2.6rem] leading-none">{icon}</span>
+                </div>
+                <div>
+                    <h2 className="text-[1.25rem] font-black">물건 올리기</h2>
+                    <p className="text-[0.8rem] text-stone-500">그림을 고르고 이름과 가격을 정해요.</p>
+                </div>
             </div>
             <div className="grid grid-cols-8 gap-[6px] sm:grid-cols-10 sm:gap-[4px]">
                 {FLEA_ICONS.map((ic) => (
