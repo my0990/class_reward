@@ -370,7 +370,7 @@ function NewItemForm({ emoji, busy, onSubmit }) {
             <div className="mx-auto my-[12px] flex h-[96px] w-[96px] items-center justify-center rounded-2xl bg-slate-950 ring-2 ring-white/10">
                 <span className="text-[3.6rem] leading-none">{icon}</span>
             </div>
-            <div className="grid grid-cols-10 gap-[4px]">
+            <div className="grid grid-cols-8 gap-[6px] sm:grid-cols-10 sm:gap-[4px]">
                 {FLEA_ICONS.map((ic) => (
                     <button
                         key={ic}
