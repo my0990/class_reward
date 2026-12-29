@@ -111,7 +111,11 @@ describe("알뜰시장 돈 흐름 (신청할 때 빠지고, 취소·거절되면
     expect(v.bag[0]).toMatchObject({ name: "연필", price: 30, seller: { nick: "귤1", number: 1 } });
     expect(v.log[0]).toMatchObject({ role: "buyer", status: "accepted", itemName: "연필", price: 30 });
     const sv = await view("test1");
-    expect(sv.log[0]).toMatchObject({ role: "seller", status: "accepted" });
+    // 판 학생 기록: 받은 신청 2개 (하나는 판매, 하나는 다른 친구에게 팔려 거절)
+    expect(sv.log.map((r) => [r.role, r.status]).sort()).toEqual([
+      ["seller", "accepted"],
+      ["seller", "rejected"],
+    ]);
     const v3 = await view("test3");
     expect(v3.log[0]).toMatchObject({ role: "buyer", status: "rejected", reason: "soldToOther" });
     expect(v3.bag).toHaveLength(0);

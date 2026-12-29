@@ -550,14 +550,26 @@ const fmtDate = (d) => {
 };
 const who = (p) => (p ? `${p.number ? `${p.number}번 ` : ""}${p.nick}` : "");
 
-// 기록 종류: 구매(내가 산 것) · 판매(내가 판 것) · 신청(기다리는 중이거나 환불된 신청)
-const logKind = (r) => (r.role === "seller" ? "sell" : r.status === "accepted" ? "buy" : "request");
+// 기록 종류: 구매(내가 산 것) · 판매(내가 판 것) · 신청(내가 낸 신청: 기다리는 중·환불) · 받은 신청(내 물건에 들어온 신청)
+const logKind = (r) =>
+    r.role === "seller" ? (r.status === "accepted" ? "sell" : "received") : r.status === "accepted" ? "buy" : "request";
 const LOG_FILTERS = [
     ["all", "전체"],
     ["buy", "구매"],
     ["sell", "판매"],
     ["request", "신청"],
+    ["received", "받은 신청"],
 ];
+const RECEIVED_END = {
+    seller: "내가 거절",
+    buyer: "친구가 취소",
+    soldToOther: "다른 친구에게 팖",
+    priceChanged: "가격을 바꿔서 취소",
+    removed: "물건을 내려서 취소",
+    phase: "시장 단계가 바뀌어 취소",
+    cleared: "시장을 비워서 취소",
+    buyerGone: "친구 계정이 없어짐",
+};
 
 // 내 기록: 구매 신청(돈 빠짐) · 구매 완료 · 환불 · 판매 — 오른쪽 위에서 종류별로 골라 보기
 function LogView({ log, emoji }) {
@@ -592,10 +604,16 @@ function LogView({ log, emoji }) {
                 let title;
                 let chip;
                 let amount;
-                if (r.role === "seller") {
+                if (r.role === "seller" && r.status === "accepted") {
                     title = `${who(r.buyer)}에게 팔았어요`;
                     chip = ["판매", "bg-emerald-500"];
                     amount = +r.price;
+                } else if (r.role === "seller") {
+                    // 내 물건에 받은 신청 (아직 기다리는 중이거나 끝난 것)
+                    const pending = r.status === "pending";
+                    title = pending ? `${who(r.buyer)}가 사고 싶대요 · 수락을 기다려요` : `${who(r.buyer)}의 신청 · ${RECEIVED_END[r.reason] ?? "끝남"}`;
+                    chip = ["받은 신청", pending ? "bg-red-500" : "bg-stone-400"];
+                    amount = pending ? "wait" : "none";
                 } else if (r.status === "pending") {
                     title = `${who(r.seller)}에게 구매 신청 · 수락을 기다려요`;
                     chip = ["신청 중", "bg-amber-500"];
@@ -621,8 +639,17 @@ function LogView({ log, emoji }) {
                                 {title} · {fmtDate(r.decidedAt ?? r.createdAt)}
                             </span>
                         </span>
-                        <span className={`shrink-0 whitespace-nowrap text-right font-black ${amount === null ? "text-sky-600" : amount > 0 ? "text-emerald-600" : "text-red-500"}`}>
-                            {amount === null ? (
+                        <span
+                            className={`shrink-0 whitespace-nowrap text-right font-black ${
+                                amount === null ? "text-sky-600" : amount === "wait" || amount === "none" ? "text-stone-400" : amount > 0 ? "text-emerald-600" : "text-red-500"
+                            }`}
+                        >
+                            {amount === "wait" || amount === "none" ? (
+                                <>
+                                    <span className="block text-[0.7rem] font-bold">{amount === "wait" ? "수락하면 받아요" : "받지 않음"}</span>
+                                    {emoji} {fmt(r.price)}
+                                </>
+                            ) : amount === null ? (
                                 <>
                                     <span className="block text-[0.7rem] font-bold">돌려받음</span>
                                     {emoji} {fmt(r.price)}

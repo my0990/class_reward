@@ -125,7 +125,7 @@ async function refundPending(ctx, scope, filter, { status, reason, now, session 
  * - items: 시장 목록. 판매 중 먼저(최신순), 그다음 팔린 것. 내린 물건·비운 물건은 빼고.
  *   신청자 이름은 판 학생 본인과 선생님에게만.
  * - bag (학생): 내가 산 물건 (시장을 비워도 남음)
- * - log (학생): 내 구매 신청·환불·구매·판매 기록 / (선생님): 학급 전체 거래
+ * - log (학생): 내가 낸 신청(구매·환불)과 내 물건에 받은 신청(판매·거절·취소) / (선생님): 학급 전체 거래
  */
 export async function getFleaViewService({ teacher_id, classId, viewer }) {
   const scope = toScope({ teacher_id, classId });
@@ -140,7 +140,7 @@ export async function getFleaViewService({ teacher_id, classId, viewer }) {
     users.find({ ...scope, role: "student" }, { projection: { userId: 1, profileNickname: 1, classNumber: 1 } }).toArray(),
     me ? items.find({ ...scope, status: "sold", buyerId: me }).sort({ soldAt: -1 }).limit(200).toArray() : [],
     reqs
-      .find(isTeacher ? scope : { ...scope, $or: [{ buyerId: me }, { sellerId: me, status: "accepted" }] })
+      .find(isTeacher ? scope : { ...scope, $or: [{ buyerId: me }, { sellerId: me }] }) // 학생: 내가 낸 신청 + 내 물건에 받은 신청
       .sort({ createdAt: -1 })
       .limit(isTeacher ? 300 : 150)
       .toArray(),
