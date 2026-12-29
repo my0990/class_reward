@@ -26,12 +26,13 @@ const BANNER = {
     closed: { text: "알뜰시장이 끝났어요", cls: "from-slate-700 to-slate-600" },
 };
 
-export default function FleaShop({ classId }) {
+export default function FleaShop({ classId, preview = false }) {
+    // preview: 선생님이 학생 화면을 미리 보기 (눌러 볼 수는 있지만 실제로 처리하지 않음)
     const fleaKey = classId ? `/api/flea/${classId}` : null;
     const interval = useLiveInterval(20_000, 0, { onWake: () => mutate(fleaKey) });
     const { data, isLoading, isError, error } = useFetchData(fleaKey, { refreshInterval: interval, revalidateOnFocus: true });
     const { data: classData } = useFetchData(classId ? `/api/classData/${classId}` : null);
-    const { data: user } = useFetchData("/api/user", { refreshInterval: interval, revalidateOnFocus: true });
+    const { data: user } = useFetchData(preview ? null : "/api/user", { refreshInterval: interval, revalidateOnFocus: true });
     const [open, setOpen] = useState(null); // { type: "item"|"mine"|"new", item }
     const [busy, setBusy] = useState(false);
 
@@ -39,6 +40,10 @@ export default function FleaShop({ classId }) {
     const refresh = () => Promise.all([mutate(fleaKey), mutate("/api/user")]);
     const act = async (fn, okMsg, { close = true } = {}) => {
         if (busy) return;
+        if (preview) {
+            toast("미리보기에서는 실제로 처리하지 않아요. 학생 계정으로 해 보세요.", { icon: "👀" });
+            return;
+        }
         setBusy(true);
         try {
             const r = await fn();
@@ -55,14 +60,14 @@ export default function FleaShop({ classId }) {
     };
 
     return (
-        <div className="min-h-[calc(100dvh-64px)] bg-slate-950 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.06)_1px,transparent_0)] bg-[length:22px_22px] pb-[48px] text-white">
+        <div className="min-h-[calc(100dvh-64px)] rounded-xl bg-slate-950 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.06)_1px,transparent_0)] bg-[length:22px_22px] pb-[48px] text-white">
             <div className="mx-auto max-w-[1100px] px-[16px] pt-[20px]">
                 {isLoading ? (
                     <div className="py-[80px] text-center text-slate-400">상점을 여는 중...</div>
                 ) : isError || !data ? (
                     <div className="py-[80px] text-center text-slate-400">{error?.message || "알뜰시장을 불러오지 못했어요."}</div>
                 ) : (
-                    <Shop {...{ data, user, emoji, setOpen }} />
+                    <Shop {...{ data, user, emoji, setOpen, preview }} />
                 )}
             </div>
 
@@ -88,6 +93,7 @@ export default function FleaShop({ classId }) {
                                 phase={data.phase}
                                 emoji={emoji}
                                 money={user?.money ?? 0}
+                                preview={preview}
                                 busy={busy}
                                 onRequest={() => act(() => requestFleaBuy({ itemId: open.item._id }), "구매 신청 완료! 판 친구가 수락하면 거래돼요.")}
                                 onCancel={(requestId) => act(() => cancelFleaRequest({ requestId }), "신청을 취소했어요.")}
@@ -100,7 +106,7 @@ export default function FleaShop({ classId }) {
     );
 }
 
-function Shop({ data, user, emoji, setOpen }) {
+function Shop({ data, user, emoji, setOpen, preview }) {
     const { phase, items } = data;
     const banner = BANNER[phase] ?? BANNER.off;
     const myIncoming = items.filter((i) => i.mine && i.status === "selling").reduce((n, i) => n + i.requests.length, 0);
@@ -126,9 +132,9 @@ function Shop({ data, user, emoji, setOpen }) {
                     )}
                     <div className="flex items-center gap-[6px] rounded-full bg-slate-800 px-[14px] py-[6px] ring-1 ring-amber-400/50">
                         <span>{emoji}</span>
-                        <span className="font-black text-amber-300">{fmt(user?.money)}</span>
+                        <span className="font-black text-amber-300">{preview ? "미리보기" : fmt(user?.money)}</span>
                     </div>
-                    {phase === "prep" && (
+                    {(phase === "prep" || preview) && (
                         <button
                             type="button"
                             onClick={() => setOpen({ type: "new" })}
@@ -220,7 +226,7 @@ function ItemHead({ item, emoji }) {
 
 const bigBtn = "w-full rounded-xl py-[12px] text-[1.05rem] font-black active:translate-y-[2px] active:shadow-none disabled:opacity-40";
 
-function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
+function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel, preview }) {
     const sold = item.status === "sold";
     return (
         <div>
@@ -244,18 +250,16 @@ function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
                 ) : (
                     <>
                         <div className="mb-[10px] flex justify-between text-[0.85rem] text-slate-400">
-                            <span>
-                                내 돈 {emoji} {fmt(money)}
-                            </span>
+                            <span>{preview ? "미리보기" : `내 돈 ${emoji} ${fmt(money)}`}</span>
                             <span>신청한 친구 {item.requestCount}명</span>
                         </div>
                         <button
                             type="button"
-                            disabled={busy || money < item.price}
+                            disabled={busy || (!preview && money < item.price)}
                             onClick={onRequest}
                             className={`${bigBtn} bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_3px_0_#b45309]`}
                         >
-                            {money < item.price ? "돈이 부족해요" : "구매 신청"}
+                            {!preview && money < item.price ? "돈이 부족해요" : "구매 신청"}
                         </button>
                     </>
                 )}

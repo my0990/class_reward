@@ -8,6 +8,7 @@ import { FLEA_PHASES, PHASE_INFO } from "@/lib/flea/fleaConfig";
 import { setFleaPhase, teacherRemoveFleaItem, clearFleaMarket } from "@/server-action/actions/flea/flea.action";
 import { useStudentNick } from "@/components/realNames/RealNamesProvider";
 import FleaItemCard from "./FleaItemCard";
+import FleaShop from "./FleaShop";
 
 const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
 const PHASE_STYLE = {
@@ -25,6 +26,7 @@ export default function FleaAdmin({ classId }) {
     const [busy, setBusy] = useState(false);
     const [picked, setPicked] = useState(null);
     const [confirmClear, setConfirmClear] = useState(false);
+    const [studentView, setStudentView] = useState(false); // 학생 화면 미리보기
     const emoji = classData?.currencyEmoji ?? "🪙";
 
     const run = async (fn, ok) => {
@@ -91,6 +93,29 @@ export default function FleaAdmin({ classId }) {
                 </div>
             </section>
 
+            {/* 관리 화면 ↔ 학생 화면 미리보기 */}
+            <div className="mt-[16px] inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-black/10">
+                {[
+                    [false, "관리 화면"],
+                    [true, "학생 화면 미리보기"],
+                ].map(([v, label]) => (
+                    <button
+                        key={label}
+                        type="button"
+                        onClick={() => setStudentView(v)}
+                        className={`rounded-full px-[14px] py-[6px] text-[0.9rem] font-semibold ${studentView === v ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"}`}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+            {studentView ? (
+                <div className="mt-[12px]">
+                    <p className="mb-[8px] text-[0.85rem] text-gray-600">학생들이 보는 화면이에요. 눌러 볼 수는 있지만 올리기·신청·수락은 실제로 처리되지 않아요.</p>
+                    <FleaShop classId={classId} preview />
+                </div>
+            ) : (
+            <>
             {/* 요약 */}
             <section className="mt-[16px] grid grid-cols-2 gap-[8px] sm:grid-cols-4">
                 {[
@@ -149,6 +174,9 @@ export default function FleaAdmin({ classId }) {
                     </button>
                 )}
             </div>
+
+            </>
+            )}
 
             {/* 물건 자세히 */}
             {cur && (
