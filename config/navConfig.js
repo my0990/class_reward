@@ -155,6 +155,27 @@ export const studentNav = [
 
 ];
 
+// 알뜰시장 학급(lib/flea/fleaConfig.js FLEA_CLASSES)에만 보이는 메뉴
+export const studentFleaNav = {
+  key: "flea",
+  label: "🏪 알뜰시장",
+  href: (id) => `/student/dashboard/${id}/flea`,
+  activeMatch: (pathname, id) => pathname === `/student/dashboard/${id}/flea`,
+};
+export const teacherFleaNav = {
+  key: "manage-flea",
+  label: "알뜰시장",
+  href: (id) => `/teacher/dashboard/${id}/flea`,
+  activeMatch: (pathname, id) => pathname === `/teacher/dashboard/${id}/flea`,
+};
+/** 알뜰시장 학급이면 메뉴에 알뜰시장을 넣는다 (교사: 관리 하위 메뉴 맨 뒤, 학생: 맨 뒤) */
+export function withFleaNav(items, role) {
+  if (role === "teacher") {
+    return items.map((it) => (it.key === "manage" ? { ...it, submenu: [...it.submenu, teacherFleaNav] } : it));
+  }
+  return [...items, studentFleaNav];
+}
+
 // 학생 대표에게만 보이는 메뉴 (user_data.representative)
 export const studentRepNav = {
   key: "rep",

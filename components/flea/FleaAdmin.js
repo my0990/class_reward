@@ -1,0 +1,207 @@
+'use client'
+// 선생님 알뜰시장 관리: 단계 바꾸기(닫힘 → 준비 → 시작 → 마감), 물건·신청 보기, 물건 내리기, 시장 비우기
+import { useState } from "react";
+import { mutate } from "swr";
+import toast from "react-hot-toast";
+import { useFetchData, LIVE_REFRESH } from "@/hooks/useFetchData";
+import { FLEA_PHASES, PHASE_INFO } from "@/lib/flea/fleaConfig";
+import { setFleaPhase, teacherRemoveFleaItem, clearFleaMarket } from "@/server-action/actions/flea/flea.action";
+import { useStudentNick } from "@/components/realNames/RealNamesProvider";
+import FleaItemCard from "./FleaItemCard";
+
+const fmt = (n) => Number(n ?? 0).toLocaleString("ko-KR");
+const PHASE_STYLE = {
+    off: "bg-gray-500",
+    prep: "bg-sky-500",
+    open: "bg-orange-500",
+    closed: "bg-gray-700",
+};
+
+export default function FleaAdmin({ classId }) {
+    const key = classId ? `/api/flea/${classId}` : null;
+    const { data, isLoading, isError, error } = useFetchData(key, LIVE_REFRESH);
+    const { data: classData } = useFetchData(classId ? `/api/classData/${classId}` : null);
+    const nickOf = useStudentNick();
+    const [busy, setBusy] = useState(false);
+    const [picked, setPicked] = useState(null);
+    const [confirmClear, setConfirmClear] = useState(false);
+    const emoji = classData?.currencyEmoji ?? "🪙";
+
+    const run = async (fn, ok) => {
+        if (busy) return false;
+        setBusy(true);
+        try {
+            const r = await fn();
+            if (r?.result) {
+                if (ok) toast.success(ok);
+                return true;
+            }
+            toast.error(r?.message || "처리하지 못했어요.");
+            return false;
+        } finally {
+            setBusy(false);
+            mutate(key);
+        }
+    };
+
+    if (isLoading) return <div className="py-10 text-center text-gray-500">불러오는 중...</div>;
+    if (isError || !data) return <div className="py-10 text-center text-gray-500">{error?.message || "알뜰시장을 불러오지 못했어요."}</div>;
+
+    const { phase, items } = data;
+    // 신청자·판매자 이름: 실명 보기가 켜져 있으면 실명
+    const name = (userId, nick) => nickOf({ userId, profileNickname: nick });
+    const selling = items.filter((i) => i.status === "selling");
+    const sold = items.filter((i) => i.status === "sold");
+    const pending = selling.reduce((n, i) => n + i.requests.length, 0);
+    const total = sold.reduce((n, i) => n + (i.soldPrice ?? i.price), 0);
+    const cur = picked ? items.find((i) => i._id === picked) : null;
+
+    const changePhase = (p) => {
+        if (p === phase) return;
+        const warn = phase === "open" && pending > 0 ? `\n대기 중인 구매 신청 ${pending}건은 취소돼요.` : "";
+        if (!window.confirm(`알뜰시장을 '${PHASE_INFO[p].label}' 단계로 바꿀까요?${warn}`)) return;
+        run(() => setFleaPhase({ classId, phase: p }), `'${PHASE_INFO[p].label}' 단계로 바꿨어요.`);
+    };
+
+    return (
+        <div>
+            {/* 단계 */}
+            <section className="rounded-2xl bg-white p-[16px] shadow-sm ring-1 ring-black/5">
+                <div className="flex flex-wrap items-center justify-between gap-[8px]">
+                    <h2 className="text-[1.15rem] font-bold">진행 단계</h2>
+                    <span className={`rounded-full px-[12px] py-[4px] text-[0.85rem] font-bold text-white ${PHASE_STYLE[phase]}`}>지금: {PHASE_INFO[phase].label}</span>
+                </div>
+                <div className="mt-[12px] grid grid-cols-2 gap-[8px] sm:grid-cols-4">
+                    {FLEA_PHASES.map((p, i) => (
+                        <button
+                            key={p}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => changePhase(p)}
+                            className={`rounded-xl p-[12px] text-left ring-2 transition ${
+                                p === phase ? "bg-orange-50 ring-orange-500" : "bg-gray-50 ring-transparent hover:ring-gray-300"
+                            }`}
+                        >
+                            <div className="font-bold">
+                                {i + 1}. {PHASE_INFO[p].label}
+                            </div>
+                            <div className="mt-[2px] text-[0.8rem] text-gray-500">{PHASE_INFO[p].desc}</div>
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+            {/* 요약 */}
+            <section className="mt-[16px] grid grid-cols-2 gap-[8px] sm:grid-cols-4">
+                {[
+                    ["판매 중", `${selling.length}개`],
+                    ["대기 중인 신청", `${pending}건`],
+                    ["거래 완료", `${sold.length}건`],
+                    ["거래된 돈", `${emoji} ${fmt(total)}`],
+                ].map(([k, v]) => (
+                    <div key={k} className="rounded-xl bg-white p-[12px] shadow-sm ring-1 ring-black/5">
+                        <div className="text-[0.8rem] text-gray-500">{k}</div>
+                        <div className="text-[1.3rem] font-bold">{v}</div>
+                    </div>
+                ))}
+            </section>
+
+            {/* 물건 목록 (학생 화면과 같은 카드) */}
+            <section className="mt-[16px] rounded-2xl bg-slate-950 p-[16px]">
+                {items.length === 0 ? (
+                    <div className="py-[40px] text-center text-slate-400">{phase === "prep" ? "학생들이 물건을 올리면 여기에 보여요." : "올라온 물건이 없어요."}</div>
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-[12px]">
+                        {items.map((it) => (
+                            <FleaItemCard
+                                key={it._id}
+                                item={{ ...it, sellerNick: name(it.sellerId, it.sellerNick) }}
+                                currencyEmoji={emoji}
+                                badge={it.status === "selling" && it.requests.length ? it.requests.length : null}
+                                onClick={() => setPicked(it._id)}
+                            />
+                        ))}
+                    </div>
+                )}
+            </section>
+
+            <div className="mt-[16px] flex justify-end">
+                {confirmClear ? (
+                    <div className="flex items-center gap-[8px] rounded-xl bg-red-50 px-[12px] py-[8px] text-[0.9rem]">
+                        <span>물건과 신청을 모두 지울까요? (오간 돈과 거래 기록은 그대로)</span>
+                        <button type="button" onClick={() => setConfirmClear(false)} className="rounded-lg px-[10px] py-[4px] ring-1 ring-gray-300">
+                            취소
+                        </button>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={async () => {
+                                if (await run(() => clearFleaMarket({ classId }), "시장을 비웠어요.")) setConfirmClear(false);
+                            }}
+                            className="rounded-lg bg-red-500 px-[10px] py-[4px] font-bold text-white"
+                        >
+                            비우기
+                        </button>
+                    </div>
+                ) : (
+                    <button type="button" onClick={() => setConfirmClear(true)} className="rounded-lg px-[12px] py-[6px] text-[0.9rem] text-red-500 ring-1 ring-red-300 hover:bg-red-50">
+                        시장 비우기
+                    </button>
+                )}
+            </div>
+
+            {/* 물건 자세히 */}
+            {cur && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-[16px]" onClick={() => setPicked(null)}>
+                    <div className="w-full max-w-[420px] rounded-2xl bg-white p-[20px] shadow-xl" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-[12px]">
+                            <span className="text-[3rem]">{cur.icon}</span>
+                            <div className="min-w-0">
+                                <div className="truncate text-[1.2rem] font-bold">{cur.name}</div>
+                                <div className="text-[0.9rem] text-gray-500">{cur.desc}</div>
+                            </div>
+                        </div>
+                        <dl className="mt-[12px] grid grid-cols-[80px_1fr] gap-y-[4px] text-[0.95rem]">
+                            <dt className="text-gray-500">판 학생</dt>
+                            <dd>{name(cur.sellerId, cur.sellerNick)}</dd>
+                            <dt className="text-gray-500">가격</dt>
+                            <dd>
+                                {emoji} {fmt(cur.status === "sold" ? cur.soldPrice ?? cur.price : cur.price)}
+                            </dd>
+                            <dt className="text-gray-500">상태</dt>
+                            <dd>{cur.status === "sold" ? `팔림 → ${name(cur.buyerId, cur.buyerNick)}` : "판매 중"}</dd>
+                        </dl>
+                        {cur.status === "selling" && (
+                            <>
+                                <div className="mt-[12px] text-[0.9rem] font-bold">구매 신청 {cur.requests.length}건</div>
+                                <ul className="mt-[4px] space-y-[2px] text-[0.9rem] text-gray-700">
+                                    {cur.requests.map((r) => (
+                                        <li key={r._id}>· {name(r.buyerId, r.buyerNick)}</li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                        <div className="mt-[16px] flex justify-end gap-[8px]">
+                            {cur.status === "selling" && (
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={async () => {
+                                        if (!window.confirm(`'${cur.name}'을(를) 내릴까요? 들어온 신청은 취소돼요.`)) return;
+                                        if (await run(() => teacherRemoveFleaItem({ classId, itemId: cur._id }), "물건을 내렸어요.")) setPicked(null);
+                                    }}
+                                    className="rounded-lg px-[12px] py-[6px] text-red-500 ring-1 ring-red-300 hover:bg-red-50"
+                                >
+                                    물건 내리기
+                                </button>
+                            )}
+                            <button type="button" onClick={() => setPicked(null)} className="rounded-lg bg-gray-800 px-[14px] py-[6px] text-white">
+                                닫기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

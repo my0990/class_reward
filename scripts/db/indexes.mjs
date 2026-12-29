@@ -28,6 +28,15 @@ const PLAN = [
   [data, "thermometer", { teacher_id: 1, classId: 1 }, {}, "학급 온도계 조회"],
   [data, "quest", { teacher_id: 1, classId: 1 }, {}, "학급 퀘스트 목록 (퀘스트·승인 센터·대시보드)"],
   [data, "classes", { teacher_id: 1 }, {}, "선생님별 학급 목록·휴지통"],
+  [data, "flea_items", { teacher_id: 1, classId: 1, status: 1, createdAt: -1 }, {}, "알뜰시장 물건 목록"],
+  [data, "flea_requests", { teacher_id: 1, classId: 1, status: 1 }, {}, "알뜰시장 대기 신청"],
+  [
+    data,
+    "flea_requests",
+    { itemId: 1, buyerId: 1 },
+    { unique: true, partialFilterExpression: { status: "pending" }, name: "pending_buyer_unique" },
+    "알뜰시장: 같은 물건에 같은 학생의 대기 신청은 하나만",
+  ],
   [data, "requests", { teacher_id: 1, classId: 1, status: 1, createdAt: 1 }, {}, "승인 센터 목록 (학급·상태별)"],
   [
     data,

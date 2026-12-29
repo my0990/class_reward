@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useFetchData } from "@/hooks/useFetchData";
 import { useStudentRefresh } from "@/hooks/useLiveInterval";
-import { teacherNav, studentNav, studentRepNav } from "@/config/navConfig";
+import { teacherNav, studentNav, studentRepNav, withFleaNav } from "@/config/navConfig";
 import HomeBtn from "./components/HomeBtn";
 import ClassSwitcher from "./components/ClassSwitcher";
 import HeaderNav from "./components/HeaderNav";
@@ -85,7 +85,8 @@ export default function HeaderContainer({ classId }) {
     // 학생 대표는 '화폐 신청' 메뉴가 하나 더
     // 메뉴 이름은 그 반 화폐 이름으로 (예: "⭐ 쿠키 관리")
     const repNav = { ...studentRepNav, label: `⭐ ${currencyName || "화폐"} 관리` };
-    const navItems = userData.role === "teacher" ? teacherNav : userData.representative ? [...studentNav, repNav] : studentNav
+    const baseNav = userData.role === "teacher" ? teacherNav : userData.representative ? [...studentNav, repNav] : studentNav
+    const navItems = classData.fleaEnabled ? withFleaNav(baseNav, userData.role) : baseNav // 알뜰시장 학급만
     const homeHref = `/${role}/dashboard/${classId}`
     const settingHref = `/${role}/dashboard/${classId}/setting`
 
