@@ -108,9 +108,9 @@ export default function FleaAdmin({ classId }) {
             </section>
 
             {/* 물건 목록 (학생 화면과 같은 카드) */}
-            <section className="mt-[16px] rounded-2xl bg-slate-950 p-[16px]">
+            <section className="mt-[16px] rounded-2xl bg-orange-50 bg-[radial-gradient(circle_at_1px_1px,rgba(234,88,12,0.14)_1px,transparent_0)] bg-[length:22px_22px] p-[16px] ring-1 ring-orange-200">
                 {items.length === 0 ? (
-                    <div className="py-[40px] text-center text-slate-400">{phase === "prep" ? "학생들이 물건을 올리면 여기에 보여요." : "올라온 물건이 없어요."}</div>
+                    <div className="py-[40px] text-center text-stone-500">{phase === "prep" ? "학생들이 물건을 올리면 여기에 보여요." : "올라온 물건이 없어요."}</div>
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-[12px]">
                         {items.map((it) => (
