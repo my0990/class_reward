@@ -1,4 +1,4 @@
-// 알뜰시장 테스트 기록 초기화 (알뜰시장 학급만: lib/flea/fleaConfig.js의 학급 id·아이디 앞부분)
+// 알뜰시장 테스트 기록 초기화 (알뜰시장 학급만: lib/flea/fleaConfig.js의 학급 id)
 //
 //   npm run db:flea-reset                                   ← 연습 실행: 지울 개수만 보여줌
 //   npm run db:flea-reset -- --apply                        ← 물건·신청·알뜰시장 거래 기록 지우기, 단계는 '닫힘'으로
@@ -9,7 +9,7 @@
 // 개인정보는 출력하지 않는다 (개수만).
 import { ObjectId } from "mongodb";
 import { connect } from "./_common.mjs";
-import { FLEA_CLASS_IDS, FLEA_CLASSES } from "../../lib/flea/fleaConfig.js";
+import { FLEA_CLASS_IDS } from "../../lib/flea/fleaConfig.js";
 
 const APPLY = process.argv.includes("--apply");
 const RESTORE = process.argv.includes("--restore-money");
@@ -19,7 +19,7 @@ try {
   const classes = await data
     .collection("class_data")
     .find(
-      { $or: [{ classId: { $in: FLEA_CLASS_IDS.map((id) => new ObjectId(id)) } }, { uniqueNickname: { $in: FLEA_CLASSES } }] },
+      { classId: { $in: FLEA_CLASS_IDS.map((id) => new ObjectId(id)) } },
       { projection: { teacher_id: 1, classId: 1 } }
     )
     .toArray();

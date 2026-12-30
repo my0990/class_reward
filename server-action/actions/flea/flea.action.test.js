@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ObjectId } from "mongodb";
 import { setupTestMongo, makeScope, seedStudent, seedClassData } from "@/test/helpers/testMongo";
+import { FLEA_CLASS_IDS } from "@/lib/flea/fleaConfig";
 
 vi.mock("next-auth", () => ({ getServerSession: vi.fn() }));
 vi.mock("@/app/api/auth/[...nextauth]/route", () => ({ authOptions: {} }));
@@ -11,7 +12,10 @@ const { getServerSession } = await import("next-auth");
 const act = await import("./flea.action.js");
 
 const mongo = setupTestMongo();
+// 알뜰시장 학급 (학급 id로만 켜짐)
 const scope = makeScope();
+scope.classObjectId = new ObjectId(FLEA_CLASS_IDS[0]);
+scope.classId = FLEA_CLASS_IDS[0];
 const other = makeScope();
 
 const asTeacher = (s = scope) => getServerSession.mockResolvedValue({ user: { role: "teacher", _id: s.teacher_id } });
@@ -26,8 +30,8 @@ beforeEach(async () => {
   for (const s of [scope, other]) {
     await mongo.db.collection("classes").insertOne({ _id: s.classObjectId, teacher_id: s.teacherObjectId, className: "반" });
   }
-  await seedClassData(mongo.db, scope, { uniqueNickname: "test" });
-  await seedClassData(mongo.db, other, { uniqueNickname: "abc" });
+  await seedClassData(mongo.db, scope, { classId: scope.classObjectId, uniqueNickname: "abc0" });
+  await seedClassData(mongo.db, other, { uniqueNickname: "test" }); // 아이디 앞부분이 test여도 안 됨
   await seedStudent(mongo.db, scope, { userId: "test1", money: 10 });
 });
 
