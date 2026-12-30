@@ -13,7 +13,7 @@ import { useFetchData } from "@/hooks/useFetchData";
 import { useLiveInterval } from "@/hooks/useLiveInterval";
 import { FLEA_ICONS, FLEA_LIMITS, PHASE_INFO } from "@/lib/flea/fleaConfig";
 import {
-    createFleaItem, updateFleaPrice, removeFleaItem, requestFleaBuy, cancelFleaRequest, acceptFleaRequest, rejectFleaRequest,
+    createFleaItem, updateFleaPrice, updateFleaStock, removeFleaItem, requestFleaBuy, cancelFleaRequest, acceptFleaRequest, rejectFleaRequest,
 } from "@/server-action/actions/flea/flea.action";
 import { rarityOf } from "./fleaRarity";
 import FleaList, { Tag } from "./FleaList";
@@ -71,6 +71,7 @@ export default function FleaShop({ classId }) {
                 emoji={emoji}
                 busy={busy}
                 onPrice={(price) => act(() => updateFleaPrice({ itemId: cur._id, price }), "가격을 바꿨어요.", { close: false })}
+                onStock={(stock) => act(() => updateFleaStock({ itemId: cur._id, stock }), "수량을 바꿨어요.", { close: false })}
                 onRemove={() => act(() => removeFleaItem({ itemId: cur._id }), "물건을 내렸어요.")}
                 onAccept={(requestId) => act(() => acceptFleaRequest({ requestId }), "거래 완료! 돈이 들어왔어요 🎉", { close: false })}
                 onReject={(requestId) => act(() => rejectFleaRequest({ requestId }), "신청을 거절했어요. 친구에게 돈이 돌아갔어요.", { close: false })}
@@ -123,8 +124,9 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
     const { phase, items } = data;
     const banner = BANNER[phase] ?? BANNER.off;
     const myIncoming = items.filter((i) => i.mine && i.status === "selling").reduce((n, i) => n + i.requests.length, 0);
-    const mySelling = items.filter((i) => i.mine && i.status === "selling").length;
-    const visible = phase === "off" ? [] : items;
+    const myItems = items.filter((i) => i.mine);
+    // 시장 탭: 모든 물건 / 내 물건 탭: 내가 올린 물건만 (관리하기)
+    const visible = phase === "off" ? [] : tab === "mine" ? myItems : items;
 
     return (
         <>
@@ -152,7 +154,6 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
                         <button
                             type="button"
                             onClick={() => setOpen({ type: "new" })}
-                            disabled={mySelling >= FLEA_LIMITS.ITEMS_PER_STUDENT}
                             className="rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 px-[16px] py-[7px] font-black text-emerald-950 shadow-[0_3px_0_#065f46] active:translate-y-[2px] active:shadow-none disabled:opacity-40"
                         >
                             + 물건 올리기
@@ -169,7 +170,8 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
             <div className="mt-[16px] inline-flex rounded-full bg-white p-[3px] shadow-sm ring-1 ring-orange-200" role="tablist">
                 {[
                     ["market", "🏪 시장"],
-                    ["bag", `🎒 내 가방${data.bag?.length ? ` ${data.bag.length}` : ""}`],
+                    ["mine", `🧺 내 물건${myItems.length ? ` ${myItems.length}` : ""}`],
+                    ["bag", `🎒 내 가방${data.bag?.length ? ` ${data.bag.reduce((n, b) => n + (b.count ?? 1), 0)}` : ""}`],
                     ["log", "📜 기록"],
                 ].map(([k, label]) => (
                     <button
@@ -204,7 +206,17 @@ function Shop({ data, user, emoji, setOpen, pick, selectedId, panel, wide, tab, 
                     emoji={emoji}
                     selectedId={selectedId}
                     onPick={pick}
-                    emptyText={phase === "off" ? "선생님이 알뜰시장을 열면 여기에 물건이 보여요." : phase === "prep" ? "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요!" : "올라온 물건이 없어요."}
+                    emptyText={
+                        phase === "off"
+                            ? "선생님이 알뜰시장을 열면 여기에 물건이 보여요."
+                            : tab === "mine"
+                              ? phase === "prep"
+                                  ? "아직 올린 물건이 없어요. [+ 물건 올리기]로 올려 보세요!"
+                                  : "올린 물건이 없어요."
+                              : phase === "prep"
+                                ? "아직 올라온 물건이 없어요. 첫 물건을 올려 보세요!"
+                                : "올라온 물건이 없어요."
+                    }
                 />
 
                 {/* 오른쪽: 자세한 화면 (넓은 화면) */}
@@ -271,9 +283,12 @@ function ItemHead({ item, emoji }) {
                 {item.desc && <p className="truncate text-[0.85rem] text-stone-500">{item.desc}</p>}
                 <div className="mt-[4px] flex items-center gap-[6px] text-[1.15rem] font-black text-orange-600">
                     <span>{emoji}</span>
-                    {fmt(item.status === "sold" ? item.soldPrice ?? item.price : item.price)}
+                    {fmt(item.price)}
                 </div>
-                <div className="text-[0.78rem] text-stone-500">판매: {item.sellerNumber ? `${item.sellerNumber}번 ` : ""}{item.sellerNick}</div>
+                <div className="text-[0.78rem] text-stone-500">
+                    판매: {item.sellerNumber ? `${item.sellerNumber}번 ` : ""}
+                    {item.sellerNick} · {item.stock > 0 ? `남은 ${item.stock}개` : "다 팔림"}
+                </div>
             </div>
         </div>
     );
@@ -288,7 +303,9 @@ function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
             <ItemHead item={item} emoji={emoji} />
             <div className="mt-[14px]">
                 {sold ? (
-                    <div className="rounded-xl bg-white py-[12px] text-center text-stone-600">{item.boughtByMe ? "내가 산 물건이에요 🎉" : "이미 팔린 물건이에요."}</div>
+                    <div className="rounded-xl bg-white py-[12px] text-center text-stone-600">
+                        다 팔린 물건이에요.{item.boughtByMe ? ` 나도 ${item.boughtCount}개 샀어요 🎉` : ""}
+                    </div>
                 ) : phase !== "open" ? (
                     <div className="rounded-xl bg-white py-[12px] text-center text-stone-600">
                         {phase === "prep" ? "선생님이 시장을 시작하면 살 수 있어요." : "지금은 살 수 없어요."}
@@ -324,86 +341,115 @@ function ItemDetail({ item, phase, emoji, money, busy, onRequest, onCancel }) {
     );
 }
 
-function MineDetail({ item, phase, emoji, busy, onPrice, onRemove, onAccept, onReject }) {
+function MineDetail({ item, phase, emoji, busy, onPrice, onStock, onRemove, onAccept, onReject }) {
     const [price, setPrice] = useState(String(item.price));
+    const [stock, setStock] = useState(String(item.stock));
     const [confirmRemove, setConfirmRemove] = useState(false);
-    const sold = item.status === "sold";
-    const canEdit = !sold && (phase === "prep" || phase === "open");
+    const soldOut = item.status === "sold";
+    const editable = phase === "prep" || phase === "open";
+    const numInput = "w-0 flex-1 rounded-lg bg-white px-[10px] py-[8px] text-right font-bold outline-none ring-1 ring-orange-200 focus:ring-orange-400";
+    const saveBtn = "rounded-lg bg-sky-500 px-[12px] py-[8px] text-[0.85rem] font-black text-sky-950 disabled:opacity-40";
     return (
         <div>
             <ItemHead item={item} emoji={emoji} />
-            {sold ? (
-                <div className="mt-[14px] rounded-xl bg-emerald-500/15 py-[12px] text-center text-emerald-700 ring-1 ring-emerald-400/40">
-                    {item.buyerNick}에게 팔았어요 🎉
-                </div>
-            ) : (
-                <>
-                    {phase === "open" && (
-                        <div className="mt-[14px]">
-                            <div className="mb-[6px] text-[0.85rem] font-bold text-stone-600">구매 신청 {item.requests.length}건</div>
-                            {item.requests.length === 0 ? (
-                                <div className="rounded-xl bg-white py-[12px] text-center text-[0.9rem] text-stone-500">아직 신청한 친구가 없어요.</div>
-                            ) : (
-                                <ul className="space-y-[6px]">
-                                    {item.requests.map((r) => (
-                                        <li key={r._id} className="flex items-center gap-[8px] rounded-xl bg-white px-[12px] py-[8px] ring-1 ring-orange-100">
-                                            <span className="min-w-0 flex-1 truncate font-bold">{r.buyerNick}</span>
-                                            <button type="button" disabled={busy} onClick={() => onReject(r._id)} className="rounded-lg px-[10px] py-[6px] text-[0.85rem] text-stone-600 ring-1 ring-orange-200 hover:bg-orange-50">
-                                                거절
-                                            </button>
-                                            <button type="button" disabled={busy} onClick={() => onAccept(r._id)} className="rounded-lg bg-emerald-500 px-[12px] py-[6px] text-[0.85rem] font-black text-emerald-950 hover:bg-emerald-400">
-                                                수락
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
-                    )}
 
-                    {canEdit && (
-                        <div className="mt-[14px] space-y-[10px] border-t border-orange-200 pt-[14px]">
-                            <form
-                                className="flex items-center gap-[8px]"
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    onPrice(Number(price));
-                                }}
-                            >
-                                <span className="text-[0.85rem] text-stone-600">가격</span>
-                                <input
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={FLEA_LIMITS.PRICE_MIN}
-                                    max={FLEA_LIMITS.PRICE_MAX}
-                                    value={price}
-                                    onChange={(e) => setPrice(e.target.value)}
-                                    className="w-0 flex-1 rounded-lg bg-white px-[10px] py-[8px] text-right font-bold text-orange-600 outline-none ring-1 ring-orange-200 focus:ring-orange-400"
-                                />
-                                <button type="submit" disabled={busy || Number(price) === item.price} className="rounded-lg bg-sky-500 px-[12px] py-[8px] text-[0.85rem] font-black text-sky-950 disabled:opacity-40">
-                                    바꾸기
-                                </button>
-                            </form>
-                            {phase === "open" && item.requests.length > 0 && (
-                                <p className="text-[0.75rem] text-stone-500">가격을 바꾸면 지금 들어온 신청은 모두 취소돼요.</p>
-                            )}
-                            {confirmRemove ? (
-                                <div className="flex gap-[8px]">
-                                    <button type="button" onClick={() => setConfirmRemove(false)} className="flex-1 rounded-lg py-[8px] text-[0.9rem] text-stone-600 ring-1 ring-orange-200">
-                                        그대로 두기
+            {soldOut && (
+                <div className="mt-[14px] rounded-xl bg-emerald-500/15 py-[10px] text-center text-emerald-700 ring-1 ring-emerald-400/40">
+                    다 팔렸어요 🎉 {editable ? "수량을 늘리면 다시 팔 수 있어요." : ""}
+                </div>
+            )}
+
+            {/* 받은 구매 신청 (시작 단계) */}
+            {!soldOut && phase === "open" && (
+                <div className="mt-[14px]">
+                    <div className="mb-[6px] text-[0.85rem] font-bold text-stone-600">
+                        구매 신청 {item.requests.length}건 <span className="font-normal text-stone-400">· 남은 수량만큼 수락할 수 있어요</span>
+                    </div>
+                    {item.requests.length === 0 ? (
+                        <div className="rounded-xl bg-white py-[12px] text-center text-[0.9rem] text-stone-500">아직 신청한 친구가 없어요.</div>
+                    ) : (
+                        <ul className="space-y-[6px]">
+                            {item.requests.map((r) => (
+                                <li key={r._id} className="flex items-center gap-[8px] rounded-xl bg-white px-[12px] py-[8px] ring-1 ring-orange-100">
+                                    <span className="min-w-0 flex-1 truncate font-bold">{r.buyerNick}</span>
+                                    <button type="button" disabled={busy} onClick={() => onReject(r._id)} className="rounded-lg px-[10px] py-[6px] text-[0.85rem] text-stone-600 ring-1 ring-orange-200 hover:bg-orange-50">
+                                        거절
                                     </button>
-                                    <button type="button" disabled={busy} onClick={onRemove} className="flex-1 rounded-lg bg-red-500 py-[8px] text-[0.9rem] font-black text-white">
-                                        정말 내리기
+                                    <button type="button" disabled={busy} onClick={() => onAccept(r._id)} className="rounded-lg bg-emerald-500 px-[12px] py-[6px] text-[0.85rem] font-black text-emerald-950 hover:bg-emerald-400">
+                                        수락
                                     </button>
-                                </div>
-                            ) : (
-                                <button type="button" onClick={() => setConfirmRemove(true)} className="w-full rounded-lg py-[8px] text-[0.9rem] text-red-500 ring-1 ring-red-400/40 hover:bg-red-500/10">
-                                    물건 내리기
-                                </button>
-                            )}
-                        </div>
+                                </li>
+                            ))}
+                        </ul>
                     )}
-                </>
+                </div>
+            )}
+
+            {/* 가격·수량 바꾸기, 내리기 */}
+            {editable && (
+                <div className="mt-[14px] space-y-[8px] border-t border-orange-200 pt-[14px]">
+                    {!soldOut && (
+                        <form
+                            className="flex items-center gap-[8px]"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                onPrice(Number(price));
+                            }}
+                        >
+                            <span className="w-[34px] text-[0.85rem] text-stone-600">가격</span>
+                            <input type="number" inputMode="numeric" min={FLEA_LIMITS.PRICE_MIN} max={FLEA_LIMITS.PRICE_MAX} value={price} onChange={(e) => setPrice(e.target.value)} className={`${numInput} text-orange-600`} />
+                            <button type="submit" disabled={busy || Number(price) === item.price} className={saveBtn}>
+                                바꾸기
+                            </button>
+                        </form>
+                    )}
+                    <form
+                        className="flex items-center gap-[8px]"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            onStock(Number(stock));
+                        }}
+                    >
+                        <span className="w-[34px] text-[0.85rem] text-stone-600">수량</span>
+                        <input type="number" inputMode="numeric" min={FLEA_LIMITS.STOCK_MIN} max={FLEA_LIMITS.STOCK_MAX} value={stock} onChange={(e) => setStock(e.target.value)} className={`${numInput} text-stone-700`} />
+                        <button type="submit" disabled={busy || Number(stock) === item.stock} className={saveBtn}>
+                            바꾸기
+                        </button>
+                    </form>
+                    {phase === "open" && item.requests.length > 0 && <p className="text-[0.75rem] text-stone-500">가격을 바꾸면 지금 들어온 신청은 모두 취소되고 돈은 돌려줘요.</p>}
+                    {!soldOut &&
+                        (confirmRemove ? (
+                            <div className="flex gap-[8px]">
+                                <button type="button" onClick={() => setConfirmRemove(false)} className="flex-1 rounded-lg py-[8px] text-[0.9rem] text-stone-600 ring-1 ring-orange-200">
+                                    그대로 두기
+                                </button>
+                                <button type="button" disabled={busy} onClick={onRemove} className="flex-1 rounded-lg bg-red-500 py-[8px] text-[0.9rem] font-black text-white">
+                                    정말 내리기
+                                </button>
+                            </div>
+                        ) : (
+                            <button type="button" onClick={() => setConfirmRemove(true)} className="w-full rounded-lg py-[8px] text-[0.9rem] text-red-500 ring-1 ring-red-400/40 hover:bg-red-500/10">
+                                물건 내리기
+                            </button>
+                        ))}
+                </div>
+            )}
+
+            {/* 판매 기록 */}
+            {item.sales.length > 0 && (
+                <div className="mt-[14px] border-t border-orange-200 pt-[12px]">
+                    <div className="mb-[6px] text-[0.85rem] font-bold text-stone-600">판매 {item.sales.length}개</div>
+                    <ul className="space-y-[4px] text-[0.85rem]">
+                        {item.sales.map((x) => (
+                            <li key={x._id} className="flex justify-between rounded-lg bg-white px-[10px] py-[6px] ring-1 ring-orange-100">
+                                <span className="truncate">{who(x.buyer)}</span>
+                                <span className="shrink-0 font-bold text-emerald-600">
+                                    +{emoji} {fmt(x.price)} <span className="font-normal text-stone-400">{fmtDate(x.at)}</span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
         </div>
     );
@@ -414,12 +460,13 @@ function NewItemForm({ emoji, busy, onSubmit }) {
     const [name, setName] = useState("");
     const [desc, setDesc] = useState("");
     const [price, setPrice] = useState("");
+    const [stock, setStock] = useState("1");
     const r = rarityOf(Number(price) || 0);
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                onSubmit({ icon, name, desc, price: Number(price) });
+                onSubmit({ icon, name, desc, price: Number(price), stock: Number(stock) });
             }}
         >
             <div className="mb-[12px] flex items-center gap-[12px]">
@@ -469,9 +516,19 @@ function NewItemForm({ emoji, busy, onSubmit }) {
                 onChange={(e) => setPrice(e.target.value)}
                 className="mt-[4px] w-full rounded-lg bg-white px-[12px] py-[9px] text-right font-bold text-orange-600 outline-none ring-1 ring-orange-200 focus:ring-orange-400"
             />
+            <label className="mt-[10px] block text-[0.85rem] text-stone-600">수량 (몇 개 팔지)</label>
+            <input
+                type="number"
+                inputMode="numeric"
+                min={FLEA_LIMITS.STOCK_MIN}
+                max={FLEA_LIMITS.STOCK_MAX}
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                className="mt-[4px] w-full rounded-lg bg-white px-[12px] py-[9px] text-right font-bold text-stone-700 outline-none ring-1 ring-orange-200 focus:ring-orange-400"
+            />
             <button
                 type="submit"
-                disabled={busy || !name.trim() || !price}
+                disabled={busy || !name.trim() || !price || !stock}
                 className="mt-[16px] w-full rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 py-[12px] text-[1.05rem] font-black text-emerald-950 shadow-[0_3px_0_#065f46] active:translate-y-[2px] active:shadow-none disabled:opacity-40"
             >
                 올리기
@@ -489,7 +546,7 @@ function BagView({ bag, emoji }) {
         <div className="mx-auto max-w-[680px] rounded-2xl bg-gradient-to-b from-amber-100 to-orange-100 p-[14px] shadow-inner ring-2 ring-orange-300">
             <div className="mb-[10px] flex items-center justify-between">
                 <span className="font-black text-orange-900">🎒 내 가방</span>
-                <span className="text-[0.8rem] text-orange-900/60">산 물건 {bag.length}개</span>
+                <span className="text-[0.8rem] text-orange-900/60">산 물건 {bag.reduce((n, b) => n + b.count, 0)}개</span>
             </div>
             <div className="grid grid-cols-4 gap-[8px] sm:grid-cols-6">
                 {Array.from({ length: slots }, (_, i) => {
@@ -508,6 +565,9 @@ function BagView({ bag, emoji }) {
                         >
                             <span className="text-[2rem] leading-none">{it.icon}</span>
                             <span className="mt-[4px] w-full truncate px-[4px] text-center text-[0.7rem] font-bold text-stone-700">{it.name}</span>
+                            {it.count > 1 && (
+                                <span className="absolute right-[4px] top-[4px] rounded-full bg-orange-500 px-[6px] text-[0.68rem] font-black text-white">×{it.count}</span>
+                            )}
                         </button>
                     );
                 })}
@@ -520,7 +580,7 @@ function BagView({ bag, emoji }) {
                         {cur.desc && <div className="truncate text-[0.8rem] text-stone-500">{cur.desc}</div>}
                         <div className="text-[0.8rem] text-stone-500">
                             {cur.seller.number ? `${cur.seller.number}번 ` : ""}
-                            {cur.seller.nick}에게 {emoji} {fmt(cur.price)}에 샀어요 · {fmtDate(cur.soldAt)}
+                            {cur.seller.nick}에게 {cur.count > 1 ? `${cur.count}개, 모두 ${emoji} ${fmt(cur.total)}` : `${emoji} ${fmt(cur.price)}`}에 샀어요 · {fmtDate(cur.soldAt)}
                         </div>
                     </div>
                 </div>

@@ -58,13 +58,14 @@ describe("알뜰시장 단계·권한", () => {
     await ask("test2", itemId);
   });
 
-  it("물건 검사: 이름·가격·개수 제한", async () => {
+  it("물건 검사: 이름·가격·수량 (올리는 개수 제한은 없음)", async () => {
     await phase("prep");
     await expect(create("test1", { name: " " })).rejects.toThrow("이름");
     await expect(create("test1", { price: 0 })).rejects.toThrow("가격");
     await expect(create("test1", { price: 1.5 })).rejects.toThrow("가격");
-    for (let i = 0; i < 10; i++) await create("test1");
-    await expect(create("test1")).rejects.toThrow("10개");
+    await expect(create("test1", { stock: 0 })).rejects.toThrow("수량");
+    for (let i = 0; i < 12; i++) await create("test1");
+    expect(await col("flea_items").countDocuments({ sellerId: "test1" })).toBe(12);
   });
 });
 
@@ -106,9 +107,11 @@ describe("알뜰시장 돈 흐름 (신청할 때 빠지고, 취소·거절되면
 
     // 내 가방·기록
     const v = await view("test2");
-    expect(v.items[0]).toMatchObject({ status: "sold", boughtByMe: true, buyerNick: "귤2" });
+    expect(v.items[0]).toMatchObject({ status: "sold", stock: 0, boughtByMe: true, boughtCount: 1 });
     expect(v.bag).toHaveLength(1);
-    expect(v.bag[0]).toMatchObject({ name: "연필", price: 30, seller: { nick: "귤1", number: 1 } });
+    expect(v.bag[0]).toMatchObject({ name: "연필", price: 30, count: 1, desc: "새것", seller: { nick: "귤1", number: 1 } });
+    expect(sellerView.items[0].sales).toEqual([]); // (수락 전에 받아 둔 화면)
+    expect((await view("test1")).items[0].sales.map((x) => x.buyer.nick)).toEqual(["귤2"]);
     expect(v.log[0]).toMatchObject({ role: "buyer", status: "accepted", itemName: "연필", price: 30 });
     const sv = await view("test1");
     // 판 학생 기록: 받은 신청 2개 (하나는 판매, 하나는 다른 친구에게 팔려 거절)
@@ -157,11 +160,41 @@ describe("알뜰시장 돈 흐름 (신청할 때 빠지고, 취소·거절되면
     expect((await view()).items.map((i) => i._id)).toEqual([itemId]); // 내린 물건은 안 보임
   });
 
+  it("수량: 1개씩 팔리고, 다 팔리면 남은 신청은 환불, 수량을 늘리면 다시 판매", async () => {
+    const itemId = await openWithItem({ price: 10, stock: 2 });
+    await col("user_data").updateOne({ userId: "test3" }, { $set: { money: 100 } });
+    const a = await ask("test2", itemId);
+    const b = await ask("test3", itemId);
+    await svc.acceptFleaRequestService({ ...S, userId: "test1", requestId: a.requestId });
+    let it = (await view("test1")).items[0];
+    expect(it).toMatchObject({ status: "selling", stock: 1, soldCount: 1, requestCount: 1 }); // 남은 신청은 그대로
+    // 산 학생이 같은 물건을 또 신청할 수 있음
+    const c = await ask("test2", itemId);
+    await svc.acceptFleaRequestService({ ...S, userId: "test1", requestId: b.requestId });
+    it = (await view("test1")).items[0];
+    expect(it).toMatchObject({ status: "sold", stock: 0, soldCount: 2, requestCount: 0 });
+    expect(await reqStatus(c.requestId)).toBe("rejected"); // 다 팔려서 환불
+    expect(await money("test1")).toBe(120);
+    expect(await money("test2")).toBe(90);
+    expect(await money("test3")).toBe(90);
+    await expect(ask("test2", itemId)).rejects.toThrow("다 팔렸");
+    // 수량을 늘리면 다시 판매 중
+    await expect(svc.updateFleaStockService({ ...S, userId: "test2", itemId, stock: 3 })).rejects.toThrow("내가 파는");
+    await expect(svc.updateFleaStockService({ ...S, userId: "test1", itemId, stock: 0 })).rejects.toThrow("수량");
+    await svc.updateFleaStockService({ ...S, userId: "test1", itemId, stock: 3 });
+    expect((await view("test2")).items[0]).toMatchObject({ status: "selling", stock: 3, boughtCount: 1 });
+    const d = await ask("test2", itemId);
+    await svc.acceptFleaRequestService({ ...S, userId: "test1", requestId: d.requestId });
+    const bag = (await view("test2")).bag;
+    expect(bag).toHaveLength(1);
+    expect(bag[0]).toMatchObject({ count: 2, total: 20 }); // 같은 물건 2개는 한 칸에
+  });
+
   it("수락할 때 이미 팔렸으면 아무것도 바뀌지 않음", async () => {
     const itemId = await openWithItem({ price: 30 });
     const a = await ask("test2", itemId);
     await col("flea_items").updateOne({}, { $set: { status: "sold" } });
-    await expect(svc.acceptFleaRequestService({ ...S, userId: "test1", requestId: a.requestId })).rejects.toThrow("이미 팔렸");
+    await expect(svc.acceptFleaRequestService({ ...S, userId: "test1", requestId: a.requestId })).rejects.toThrow("이미 다 팔렸");
     expect(await money("test1")).toBe(100);
     expect(await reqStatus(a.requestId)).toBe("pending");
   });

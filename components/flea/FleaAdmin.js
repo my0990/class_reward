@@ -55,9 +55,11 @@ export default function FleaAdmin({ classId }) {
     // 신청자·판매자 이름: 실명 보기가 켜져 있으면 실명
     const name = (userId, nick) => nickOf({ userId, profileNickname: nick });
     const selling = items.filter((i) => i.status === "selling");
-    const sold = items.filter((i) => i.status === "sold");
     const pending = selling.reduce((n, i) => n + i.requests.length, 0);
-    const total = sold.reduce((n, i) => n + (i.soldPrice ?? i.price), 0);
+    // 거래: 물건마다 팔린 기록(수량 여러 개면 여러 번)
+    const allSales = items.flatMap((i) => i.sales ?? []);
+    const total = allSales.reduce((n, x) => n + (x.price ?? 0), 0);
+    const who = (p) => (p ? `${p.number ? `${p.number}번 ` : ""}${name(p.id, p.nick)}` : "");
     const cur = picked ? items.find((i) => i._id === picked) : null;
 
     const changePhase = (p) => {
@@ -124,7 +126,7 @@ export default function FleaAdmin({ classId }) {
                 {[
                     ["판매 중", `${selling.length}개`],
                     ["대기 중인 신청", `${pending}건`],
-                    ["거래 완료", `${sold.length}건`],
+                    ["거래 완료", `${allSales.length}건`],
                     ["거래된 돈", `${emoji} ${fmt(total)}`],
                 ].map(([k, v]) => (
                     <div key={k} className="rounded-xl bg-white p-[12px] shadow-sm ring-1 ring-black/5">
@@ -193,11 +195,25 @@ export default function FleaAdmin({ classId }) {
                             <dd>{name(cur.sellerId, cur.sellerNick)}</dd>
                             <dt className="text-gray-500">가격</dt>
                             <dd>
-                                {emoji} {fmt(cur.status === "sold" ? cur.soldPrice ?? cur.price : cur.price)}
+                                {emoji} {fmt(cur.price)}
                             </dd>
-                            <dt className="text-gray-500">상태</dt>
-                            <dd>{cur.status === "sold" ? `팔림 → ${name(cur.buyerId, cur.buyerNick)}` : "판매 중"}</dd>
+                            <dt className="text-gray-500">수량</dt>
+                            <dd>
+                                남은 {cur.stock}개 · 팔린 {cur.soldCount}개{cur.status === "sold" ? " (다 팔림)" : ""}
+                            </dd>
                         </dl>
+                        {cur.sales?.length > 0 && (
+                            <>
+                                <div className="mt-[12px] text-[0.9rem] font-bold">산 학생</div>
+                                <ul className="mt-[4px] max-h-[140px] space-y-[2px] overflow-y-auto text-[0.9rem] text-gray-700">
+                                    {cur.sales.map((x) => (
+                                        <li key={x._id}>
+                                            · {who(x.buyer)} <span className="text-gray-400">{emoji} {fmt(x.price)}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
                         {cur.status === "selling" && (
                             <>
                                 <div className="mt-[12px] text-[0.9rem] font-bold">구매 신청 {cur.requests.length}건</div>

@@ -36,14 +36,17 @@ function FleaRow({ item, emoji, selected, onClick, teacher, sellerLabel }) {
                         {item.mine && <Tag cls="bg-orange-500 text-white">내 물건</Tag>}
                         {incoming > 0 && <Tag cls="bg-red-500 text-white">신청 {incoming}</Tag>}
                         {item.myRequestId && <Tag cls="bg-emerald-500 text-white">신청함</Tag>}
-                        {item.boughtByMe && <Tag cls="bg-emerald-500 text-white">내가 삼</Tag>}
-                        {sold && !item.boughtByMe && <Tag cls="bg-stone-400 text-white">판매 완료</Tag>}
+                        {item.boughtByMe && <Tag cls="bg-emerald-500 text-white">내가 삼{item.boughtCount > 1 ? ` ×${item.boughtCount}` : ""}</Tag>}
+                        {sold && <Tag cls="bg-stone-400 text-white">다 팔림</Tag>}
                     </span>
                 </span>
             </span>
             {/* 가격 */}
-            <span className="whitespace-nowrap text-center font-black text-orange-600">
-                {emoji} {fmt(sold ? item.soldPrice ?? item.price : item.price)}
+            <span className="text-center">
+                <span className="block whitespace-nowrap font-black text-orange-600">
+                    {emoji} {fmt(item.price)}
+                </span>
+                <span className="block text-[0.7rem] text-stone-400">{sold ? `${item.soldCount ?? 0}개 팔림` : `남은 ${item.stock ?? 1}개`}</span>
             </span>
             {/* 파는 친구 */}
             <span className="truncate text-right text-[0.85rem] text-stone-600">{seller}</span>

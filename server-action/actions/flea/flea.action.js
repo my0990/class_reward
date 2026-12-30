@@ -42,6 +42,7 @@ const asTeacher = (name, classId, fn) =>
 // ---- 학생
 export const createFleaItem = async (input) => asStudent("create", (s) => svc.createFleaItemService({ ...s, input }));
 export const updateFleaPrice = async ({ itemId, price }) => asStudent("price", (s) => svc.updateFleaPriceService({ ...s, itemId, price }));
+export const updateFleaStock = async ({ itemId, stock }) => asStudent("stock", (s) => svc.updateFleaStockService({ ...s, itemId, stock }));
 export const removeFleaItem = async ({ itemId }) => asStudent("remove", (s) => svc.removeFleaItemService({ ...s, itemId }));
 export const requestFleaBuy = async ({ itemId }) => asStudent("request", (s) => svc.requestFleaBuyService({ ...s, itemId }));
 export const cancelFleaRequest = async ({ requestId }) => asStudent("cancel", (s) => svc.cancelFleaRequestService({ ...s, requestId }));

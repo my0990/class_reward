@@ -9,13 +9,14 @@
 // 돈 흐름 (맡겨 두기):
 //   구매 신청  → 산 학생 돈 -가격 (신청에 맡겨 둠)            · 거래 기록 "알뜰시장 구매 신청"
 //   취소·거절  → 맡긴 돈을 산 학생에게 돌려줌                 · 거래 기록 "알뜰시장 환불"
-//   수락       → 맡긴 돈을 판 학생에게 (+가격), 물건 → 팔림   · 거래 기록 "알뜰시장 판매"
-//   같은 물건의 다른 신청은 거절 + 환불. 모두 트랜잭션.
+//   수락       → 맡긴 돈을 판 학생에게 (+가격), 남은 수량 -1   · 거래 기록 "알뜰시장 판매"
+//   수량이 0이 되면 물건 → 다 팔림(sold), 남은 대기 신청은 거절 + 환불. 모두 트랜잭션.
+// 수량: flea_items.stock (예전 물건은 없으면 1개). 한 번 신청에 1개씩. 산 물건(내 가방)은 수락된 신청으로 센다.
 // 신청이 취소·환불되는 경우: 산 학생이 취소, 판 학생이 거절, 가격 변경, 물건 내림(학생·선생님),
 //   시작 단계에서 다른 단계로, 다른 친구에게 팔림, 시장 비우기, 판 학생 계정 삭제
 import { ObjectId } from "mongodb";
 import { connectDB } from "@/lib/mongodb";
-import { isFleaClass, FLEA_PHASES, FLEA_LIMITS, cleanFleaItem, checkPrice } from "@/lib/flea/fleaConfig";
+import { isFleaClass, FLEA_PHASES, FLEA_LIMITS, cleanFleaItem, checkPrice, checkStock, stockOf } from "@/lib/flea/fleaConfig";
 
 export class FleaError extends Error {}
 const fail = (m) => {
@@ -134,11 +135,12 @@ export async function getFleaViewService({ teacher_id, classId, viewer }) {
   const isTeacher = viewer?.role === "teacher";
   const me = isTeacher ? null : String(viewer?.userId ?? "");
 
-  const [list, pending, students, bagDocs, logDocs] = await Promise.all([
+  const [list, pending, sales, students, myBuys, logDocs] = await Promise.all([
     items.find({ ...scope, status: { $in: ["selling", "sold"] }, archived: { $ne: true } }).sort({ createdAt: -1 }).limit(500).toArray(),
     reqs.find({ ...scope, status: "pending" }).sort({ createdAt: 1 }).toArray(),
+    reqs.find({ ...scope, status: "accepted", archived: { $ne: true } }).sort({ decidedAt: -1 }).toArray(), // 시장에 있는 물건의 판매
     users.find({ ...scope, role: "student" }, { projection: { userId: 1, profileNickname: 1, classNumber: 1 } }).toArray(),
-    me ? items.find({ ...scope, status: "sold", buyerId: me }).sort({ soldAt: -1 }).limit(200).toArray() : [],
+    me ? reqs.find({ ...scope, status: "accepted", buyerId: me }).sort({ decidedAt: -1 }).limit(300).toArray() : [], // 내 가방 (비워도 남음)
     reqs
       .find(isTeacher ? scope : { ...scope, $or: [{ buyerId: me }, { sellerId: me }] }) // 학생: 내가 낸 신청 + 내 물건에 받은 신청
       .sort({ createdAt: -1 })
@@ -148,55 +150,72 @@ export async function getFleaViewService({ teacher_id, classId, viewer }) {
   const nick = new Map(students.map((s) => [s.userId, s.profileNickname || s.userId]));
   const numberOf = new Map(students.map((s) => [s.userId, Number.isInteger(s.classNumber) ? s.classNumber : null]));
   const who = (id) => ({ id, nick: nick.get(id) ?? id, number: numberOf.get(id) ?? null });
-
-  const byItem = new Map();
-  for (const r of pending) {
-    const k = String(r.itemId);
-    if (!byItem.has(k)) byItem.set(k, []);
-    byItem.get(k).push(r);
-  }
+  const group = (arr) => {
+    const m = new Map();
+    for (const r of arr) {
+      const k = String(r.itemId);
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(r);
+    }
+    return m;
+  };
+  const pendingBy = group(pending);
+  const salesBy = group(sales);
 
   const out = list
     .map((it) => {
-      const rs = byItem.get(String(it._id)) ?? [];
+      const rs = pendingBy.get(String(it._id)) ?? [];
+      const sold = salesBy.get(String(it._id)) ?? [];
       const mine = !isTeacher && it.sellerId === me;
       const myReq = me ? rs.find((r) => r.buyerId === me) : null;
-      const showBuyer = it.status === "sold" && (isTeacher || mine || it.buyerId === me);
+      const boughtCount = me ? sold.filter((r) => r.buyerId === me).length : 0;
       return {
         _id: String(it._id),
         name: it.name,
         desc: it.desc ?? "",
         price: it.price,
         icon: it.icon,
-        status: it.status,
+        status: it.status, // selling | sold(다 팔림)
+        stock: stockOf(it), // 남은 수량
+        soldCount: sold.length,
         sellerId: it.sellerId,
         sellerNick: nick.get(it.sellerId) ?? it.sellerId,
         sellerNumber: numberOf.get(it.sellerId) ?? null,
         mine,
         requestCount: rs.length,
         myRequestId: myReq ? String(myReq._id) : null,
+        // 누가 신청했는지·누가 샀는지는 판 학생 본인과 선생님만
         requests:
           mine || isTeacher
             ? rs.map((r) => ({ _id: String(r._id), buyerId: r.buyerId, buyerNick: nick.get(r.buyerId) ?? r.buyerId, price: r.price, createdAt: r.createdAt }))
             : [],
-        buyerId: showBuyer ? it.buyerId : null,
-        buyerNick: showBuyer ? nick.get(it.buyerId) ?? it.buyerId : null,
-        boughtByMe: it.status === "sold" && !!me && it.buyerId === me,
-        soldPrice: it.soldPrice ?? null,
+        sales: mine || isTeacher ? sold.map((r) => ({ _id: String(r._id), buyer: who(r.buyerId), price: r.price, at: r.decidedAt })) : [],
+        boughtByMe: boughtCount > 0,
+        boughtCount,
         createdAt: it.createdAt,
       };
     })
     .sort((a, b) => (a.status === b.status ? 0 : a.status === "selling" ? -1 : 1));
 
-  const bag = bagDocs.map((it) => ({
-    _id: String(it._id),
-    name: it.name,
-    desc: it.desc ?? "",
-    icon: it.icon,
-    price: it.soldPrice ?? it.price,
-    soldAt: it.soldAt,
-    seller: who(it.sellerId),
-  }));
+  // 내 가방: 산 물건을 물건별로 묶어서 (몇 개 샀는지)
+  const bagMap = new Map();
+  for (const r of myBuys) {
+    const k = String(r.itemId);
+    const b = bagMap.get(k);
+    if (b) {
+      b.count += 1;
+      b.total += r.price;
+    } else {
+      bagMap.set(k, { _id: k, name: r.itemName ?? "", icon: r.itemIcon ?? "🎁", price: r.price, total: r.price, count: 1, soldAt: r.decidedAt, seller: who(r.sellerId), desc: "" });
+    }
+  }
+  if (bagMap.size) {
+    const descs = await items
+      .find({ _id: { $in: [...bagMap.keys()].map((k) => ObjectId.createFromHexString(k)) } }, { projection: { desc: 1 } })
+      .toArray();
+    for (const d of descs) bagMap.get(String(d._id)).desc = d.desc ?? "";
+  }
+  const bag = [...bagMap.values()];
 
   const log = logDocs.map((r) => ({
     _id: String(r._id),
@@ -271,8 +290,6 @@ export async function createFleaItemService({ teacher_id, classId, userId, input
   const { data, items } = await dbs();
   const phase = await loadPhase(data, scope);
   if (phase !== "prep") fail("물건은 준비 단계에서만 올릴 수 있어요.");
-  const count = await items.countDocuments({ ...scope, sellerId: userId, status: "selling" });
-  if (count >= FLEA_LIMITS.ITEMS_PER_STUDENT) fail(`물건은 ${FLEA_LIMITS.ITEMS_PER_STUDENT}개까지 올릴 수 있어요.`);
   const doc = { ...scope, sellerId: userId, ...value, status: "selling", createdAt: now, updatedAt: now };
   const r = await items.insertOne(doc);
   return { itemId: String(r.insertedId) };
@@ -294,6 +311,24 @@ export async function updateFleaPriceService({ teacher_id, classId, userId, item
     const cancelled = await refundPending(ctx, scope, { itemId: _id }, { status: "cancelled", reason: "priceChanged", now, session });
     return { cancelled };
   });
+}
+
+/** 수량 바꾸기 (준비·시작 단계). 다 팔린 물건도 수량을 늘리면 다시 판매 중으로 */
+export async function updateFleaStockService({ teacher_id, classId, userId, itemId, stock, now = new Date() }) {
+  const scope = toScope({ teacher_id, classId });
+  const st = Number(stock);
+  const err = checkStock(st);
+  if (err) fail(err);
+  const _id = toOid(itemId);
+  const ctx = await dbs();
+  const phase = await loadPhase(ctx.data, scope);
+  if (phase !== "prep" && phase !== "open") fail("지금은 수량을 바꿀 수 없어요.");
+  const r = await ctx.items.updateOne(
+    { ...scope, _id, sellerId: userId, status: { $in: ["selling", "sold"] }, archived: { $ne: true } },
+    { $set: { stock: st, status: "selling", updatedAt: now } }
+  );
+  if (r.matchedCount === 0) fail("내가 파는 물건만 수량을 바꿀 수 있어요.");
+  return { stock: st };
 }
 
 /** 내 물건 내리기 (준비·시작 단계). 들어온 신청은 취소 + 환불 */
@@ -343,12 +378,17 @@ export async function acceptFleaRequestService({ teacher_id, classId, userId, re
     if (!req || req.status !== "pending") fail("이미 처리된 신청이에요.");
     if (!req.escrow) fail("예전 방식의 신청이에요. 거절하고 친구에게 다시 신청해 달라고 해 주세요.");
 
-    const sold = await ctx.items.updateOne(
-      { ...scope, _id: req.itemId, sellerId: userId, status: "selling", price: req.price },
-      { $set: { status: "sold", buyerId: req.buyerId, soldPrice: req.price, soldAt: now, updatedAt: now } },
+    // 남은 수량에서 1개 (0이 되면 다 팔림)
+    const item = await ctx.items.findOne({ ...scope, _id: req.itemId, sellerId: userId }, { session });
+    const left = stockOf(item);
+    if (!item || item.status !== "selling" || item.price !== req.price || left < 1) fail("이미 다 팔렸거나 가격이 바뀐 물건이에요.");
+    const soldOut = left - 1 <= 0;
+    const upd = await ctx.items.updateOne(
+      { _id: item._id, status: "selling", price: req.price, ...(Number.isInteger(item.stock) ? { stock: item.stock } : { stock: { $exists: false } }) },
+      { $set: { stock: left - 1, updatedAt: now, ...(soldOut ? { status: "sold", soldAt: now } : {}) } },
       { session }
     );
-    if (sold.matchedCount === 0) fail("이미 팔렸거나 가격이 바뀐 물건이에요.");
+    if (upd.matchedCount === 0) fail("이미 다 팔렸거나 가격이 바뀐 물건이에요.");
 
     const ok = await ctx.reqs.updateOne({ _id, status: "pending" }, { $set: { status: "accepted", decidedAt: now } }, { session });
     if (ok.modifiedCount === 0) fail("이미 처리된 신청이에요.");
@@ -365,8 +405,9 @@ export async function acceptFleaRequestService({ teacher_id, classId, userId, re
       { session }
     );
 
-    await refundPending(ctx, scope, { itemId: req.itemId }, { status: "rejected", reason: "soldToOther", now, session });
-    return { itemId: String(req.itemId), buyerId: req.buyerId, price: req.price };
+    // 다 팔렸으면 남은 대기 신청은 거절 + 환불
+    if (soldOut) await refundPending(ctx, scope, { itemId: req.itemId }, { status: "rejected", reason: "soldToOther", now, session });
+    return { itemId: String(req.itemId), buyerId: req.buyerId, price: req.price, left: left - 1 };
   });
 }
 
@@ -382,7 +423,7 @@ export async function requestFleaBuyService({ teacher_id, classId, userId, itemI
       const phase = await loadPhase(ctx.data, scope, session);
       if (phase !== "open") fail("아직 살 수 없어요. 선생님이 시장을 시작하면 살 수 있어요.");
       const item = await ctx.items.findOne({ ...scope, _id }, { session });
-      if (!item || item.status !== "selling") fail("이미 팔렸거나 내린 물건이에요.");
+      if (!item || item.status !== "selling" || stockOf(item) < 1) fail("이미 다 팔렸거나 내린 물건이에요.");
       if (item.sellerId === userId) fail("내 물건은 살 수 없어요.");
       const dup = await ctx.reqs.findOne({ ...scope, itemId: _id, buyerId: userId, status: "pending" }, { session, projection: { _id: 1 } });
       if (dup) fail("이미 신청했어요. 판 친구가 수락하기를 기다려요.");
